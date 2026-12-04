@@ -31,6 +31,11 @@ if ! docker inspect cblip-runtime-k3s --format '{{json .HostConfig.PortBindings}
   test "$count" = 0 || { echo 'Active Kernel Pods exist; refuse cluster port update'; exit 1; }
   docker compose -f verification/phase1/runtime/compose.yaml -f deploy/compute/ports.compose.yaml up -d
 fi
+for attempt in $(seq 1 40); do
+  if docker exec cblip-runtime-k3s kubectl get node cblip-runtime-node >/dev/null 2>&1; then break; fi
+  test "$attempt" != 40 || { echo 'K3s API did not become reachable'; exit 1; }
+  sleep 2
+done
 docker exec cblip-runtime-k3s kubectl wait node/cblip-runtime-node --for=condition=Ready --timeout=60s
 docker exec cblip-runtime-k3s kubectl wait node/cblip-runtime-node --for=condition=DiskPressure=false --timeout=30s
 if [[ -f .deploy/coredns-image.tar ]]; then
