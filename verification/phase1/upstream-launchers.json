@@ -1,0 +1,11 @@
+{
+  "url": "https://codeload.github.com/jupyter-server/enterprise_gateway/zip/refs/tags/v3.5.0",
+  "tag": "v3.5.0",
+  "license": "BSD-3-Clause (upstream Jupyter Enterprise Gateway)",
+  "files": {
+    "etc/kernel-launchers/kubernetes/scripts/kernel-pod.yaml.j2": "162156ffdfb3c0d97ea660307d0787b8bb939eb049bcda4ee203d9299004e3ad",
+    "etc/kernel-launchers/kubernetes/scripts/launch_kubernetes.py": "0c626561138730d0cb2237bd4b74e04d956a16a96dfb72129136928c0ae5a633",
+    "etc/kernel-launchers/python/scripts/launch_ipykernel.py": "8aa68abdf11888e53b6dc2993660d74d4810d7d9876615308b8df7ae1b74ddbe",
+    "etc/kernelspecs/python_kubernetes/kernel.json": "41595f63902e29bf35f504e21ae8dcf408f84339e86cc4313aff0e84e50f68de"
+  }
+}

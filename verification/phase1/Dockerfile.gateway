@@ -1,0 +1,12 @@
+FROM python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
+COPY requirements-gateway.txt /build/requirements.txt
+RUN pip install --no-cache-dir -r /build/requirements.txt && pip check
+COPY .runtime/vendor/etc/kernel-launchers/kubernetes/scripts/ /usr/local/share/jupyter/kernels/python_kubernetes/scripts/
+COPY .runtime/vendor/etc/kernel-launchers/python/scripts/ /opt/launchers/
+COPY kernel-kubernetes.json /usr/local/share/jupyter/kernels/python_kubernetes/kernel.json
+COPY kernel-pod.yaml.j2 /usr/local/share/jupyter/kernels/python_kubernetes/scripts/kernel-pod.yaml.j2
+RUN mkdir -p /workspace /home/kernel && chown 1000:1000 /workspace /home/kernel
+ENV HOME=/home/kernel
+WORKDIR /workspace
+CMD ["jupyter", "enterprisegateway", "--ip=0.0.0.0", "--port=8888", "--EnterpriseGatewayApp.default_kernel_name=python_kubernetes", "--EnterpriseGatewayApp.cull_idle_timeout=0"]

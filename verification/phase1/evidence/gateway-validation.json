@@ -1,0 +1,6 @@
+{
+  "status": "FAIL",
+  "scope": "Real single-node EG/Kubernetes feasibility; hostPath persistence only. No NFS/RWX, business SSO, multi-node HA, task idempotency or production capacity claim.",
+  "checks": [],
+  "error": "[WinError 10061] \u7531\u4e8e\u76ee\u6807\u8ba1\u7b97\u673a\u79ef\u6781\u62d2\u7edd\uff0c\u65e0\u6cd5\u8fde\u63a5\u3002"
+}

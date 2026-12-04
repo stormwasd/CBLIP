@@ -1,0 +1,31 @@
+{
+  "status": "PASS",
+  "scope": "Real JupyterLab RTC with two isolated browser contexts sharing a local development token. Named-user SSO, revocation and project authorization NOT verified.",
+  "checks": [
+    {
+      "name": "Two independent browser contexts opened the same Notebook",
+      "status": "PASS"
+    },
+    {
+      "name": "A edit propagated to B",
+      "status": "PASS",
+      "elapsed_ms": 142
+    },
+    {
+      "name": "B edit propagated to A",
+      "status": "PASS"
+    },
+    {
+      "name": "Concurrent edits converged in both clients without losing either change",
+      "status": "PASS"
+    },
+    {
+      "name": "Client reconnect retained shared changes",
+      "status": "PASS"
+    },
+    {
+      "name": "Server persisted both authors changes into the Notebook file",
+      "status": "PASS"
+    }
+  ]
+}

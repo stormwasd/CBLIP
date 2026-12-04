@@ -1,0 +1,7010 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "算力中心中台计算服务接口草案",
+    "version": "0.1.0",
+    "description": "阶段0设计稿，未实现。上游登录/权限真实协议和精确组件版本待接入验证。服务端请求幂等不构成外部设备恰好一次保证。实时文档同步由Jupyter协作组件负责。",
+    "contact": {
+      "name": "CBLIP project team"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://compute.example.invalid/api/v1",
+      "description": "保留域名示例，不是真实服务"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    },
+    {
+      "sessionAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "debug-sessions",
+      "description": "debug-sessions资源接口"
+    },
+    {
+      "name": "executions",
+      "description": "executions资源接口"
+    },
+    {
+      "name": "kernels",
+      "description": "kernels资源接口"
+    },
+    {
+      "name": "me",
+      "description": "me资源接口"
+    },
+    {
+      "name": "notebooks",
+      "description": "notebooks资源接口"
+    },
+    {
+      "name": "operations",
+      "description": "operations资源接口"
+    },
+    {
+      "name": "projects",
+      "description": "projects资源接口"
+    },
+    {
+      "name": "reclaim-records",
+      "description": "reclaim-records资源接口"
+    },
+    {
+      "name": "reclaim-rules",
+      "description": "reclaim-rules资源接口"
+    },
+    {
+      "name": "research-space",
+      "description": "research-space资源接口"
+    },
+    {
+      "name": "resource-policies",
+      "description": "resource-policies资源接口"
+    },
+    {
+      "name": "tasks",
+      "description": "tasks资源接口"
+    }
+  ],
+  "paths": {
+    "/me": {
+      "get": {
+        "operationId": "getMe",
+        "summary": "查询当前身份与菜单",
+        "description": "查询当前身份与菜单。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "me"
+        ],
+        "x-required-action": "authenticated",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/projects": {
+      "get": {
+        "operationId": "listProjects",
+        "summary": "查询授权项目",
+        "description": "查询授权项目。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "projects"
+        ],
+        "x-required-action": "project:view",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "project_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ProjectType"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "仅匹配授权项目显示名称。"
+          }
+        ]
+      }
+    },
+    "/projects/{project_id}/workspaces": {
+      "get": {
+        "operationId": "listWorkspaces",
+        "summary": "查询项目工作单元",
+        "description": "查询项目工作单元。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "projects"
+        ],
+        "x-required-action": "project:view",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/notebooks": {
+      "get": {
+        "operationId": "listNotebooks",
+        "summary": "查询授权Notebook",
+        "description": "查询授权Notebook。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "notebooks"
+        ],
+        "x-required-action": "notebook:read",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotebookList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "workspace_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createNotebook",
+        "summary": "创建Notebook或从发布模板实例化",
+        "description": "创建Notebook或从发布模板实例化。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "notebooks"
+        ],
+        "x-required-action": "notebook:write",
+        "responses": {
+          "201": {
+            "description": "资源已创建。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源或异步操作查询URL。"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源修订标识。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notebook"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotebookCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notebooks/{notebook_id}": {
+      "get": {
+        "operationId": "getNotebook",
+        "summary": "查询Notebook元数据",
+        "description": "查询Notebook元数据。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "notebooks"
+        ],
+        "x-required-action": "notebook:read",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源修订标识。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notebook"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "notebook_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "replaceNotebook",
+        "summary": "替换Notebook内容",
+        "description": "只允许无活跃协作覆盖冲突的可写资源；协作文档由协作服务持久化，活跃房间时返回409；已发布版本不可覆盖。",
+        "tags": [
+          "notebooks"
+        ],
+        "x-required-action": "notebook:write",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源修订标识。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Notebook"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "notebook_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "最近读取的修订ETag；陈旧修订返回412。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotebookReplace"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notebooks/{notebook_id}/releases": {
+      "post": {
+        "operationId": "releaseNotebook",
+        "summary": "发布固定修订模板",
+        "description": "发布固定修订模板。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "notebooks"
+        ],
+        "x-required-action": "notebook:write",
+        "responses": {
+          "202": {
+            "description": "已接收；请查询资源状态，未表示执行成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源或异步操作查询URL。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "notebook_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "最近读取的修订ETag；陈旧修订返回412。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reason"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notebooks/{notebook_id}/access-links": {
+      "post": {
+        "operationId": "createAccessLink",
+        "summary": "生成短时业务跳转链接",
+        "description": "生成短时业务跳转链接。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "notebooks"
+        ],
+        "x-required-action": "notebook:read",
+        "responses": {
+          "201": {
+            "description": "资源已创建。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源或异步操作查询URL。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "notebook_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reason"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notebooks/{notebook_id}/collaboration-sessions": {
+      "post": {
+        "operationId": "createCollaborationSession",
+        "summary": "进入实时协作房间",
+        "description": "服务端校验用户、项目和Notebook，签发短时连接信息；撤权后断开并拒绝离线增量；不创建多个独立写入器。",
+        "tags": [
+          "notebooks"
+        ],
+        "x-required-action": "notebook:write",
+        "responses": {
+          "201": {
+            "description": "资源已创建。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源或异步操作查询URL。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollaborationSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "notebook_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reason"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks": {
+      "post": {
+        "operationId": "createTask",
+        "summary": "创建计算任务",
+        "description": "创建计算任务。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "tasks"
+        ],
+        "x-required-action": "execution:submit",
+        "responses": {
+          "201": {
+            "description": "资源已创建。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源或异步操作查询URL。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskCreate"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listTasks",
+        "summary": "查询授权任务",
+        "description": "查询授权任务。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "tasks"
+        ],
+        "x-required-action": "project:view",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/tasks/{task_id}": {
+      "get": {
+        "operationId": "getTask",
+        "summary": "查询任务与Kernel状态",
+        "description": "查询任务与Kernel状态。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "tasks"
+        ],
+        "x-required-action": "project:view",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/tasks/{task_id}/events": {
+      "post": {
+        "operationId": "recordTaskEvent",
+        "summary": "记录经校验的业务状态事件",
+        "description": "记录经校验的业务状态事件。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "tasks"
+        ],
+        "x-required-action": "execution:submit",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskEvent"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{task_id}/executions": {
+      "post": {
+        "operationId": "submitExecution",
+        "summary": "提交一次节点执行",
+        "description": "202只表示已接收。同task+execution_key同内容返回原记录，异内容409。代码固定Notebook修订；外部副作用策略由登记规则约束。UNKNOWN不自动重发。",
+        "tags": [
+          "tasks"
+        ],
+        "x-required-action": "execution:submit",
+        "responses": {
+          "202": {
+            "description": "已接收；请查询资源状态，未表示执行成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源或异步操作查询URL。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Execution"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecutionSubmit"
+              },
+              "example": {
+                "execution_key": "run-001-node-a",
+                "node_key": "node-a",
+                "notebook_revision": "rev-1",
+                "code": "a = 40 + 2",
+                "side_effect_policy": "PURE"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listExecutions",
+        "summary": "查询任务执行记录",
+        "description": "查询任务执行记录。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "tasks"
+        ],
+        "x-required-action": "project:view",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecutionList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "execution_key",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/executions/{execution_id}": {
+      "get": {
+        "operationId": "getExecution",
+        "summary": "查询一次执行状态与结果引用",
+        "description": "查询一次执行状态与结果引用。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "executions"
+        ],
+        "x-required-action": "project:view",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Execution"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "execution_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/tasks/{task_id}/checkpoints": {
+      "post": {
+        "operationId": "createCheckpoint",
+        "summary": "请求保存检查点",
+        "description": "请求保存检查点。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "tasks"
+        ],
+        "x-required-action": "task:recover",
+        "responses": {
+          "202": {
+            "description": "已接收；请查询资源状态，未表示执行成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源或异步操作查询URL。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckpointCreate"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listCheckpoints",
+        "summary": "查询检查点及有效状态",
+        "description": "查询检查点及有效状态。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "tasks"
+        ],
+        "x-required-action": "project:view",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckpointList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/tasks/{task_id}/recoveries": {
+      "post": {
+        "operationId": "createRecovery",
+        "summary": "从有效检查点恢复任务",
+        "description": "从有效检查点恢复任务。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "tasks"
+        ],
+        "x-required-action": "task:recover",
+        "responses": {
+          "202": {
+            "description": "已接收；请查询资源状态，未表示执行成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源或异步操作查询URL。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecoveryCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{task_id}/cancellations": {
+      "post": {
+        "operationId": "createCancellation",
+        "summary": "申请取消并核对运行状态",
+        "description": "申请取消并核对运行状态。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "tasks"
+        ],
+        "x-required-action": "execution:submit",
+        "responses": {
+          "202": {
+            "description": "已接收；请查询资源状态，未表示执行成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源或异步操作查询URL。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancellationCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tasks/{task_id}/debug-sessions": {
+      "post": {
+        "operationId": "createDebugSession",
+        "summary": "获取任务独占调试租约",
+        "description": "获取任务独占调试租约。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "tasks"
+        ],
+        "x-required-action": "task:debug",
+        "responses": {
+          "201": {
+            "description": "资源已创建。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源或异步操作查询URL。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebugSession"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DebugCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/debug-sessions/{debug_session_id}/closures": {
+      "post": {
+        "operationId": "closeDebugSession",
+        "summary": "结束调试并保存检查点",
+        "description": "结束调试并保存检查点。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "debug-sessions"
+        ],
+        "x-required-action": "task:debug",
+        "responses": {
+          "202": {
+            "description": "已接收；请查询资源状态，未表示执行成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源或异步操作查询URL。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "debug_session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DebugClose"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/kernels": {
+      "get": {
+        "operationId": "listKernels",
+        "summary": "查询Kernel及业务关联",
+        "description": "查询Kernel及业务关联。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "kernels"
+        ],
+        "x-required-action": "kernel:manage",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KernelList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/kernels/{kernel_id}": {
+      "get": {
+        "operationId": "getKernel",
+        "summary": "查询Kernel详情",
+        "description": "查询Kernel详情。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "kernels"
+        ],
+        "x-required-action": "kernel:manage",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Kernel"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "kernel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/kernels/{kernel_id}/operations": {
+      "post": {
+        "operationId": "createKernelOperation",
+        "summary": "备份关闭或重启Kernel",
+        "description": "正常关闭先保存有效检查点；忙碌时默认拒绝。force需额外kernel:force授权与明确理由，不承诺保存成功或无损恢复。",
+        "tags": [
+          "kernels"
+        ],
+        "x-required-action": "kernel:manage",
+        "responses": {
+          "202": {
+            "description": "已接收；请查询资源状态，未表示执行成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源或异步操作查询URL。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "kernel_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KernelOperation"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reclaim-rules": {
+      "get": {
+        "operationId": "listReclaimRules",
+        "summary": "查询回收规则",
+        "description": "查询回收规则。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "reclaim-rules"
+        ],
+        "x-required-action": "rule:manage",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReclaimRuleList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createReclaimRule",
+        "summary": "创建回收规则",
+        "description": "创建回收规则。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "reclaim-rules"
+        ],
+        "x-required-action": "rule:manage",
+        "responses": {
+          "201": {
+            "description": "资源已创建。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源或异步操作查询URL。"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源修订标识。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReclaimRule"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReclaimRuleInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reclaim-rules/{rule_id}": {
+      "put": {
+        "operationId": "replaceReclaimRule",
+        "summary": "修改回收规则",
+        "description": "修改回收规则。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "reclaim-rules"
+        ],
+        "x-required-action": "rule:manage",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源修订标识。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReclaimRule"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "rule_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "最近读取的修订ETag；陈旧修订返回412。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReclaimRuleInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reclaim-records": {
+      "get": {
+        "operationId": "listReclaimRecords",
+        "summary": "查询回收结果及失败原因",
+        "description": "查询回收结果及失败原因。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "reclaim-records"
+        ],
+        "x-required-action": "kernel:manage",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReclaimRecordList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/operations/{operation_id}": {
+      "get": {
+        "operationId": "getOperation",
+        "summary": "查询异步操作",
+        "description": "查询异步操作。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "operations"
+        ],
+        "x-required-action": "resource:read",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Operation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "operation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/resource-policies/{policy_id}": {
+      "get": {
+        "operationId": "getResourcePolicy",
+        "summary": "查询资源与恢复策略",
+        "description": "查询资源与恢复策略。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "resource-policies"
+        ],
+        "x-required-action": "policy:read",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源修订标识。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcePolicy"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "policy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "replaceResourcePolicy",
+        "summary": "修改可配置资源策略",
+        "description": "限制与超时可配置，容量与恢复SLA需实测。降低配额不直接终止活动任务，默认影响新任务；保护规则不能靠配置绕过。",
+        "tags": [
+          "resource-policies"
+        ],
+        "x-required-action": "policy:manage",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "资源修订标识。"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourcePolicy"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "policy_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "最近读取的修订ETag；陈旧修订返回412。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResourcePolicyInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/research-space": {
+      "get": {
+        "operationId": "getResearchSpace",
+        "summary": "查询本人科研空间",
+        "description": "查询本人科研空间。按当前主体的资源授权和状态规则处理。",
+        "tags": [
+          "research-space"
+        ],
+        "x-required-action": "research:use",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchSpace"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/executions/{execution_id}/resolutions": {
+      "post": {
+        "operationId": "resolveExecution",
+        "summary": "核对未知执行结果",
+        "description": "仅execution:reconcile授权人员可提交外部证据；结果仍未知不得放行自动执行。核对记录不可覆盖原始执行日志。",
+        "tags": [
+          "executions"
+        ],
+        "x-required-action": "execution:reconcile",
+        "responses": {
+          "200": {
+            "description": "查询/变更成功。",
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "请求追踪ID"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Execution"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "未认证或会话失效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "动作未授权",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "资源不存在或不可见",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "幂等冲突/任务忙/状态不允许",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "TASK_BUSY",
+                  "message": "任务正在执行或被调试占用，请查询状态后再提交。",
+                  "request_id": "req-demo-001",
+                  "retryable": true,
+                  "details": []
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "修订不匹配",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "输入或环境不兼容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "配额不足",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "建议重试等待秒数或HTTP日期。"
+              }
+            }
+          },
+          "503": {
+            "description": "依赖或存储不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "execution_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "变更请求幂等键；相同主体、路径作用域和key不得用于不同内容。"
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Cookie会话变更时必需；Bearer模式不依赖此参数。"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecutionResolution"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "经身份适配器验证的用户或服务Token；不假定上游必然JWT。"
+      },
+      "sessionAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "cblip_session",
+        "description": "浏览器服务端会话；变更请求需CSRF保护。"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "request_id",
+          "retryable"
+        ]
+      },
+      "ProjectType": {
+        "type": "integer",
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "description": "0=标准SOP，1=实验项目，2=自动化订单；科研空间使用独立归属。"
+      },
+      "TaskState": {
+        "type": "string",
+        "enum": [
+          "CREATED",
+          "READY",
+          "RUNNING",
+          "WAITING_DEVICE",
+          "WAITING_USER",
+          "SUSPENDED",
+          "RECOVERING",
+          "NEEDS_REVIEW",
+          "COMPLETED",
+          "FAILED",
+          "CANCELLED"
+        ]
+      },
+      "ExecutionState": {
+        "type": "string",
+        "enum": [
+          "QUEUED",
+          "DISPATCHING",
+          "RUNNING",
+          "SUCCEEDED",
+          "FAILED",
+          "UNKNOWN",
+          "CANCELLED"
+        ]
+      },
+      "KernelState": {
+        "type": "string",
+        "enum": [
+          "ABSENT",
+          "STARTING",
+          "IDLE",
+          "BUSY",
+          "UNREACHABLE",
+          "STOPPING",
+          "STOPPED",
+          "FAILED"
+        ]
+      },
+      "CheckpointState": {
+        "type": "string",
+        "enum": [
+          "WRITING",
+          "VALID",
+          "INVALID",
+          "DELETING",
+          "DELETED"
+        ]
+      },
+      "Operation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "RUNNING",
+              "SUCCEEDED",
+              "FAILED",
+              "NEEDS_REVIEW"
+            ]
+          },
+          "resource_id": {
+            "type": "string"
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "request_id"
+        ]
+      },
+      "Project": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "source_system": {
+            "type": "string",
+            "enum": [
+              "PDM",
+              "AUTOMATION"
+            ]
+          },
+          "project_type": {
+            "$ref": "#/components/schemas/ProjectType"
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "source_system",
+          "project_type",
+          "external_id",
+          "display_name",
+          "actions"
+        ]
+      },
+      "Workspace": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string"
+          },
+          "external_id": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "SOP_VERSION",
+              "EXPERIMENT_WORKSPACE",
+              "ORDER_TASK"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "project_id",
+          "external_id",
+          "display_name",
+          "kind"
+        ]
+      },
+      "Me": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "menus": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "subject",
+          "menus",
+          "actions"
+        ]
+      },
+      "Notebook": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string"
+          },
+          "workspace_id": {
+            "type": "string"
+          },
+          "research_space_id": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "TEMPLATE_DRAFT",
+              "TEMPLATE_RELEASE",
+              "EXPERIMENT_EXECUTION",
+              "ORDER_EXECUTION",
+              "RESEARCH"
+            ]
+          },
+          "revision": {
+            "type": "string"
+          },
+          "source_notebook_id": {
+            "type": "string"
+          },
+          "source_version": {
+            "type": "string"
+          },
+          "content_hash": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "purpose",
+          "revision"
+        ]
+      },
+      "NotebookCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "workspace_id": {
+            "type": "string"
+          },
+          "research_space_id": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "TEMPLATE_DRAFT",
+              "EXPERIMENT_EXECUTION",
+              "ORDER_EXECUTION",
+              "RESEARCH"
+            ]
+          },
+          "source_notebook_id": {
+            "type": "string"
+          },
+          "source_version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "display_name",
+          "purpose"
+        ],
+        "oneOf": [
+          {
+            "required": [
+              "workspace_id"
+            ],
+            "not": {
+              "required": [
+                "research_space_id"
+              ]
+            }
+          },
+          {
+            "required": [
+              "research_space_id"
+            ],
+            "not": {
+              "required": [
+                "workspace_id"
+              ]
+            }
+          }
+        ]
+      },
+      "NotebookReplace": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "type": "object",
+            "description": "合法nbformat文档；实际内容由Jupyter服务校验。"
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "AccessLink": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ]
+      },
+      "CollaborationSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "notebook_id": {
+            "type": "string"
+          },
+          "room_id": {
+            "type": "string"
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "connection_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "protocol": {
+            "type": "string",
+            "description": "由经验证的Jupyter协作组件定义，客户端不能伪造主体或房间。"
+          }
+        },
+        "required": [
+          "id",
+          "notebook_id",
+          "room_id",
+          "generation",
+          "connection_url",
+          "expires_at",
+          "protocol"
+        ]
+      },
+      "TaskCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "notebook_id": {
+            "type": "string"
+          },
+          "business_task_key": {
+            "type": "string"
+          },
+          "environment_id": {
+            "type": "string"
+          },
+          "resource_policy_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "notebook_id",
+          "business_task_key",
+          "environment_id",
+          "resource_policy_id"
+        ]
+      },
+      "Task": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "notebook_id": {
+            "type": "string"
+          },
+          "business_task_key": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/TaskState"
+          },
+          "kernel_state": {
+            "$ref": "#/components/schemas/KernelState"
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_effective_checkpoint_id": {
+            "type": "string"
+          },
+          "environment_id": {
+            "type": "string"
+          },
+          "row_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "notebook_id",
+          "business_task_key",
+          "state",
+          "kernel_state",
+          "generation",
+          "environment_id",
+          "row_version"
+        ]
+      },
+      "TaskEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "event": {
+            "type": "string",
+            "enum": [
+              "WAIT_FOR_DEVICE",
+              "WAIT_FOR_USER",
+              "READY",
+              "COMPLETE"
+            ]
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "event",
+          "expected_version",
+          "reason"
+        ]
+      },
+      "ExecutionSubmit": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "execution_key": {
+            "type": "string"
+          },
+          "node_key": {
+            "type": "string"
+          },
+          "notebook_revision": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "side_effect_policy": {
+            "type": "string",
+            "enum": [
+              "PURE",
+              "RECONCILABLE",
+              "MANUAL_REVIEW"
+            ]
+          },
+          "retry_of_execution_id": {
+            "type": "string"
+          },
+          "reconciliation_reference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "execution_key",
+          "node_key",
+          "notebook_revision",
+          "code",
+          "side_effect_policy"
+        ]
+      },
+      "Execution": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "execution_key": {
+            "type": "string"
+          },
+          "node_key": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ExecutionState"
+          },
+          "notebook_revision": {
+            "type": "string"
+          },
+          "code_hash": {
+            "type": "string"
+          },
+          "kernel_generation": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "output_reference": {
+            "type": "string"
+          },
+          "checkpoint_state": {
+            "$ref": "#/components/schemas/CheckpointState"
+          },
+          "error": {
+            "$ref": "#/components/schemas/Error"
+          }
+        },
+        "required": [
+          "id",
+          "task_id",
+          "execution_key",
+          "node_key",
+          "state",
+          "notebook_revision",
+          "code_hash",
+          "submitted_at"
+        ]
+      },
+      "CheckpointCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expected_generation": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "reason",
+          "expected_generation"
+        ]
+      },
+      "Checkpoint": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CheckpointState"
+          },
+          "execution_id": {
+            "type": "string"
+          },
+          "environment_digest": {
+            "type": "string"
+          },
+          "notebook_revision": {
+            "type": "string"
+          },
+          "manifest_reference": {
+            "type": "string"
+          },
+          "checksum": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "task_id",
+          "state",
+          "environment_digest",
+          "notebook_revision",
+          "created_at"
+        ]
+      },
+      "RecoveryCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "checkpoint_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "reconciliation_reference": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "checkpoint_id",
+          "reason"
+        ]
+      },
+      "CancellationCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "DebugCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "reason",
+          "expected_version"
+        ]
+      },
+      "DebugSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "actor": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "ACQUIRING",
+              "ACTIVE",
+              "CLOSING",
+              "CLOSED",
+              "FAILED"
+            ]
+          },
+          "lease_until": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "task_id",
+          "actor",
+          "state",
+          "lease_until"
+        ]
+      },
+      "DebugClose": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "save_checkpoint": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "reason",
+          "save_checkpoint"
+        ]
+      },
+      "Kernel": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "平台资源ID；不直接采用上游可能冲突的kernel_id。"
+          },
+          "gateway_instance_id": {
+            "type": "string"
+          },
+          "remote_kernel_id": {
+            "type": "string"
+          },
+          "session_id": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "notebook_id": {
+            "type": "string"
+          },
+          "project_display_name": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/KernelState"
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_activity_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "gateway_instance_id",
+          "remote_kernel_id",
+          "task_id",
+          "notebook_id",
+          "state",
+          "generation",
+          "created_at"
+        ]
+      },
+      "KernelOperation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "BACKUP",
+              "CLOSE",
+              "RESTART"
+            ]
+          },
+          "reason": {
+            "type": "string"
+          },
+          "force": {
+            "type": "boolean",
+            "default": false
+          },
+          "expected_generation": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "action",
+          "reason",
+          "expected_generation"
+        ]
+      },
+      "ReclaimRuleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "allowed_task_states": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "READY",
+                "WAITING_DEVICE",
+                "WAITING_USER"
+              ]
+            }
+          },
+          "idle_timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "exclude_task_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "protect_debug": {
+            "type": "boolean",
+            "const": true
+          },
+          "require_valid_checkpoint": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "name",
+          "enabled",
+          "allowed_task_states",
+          "idle_timeout_seconds",
+          "protect_debug",
+          "require_valid_checkpoint"
+        ]
+      },
+      "ReclaimRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rule_id": {
+            "type": "string"
+          },
+          "rule_revision": {
+            "type": "string"
+          },
+          "task_id": {
+            "type": "string"
+          },
+          "kernel_id": {
+            "type": "string"
+          },
+          "checkpoint_id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "SUCCEEDED",
+              "FAILED",
+              "SKIPPED"
+            ]
+          },
+          "triggered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rule_id",
+          "rule_revision",
+          "task_id",
+          "kernel_id",
+          "state",
+          "triggered_at",
+          "reason"
+        ]
+      },
+      "ResourcePolicyInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "max_concurrent_users": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_active_kernels": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_queued_executions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_collaborators_per_notebook": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "idle_timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_execution_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "recovery_timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "checkpoint_max_bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cpu_limit_millicores": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "memory_limit_mib": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "gpu_limit": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "name",
+          "max_concurrent_users",
+          "max_active_kernels",
+          "max_queued_executions",
+          "max_collaborators_per_notebook",
+          "idle_timeout_seconds",
+          "max_execution_seconds",
+          "recovery_timeout_seconds",
+          "checkpoint_max_bytes",
+          "cpu_limit_millicores",
+          "memory_limit_mib",
+          "gpu_limit"
+        ]
+      },
+      "ResearchSpace": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "resource_profile_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notebooks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notebook"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "subject",
+          "resource_profile_ids",
+          "notebooks"
+        ]
+      },
+      "Reason": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ReclaimRule": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "allowed_task_states": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "READY",
+                "WAITING_DEVICE",
+                "WAITING_USER"
+              ]
+            }
+          },
+          "idle_timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "exclude_task_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "protect_debug": {
+            "type": "boolean",
+            "const": true
+          },
+          "require_valid_checkpoint": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "name",
+          "enabled",
+          "allowed_task_states",
+          "idle_timeout_seconds",
+          "protect_debug",
+          "require_valid_checkpoint"
+        ]
+      },
+      "ResourcePolicy": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "max_concurrent_users": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_active_kernels": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_queued_executions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_collaborators_per_notebook": {
+            "type": "integer",
+            "minimum": 2
+          },
+          "idle_timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_execution_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "recovery_timeout_seconds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "checkpoint_max_bytes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cpu_limit_millicores": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "memory_limit_mib": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "gpu_limit": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "name",
+          "max_concurrent_users",
+          "max_active_kernels",
+          "max_queued_executions",
+          "max_collaborators_per_notebook",
+          "idle_timeout_seconds",
+          "max_execution_seconds",
+          "recovery_timeout_seconds",
+          "checkpoint_max_bytes",
+          "cpu_limit_millicores",
+          "memory_limit_mib",
+          "gpu_limit"
+        ]
+      },
+      "ProjectList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Project"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "description": "不返回此字段表示没有下一页。"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "WorkspaceList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Workspace"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "description": "不返回此字段表示没有下一页。"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "NotebookList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notebook"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "description": "不返回此字段表示没有下一页。"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "TaskList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "description": "不返回此字段表示没有下一页。"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ExecutionList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Execution"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "description": "不返回此字段表示没有下一页。"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CheckpointList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Checkpoint"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "description": "不返回此字段表示没有下一页。"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "KernelList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Kernel"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "description": "不返回此字段表示没有下一页。"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ReclaimRuleList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReclaimRule"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "description": "不返回此字段表示没有下一页。"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ReclaimRecordList": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReclaimRecord"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "description": "不返回此字段表示没有下一页。"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "ExecutionResolution": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "CONFIRMED_SUCCEEDED",
+              "CONFIRMED_FAILED",
+              "STILL_UNKNOWN"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "evidence_reference": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expected_task_version": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "outcome",
+          "reason",
+          "evidence_reference",
+          "expected_task_version"
+        ]
+      }
+    }
+  },
+  "x-csrf-policy": "Cookie模式的变更请求要求X-CSRF-Token，校验Origin；WebSocket单独校验会话及允许来源。"
+}

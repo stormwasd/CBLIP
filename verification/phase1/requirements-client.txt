@@ -1,0 +1,8 @@
+# Verification client, separate from the legacy EG dependency environment.
+pytest==8.4.2
+jupyter_client==8.10.0
+ipykernel==6.31.0
+dill==0.4.1
+httpx==0.28.1
+websocket-client==1.9.2
+PyYAML==6.0.4

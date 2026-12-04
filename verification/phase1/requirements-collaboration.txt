@@ -1,0 +1,3 @@
+# Separate process/environment from Enterprise Gateway.
+jupyterlab==4.6.6
+jupyter-collaboration==5.0.4

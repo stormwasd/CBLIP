@@ -1,0 +1,67 @@
+# Single-node, isolated feasibility environment. Not production HA or RWX NFS.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cblip-phase1
+  labels: {app: cblip-phase1}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: gateway, namespace: cblip-phase1}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: gateway-kernels, namespace: cblip-phase1}
+rules:
+- apiGroups: ['']
+  resources: [pods]
+  verbs: [get, list, watch, create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: gateway-kernels, namespace: cblip-phase1}
+subjects:
+- {kind: ServiceAccount, name: gateway, namespace: cblip-phase1}
+roleRef: {kind: Role, name: gateway-kernels, apiGroup: rbac.authorization.k8s.io}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: gateway, namespace: cblip-phase1}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: cblip-phase1, component: gateway}}
+  template:
+    metadata: {labels: {app: cblip-phase1, component: gateway}}
+    spec:
+      serviceAccountName: gateway
+      containers:
+      - name: gateway
+        image: cblip-phase1-runtime:0.1
+        imagePullPolicy: Never
+        env:
+        - {name: EG_NAMESPACE, value: cblip-phase1}
+        - {name: EG_SHARED_NAMESPACE, value: 'True'}
+        - {name: EG_KERNEL_LAUNCH_TIMEOUT, value: '60'}
+        - name: EG_AUTH_TOKEN
+          valueFrom: {secretKeyRef: {name: gateway-auth, key: token}}
+        - {name: EG_KERNEL_WHITELIST, value: "['python_kubernetes']"}
+        ports: [{containerPort: 8888}]
+        resources:
+          requests: {cpu: 100m, memory: 128Mi}
+          limits: {cpu: '1', memory: 512Mi}
+        readinessProbe:
+          tcpSocket: {port: 8888}
+          initialDelaySeconds: 5
+          periodSeconds: 3
+        livenessProbe:
+          tcpSocket: {port: 8888}
+          initialDelaySeconds: 30
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata: {name: gateway, namespace: cblip-phase1}
+spec:
+  type: NodePort
+  selector: {app: cblip-phase1, component: gateway}
+  ports: [{port: 8888, targetPort: 8888, nodePort: 30088}]

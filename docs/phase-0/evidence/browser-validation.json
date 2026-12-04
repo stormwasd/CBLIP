@@ -1,0 +1,51 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "工程导航、搜索、筛选和空状态",
+      "status": "PASS"
+    },
+    {
+      "name": "Notebook编辑与模拟协作",
+      "status": "PASS"
+    },
+    {
+      "name": "嵌入与调试保护",
+      "status": "PASS"
+    },
+    {
+      "name": "发布SOP只读保护",
+      "status": "PASS"
+    },
+    {
+      "name": "恢复演示与越序保护",
+      "status": "PASS"
+    },
+    {
+      "name": "UNKNOWN结果不盲目重跑",
+      "status": "PASS"
+    },
+    {
+      "name": "忙内核保护与重启确认",
+      "status": "PASS"
+    },
+    {
+      "name": "规则配置与回收记录",
+      "status": "PASS"
+    },
+    {
+      "name": "科研创建与GPU未接入提示",
+      "status": "PASS"
+    },
+    {
+      "name": "资源与恢复超时配置",
+      "status": "PASS"
+    },
+    {
+      "name": "八个页面窄屏无整页横向溢出",
+      "status": "PASS"
+    }
+  ],
+  "console_errors": [],
+  "scope": "仅阶段0模拟原型；不验证真实双客户端协作、后端隔离或Python执行。"
+}

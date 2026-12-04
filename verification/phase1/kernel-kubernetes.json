@@ -1,0 +1,16 @@
+{
+  "language": "python",
+  "display_name": "CBLIP Python on Kubernetes (verification)",
+  "metadata": {
+    "process_proxy": {
+      "class_name": "enterprise_gateway.services.processproxies.k8s.KubernetesProcessProxy",
+      "config": {"image_name": "cblip-phase1-runtime:0.1"}
+    }
+  },
+  "env": {},
+  "argv": [
+    "python", "/usr/local/share/jupyter/kernels/python_kubernetes/scripts/launch_kubernetes.py",
+    "--kernel-id", "{kernel_id}", "--port-range", "{port_range}",
+    "--response-address", "{response_address}", "--public-key", "{public_key}"
+  ]
+}

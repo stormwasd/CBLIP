@@ -1,0 +1,17 @@
+.venv*/
+__pycache__/
+.pytest_cache/
+*.pyc
+.playwright-mcp/
+verification/phase1/.runtime/
+verification/phase1/.tools/
+verification/phase1/evidence/*.log
+verification/phase1/evidence/*token*
+.jupyter_ystore.db*
+**/.jupyter_ystore.db*
+.deploy/
+.env
+.env.*
+!.env.example
+*.pem
+*.key

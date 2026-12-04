@@ -1,0 +1,17 @@
+{
+  "stage": 1,
+  "status": "IN_PROGRESS",
+  "ui_approval": "NOT_CONFIRMED",
+  "gates": [
+    {"id": "G01", "name": "Real local Python state and file checkpoint recovery", "status": "PASS_LOCAL", "evidence": "evidence/local-kernel-tests.xml"},
+    {"id": "G02", "name": "Corruption, mismatch, incomplete backup, timeout and concurrent operation protection", "status": "PASS_LOCAL", "evidence": "evidence/local-kernel-tests.xml"},
+    {"id": "G03", "name": "Two independent browser contexts real-time document sync and reconnect", "status": "PASS_LOCAL_DEV_IDENTITY", "evidence": "evidence/collaboration-validation.json"},
+    {"id": "G04", "name": "EG container dependencies and isolated image build", "status": "PASS_BUILD_ONLY", "evidence": "evidence/build-summary.json"},
+    {"id": "G05", "name": "EG plus Kubernetes remote execution and pod recreation recovery", "status": "NOT_PASSED_ENVIRONMENT_UNSTABLE", "evidence": "evidence/gateway-validation.json"},
+    {"id": "G06", "name": "Shared storage across Notebook service and remote kernels", "status": "NOT_VERIFIED"},
+    {"id": "G07", "name": "Direct Python cross-project isolation and user revocation", "status": "NOT_VERIFIED"},
+    {"id": "G08", "name": "Production multi-node high availability, capacity and recovery objective", "status": "FUTURE_STAGE_7"},
+    {"id": "G09", "name": "Sequential local startup, execution and checkpoint measurements", "status": "MEASURED_LOCAL_ONLY", "evidence": "evidence/local-benchmark.json"},
+    {"id": "G10", "name": "Durable execution-key deduplication, worker crash reconciliation and reclaim races", "status": "FUTURE_STAGE_2_3_5"}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "stage_status": "IN_PROGRESS",
+  "evidence_consistency": "PASS",
+  "checks": [
+    {
+      "name": "local-kernel",
+      "passed": 7
+    },
+    {
+      "name": "real-rtc",
+      "passed": 6
+    },
+    {
+      "name": "gateway-full-chain",
+      "status": "NOT_PASSED"
+    }
+  ],
+  "not_claimed": [
+    "production high availability",
+    "production capacity SLA",
+    "SSO/revocation",
+    "cross-project runtime isolation",
+    "full EG+K8s recovery"
+  ],
+  "runtime_services": "Task-owned K3s containers stopped; local RTC shutdown via authenticated API"
+}

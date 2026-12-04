@@ -1,0 +1,12 @@
+{
+  "status": "PASS_BUILD_ONLY",
+  "image": "cblip-phase1-runtime:0.1",
+  "image_id": "sha256:27871026e24b7f57819fc72fe0722b495294229a52ccdb6580b5ebdfd5acfc08",
+  "base_image": "python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34",
+  "enterprise_gateway": "3.5.0",
+  "jupyter_server": "1.24.0",
+  "jupyter_client": "6.1.12",
+  "pyzmq": "24.0.1",
+  "pip_check": "PASS",
+  "scope": "Dependency installation and Docker image build only. Full EG+Kubernetes execution NOT passed."
+}

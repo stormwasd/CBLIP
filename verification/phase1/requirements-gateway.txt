@@ -1,0 +1,8 @@
+# Intentionally isolated: EG 3.5 requires Server 1 / Client 6 / pyzmq <25.
+jupyter-enterprise-gateway==3.5.0
+jupyter-client==6.1.12
+jupyter-server==1.24.0
+pyzmq==24.0.1
+ipykernel==6.29.5
+ipython==8.37.0
+dill==0.4.1
