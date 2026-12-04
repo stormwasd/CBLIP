@@ -51,7 +51,7 @@ def main():
                         "assert not Path('/workspace/private.txt').exists()\n"
                         "assert not Path('/cblip-storage/projects/b/private.txt').exists()\n"
                         "assert 'EG_AUTH_TOKEN' not in os.environ\n"
-                        "assert 'KUBERNETES_SERVICE_HOST' not in os.environ\n")
+                        "assert 'GATEWAY_SERVICE_HOST' not in os.environ\n")
         gateway.execute(a, 'assert double(a) == 84')
         passed('Multiple code fragments share variables and function state in a non-root kernel without gateway/cluster credentials')
         b = create('project_b')
@@ -77,6 +77,11 @@ def main():
                         f"assert s.connect_ex(({bip!r}, 18888)) != 0\ns.close()")
         gateway.execute(b, 'probe_socket.close()')
         passed('NetworkPolicy blocks project-to-project TCP while gateway execution remains functional')
+        # Kubernetes injects its default API service variables even with service
+        # links disabled. An address is not a credential; test the actual route.
+        gateway.execute(a, "s=socket.socket(); s.settimeout(1)\n"
+                        "assert s.connect_ex((os.environ['KUBERNETES_SERVICE_HOST'], int(os.environ['KUBERNETES_SERVICE_PORT']))) != 0\ns.close()")
+        passed('Kernel has no service-account token and NetworkPolicy denies Kubernetes API TCP access')
         # Independent service Pod shares the same task PVC, not an editor.
         observed = kubectl('exec', 'deployment/storage-client', '--', 'python', '-c',
                            f"from pathlib import Path; assert Path('/workspace/{run}.json').read_text()=='42'; Path('/workspace/{run}-client.json').write_text('shared-service')")

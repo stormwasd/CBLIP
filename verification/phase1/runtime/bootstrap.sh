@@ -33,6 +33,11 @@ for attempt in $(seq 1 30); do
   sleep 2
 done
 docker exec cblip-runtime-k3s kubectl wait node/cblip-runtime-node --for=condition=Ready --timeout=30s
+docker exec cblip-runtime-k3s kubectl wait node/cblip-runtime-node --for=condition=DiskPressure=false --timeout=90s
+# Optional offline sandbox image, transferred from a trusted image source.
+if [[ -f .deploy/pause-image.tar ]]; then
+  docker exec -i cblip-runtime-k3s ctr images import - < .deploy/pause-image.tar
+fi
 python3 verification/phase1/fetch_launchers.py
 docker build -f verification/phase1/runtime/Dockerfile -t cblip-runtime:phase1 verification/phase1
 docker save cblip-runtime:phase1 | docker exec -i cblip-runtime-k3s ctr images import -
