@@ -25,6 +25,5 @@ c.MappingKernelManager.cull_idle_timeout = 3600
 c.MappingKernelManager.cull_interval = 60
 c.MappingKernelManager.cull_connected = False
 c.MappingKernelManager.cull_busy = False
-c.LabApp.expose_app_in_browser = True
-c.LabApp.check_for_updates_class = 'jupyterlab.handlers.NeverCheckForUpdate'
+c.LabApp.check_for_updates_class = 'jupyterlab.NeverCheckForUpdate'
 c.Application.log_level = 'WARN'
