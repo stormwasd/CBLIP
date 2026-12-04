@@ -6,6 +6,7 @@ import sys
 import time
 import uuid
 from pathlib import Path
+import websocket
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -103,7 +104,7 @@ def main():
         # No result on a sent request is unknown, even though the code may finish later.
         try:
             gateway.execute(a, 'import time; time.sleep(2); a = 123', timeout=0.15)
-        except (TimeoutError, OSError):
+        except (TimeoutError, OSError, websocket.WebSocketTimeoutException):
             pass
         else:
             raise AssertionError('Expected transport timeout')

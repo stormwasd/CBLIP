@@ -6,18 +6,24 @@ test "$(git branch --show-current)" = dev
 if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
   echo 'Tracked source files contain local edits; refusing deployment.' >&2; exit 1
 fi
-mkdir -p .deploy/runtime-k8s/{k3s,data/projects/a,data/projects/b,evidence,secrets}
+mkdir -p .deploy/runtime-k8s/{evidence,secrets}
+if [[ -f .deploy/runtime-k8s/cluster.env ]]; then
+  set -a; source .deploy/runtime-k8s/cluster.env; set +a
+fi
+runtime_root="${CBLIP_RUNTIME_ROOT:-$PWD/.deploy/runtime-k8s}"
+test "${runtime_root:0:1}" = / || { echo 'Runtime root must be absolute'; exit 1; }
+mkdir -p "$runtime_root/k3s" "$runtime_root/data/projects/a" "$runtime_root/data/projects/b"
 chmod 700 .deploy/runtime-k8s/secrets
 if [[ ! -s .deploy/runtime-k8s/secrets/token ]]; then
   python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > .deploy/runtime-k8s/secrets/token
   chmod 600 .deploy/runtime-k8s/secrets/token
 fi
-if [[ ! -f .deploy/runtime-k8s/data/projects/b/private.txt ]]; then
-  printf 'project-b-private\n' > .deploy/runtime-k8s/data/projects/b/private.txt
+if [[ ! -f "$runtime_root/data/projects/b/private.txt" ]]; then
+  printf 'project-b-private\n' > "$runtime_root/data/projects/b/private.txt"
 fi
 # Both verification identity and non-root runtime use uid1000; validate explicitly.
 test "$(id -u)" = 1000 || { echo 'This fixture requires uid1000 or explicit ownership adaptation.' >&2; exit 1; }
-chmod 700 .deploy/runtime-k8s/data/projects/a .deploy/runtime-k8s/data/projects/b
+chmod 700 "$runtime_root/data/projects/a" "$runtime_root/data/projects/b"
 compose=(docker compose -f verification/phase1/runtime/compose.yaml)
 "${compose[@]}" config --quiet
 "${compose[@]}" up -d
