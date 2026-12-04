@@ -9,7 +9,7 @@ if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
   echo 'Tracked server files have local edits; refusing to overwrite.' >&2
   exit 1
 fi
-git fetch origin dev
+git -c http.connectTimeout=15 -c http.lowSpeedLimit=1024 -c http.lowSpeedTime=45 fetch origin dev
 git merge --ff-only origin/dev
 release="dev-$(git rev-parse --short=12 HEAD)"
 mkdir -p .deploy/workspace .deploy/state/runtime .deploy/state/config .deploy/state/data .deploy/evidence

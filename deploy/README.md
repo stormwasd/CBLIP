@@ -31,6 +31,8 @@ python3 -c 'import json; print(json.load(open(".deploy/access.json"))["password"
 
 运行目录.deploy不进入Git；workspace保存Notebook、state保存协作状态和会话密钥。备份应同时考虑这两部分，避免只备份Notebook而忽略尚未落盘的协作更新。
 
+若Docker Hub不可达，可以在.deploy/compose.env配置CBLIP_WEB_IMAGE，使用官方镜像镜像源及固定digest。当前服务器使用public.ecr.aws/docker/library/nginx官方镜像源，版本1.28-alpine；不得通过任意第三方同名镜像绕过下载问题。
+
 ## 后续更新与运维
 
 本机在dev提交并push后，服务器运行`bash deploy/update.sh`。脚本检查服务器dev分支、拒绝覆盖已有跟踪文件修改、仅快进更新，按Git提交标记镜像并等待健康检查。它是手动发布流程，没有每次push自动部署。
