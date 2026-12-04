@@ -40,9 +40,14 @@ docker cp verification/phase1/runtime/resources.yaml cblip-runtime-k3s:/tmp/cbli
 docker exec cblip-runtime-k3s kubectl apply -f /tmp/cblip-runtime.yaml
 docker cp .deploy/runtime-k8s/secrets/token cblip-runtime-k3s:/tmp/cblip-runtime-token
 docker exec cblip-runtime-k3s sh -c 'kubectl -n cblip-runtime create secret generic gateway-auth --from-file=token=/tmp/cblip-runtime-token --dry-run=client -o yaml | kubectl apply -f -; rm /tmp/cblip-runtime-token'
+image_id="$(docker inspect cblip-runtime:phase1 --format '{{.Id}}')"
+# Redeploy when the imported fixture image changes, even with the local tag.
+image_patch="{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"cblip.io/image-id\":\"$image_id\"}}}}}"
+docker exec cblip-runtime-k3s kubectl -n cblip-runtime patch deployment gateway --type merge -p "$image_patch"
 docker exec cblip-runtime-k3s kubectl -n cblip-runtime rollout status deployment/gateway --timeout=90s
 docker cp verification/phase1/runtime/storage-client.yaml cblip-runtime-k3s:/tmp/cblip-storage-client.yaml
 docker exec cblip-runtime-k3s kubectl apply -f /tmp/cblip-storage-client.yaml
+docker exec cblip-runtime-k3s kubectl -n cblip-runtime patch deployment storage-client --type merge -p "$image_patch"
 docker exec cblip-runtime-k3s kubectl -n cblip-runtime rollout status deployment/storage-client --timeout=60s
 docker inspect cblip-runtime:phase1 --format '{{.Id}}' > .deploy/runtime-k8s/evidence/runtime-image-id
 git rev-parse HEAD > .deploy/runtime-k8s/evidence/source-commit
