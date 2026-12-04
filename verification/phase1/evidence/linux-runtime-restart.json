@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "Gateway replacement retains checkpoint files and permits explicit recovery in a new Kernel",
+      "status": "PASS",
+      "create_restore_stop_ms": 4585.7
+    },
+    {
+      "name": "K3s container restart retains files and permits explicit recovery in a new Kernel",
+      "status": "PASS",
+      "create_restore_stop_ms": 4406.46
+    }
+  ],
+  "cleanup_errors": [],
+  "scope": "Planned single-node gateway and K3s container restarts after all Kernels are stopped. Persistent files and explicit checkpoint restore only; no live-session adoption or HA claim."
+}

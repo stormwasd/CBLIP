@@ -34,20 +34,24 @@
     {
       "id": "G05",
       "name": "EG plus Kubernetes remote execution and pod recreation recovery",
-      "status": "NOT_PASSED_ENVIRONMENT_UNSTABLE",
-      "evidence": "evidence/gateway-validation.json",
+      "status": "PASS_LINUX_SINGLE_NODE",
+      "evidence": "evidence/linux-runtime-k8s.json",
       "required_for_current_runtime": true
     },
     {
       "id": "G06",
       "name": "Persistent task files and checkpoints accessible to runtime services and remote kernels; no editor prerequisite",
-      "status": "NOT_VERIFIED",
+      "status": "PASS_SINGLE_NODE_PVC_SHARED_SERVICE",
+      "evidence": "evidence/linux-runtime-k8s.json",
+      "remaining": "NFS/RWX and cross-node shared storage remain unverified",
       "required_for_current_runtime": true
     },
     {
       "id": "G07",
       "name": "Direct Python cross-project isolation and user revocation",
-      "status": "NOT_VERIFIED",
+      "status": "PARTIAL_FIXED_PROJECT_ISOLATION",
+      "evidence": "evidence/linux-runtime-k8s.json",
+      "remaining": "Production subject/project authorization and user revocation are not implemented or verified; fixed test kernelspecs do not replace them",
       "required_for_current_runtime": true
     },
     {
@@ -89,6 +93,20 @@
       "status": "PASS_PERSISTENT_FILES_ONLY",
       "evidence": "evidence/linux-persistence.json",
       "required_for_current_runtime": false
+    },
+    {
+      "id": "G14",
+      "name": "Explicit recovery after planned gateway replacement and K3s container restart with all Kernels stopped",
+      "status": "PASS_SINGLE_NODE_PLANNED_RESTART",
+      "evidence": "evidence/linux-runtime-restart.json",
+      "required_for_current_runtime": true
+    },
+    {
+      "id": "G15",
+      "name": "Live EG discovery and anonymous/invalid-token rejection via saved Postman requests",
+      "status": "PASS_INTERNAL_GATEWAY_ONLY",
+      "evidence": "evidence/postman-runtime-cli.txt",
+      "required_for_current_runtime": true
     }
   ],
   "delivery_focus": "HEADLESS_RUNTIME_FIRST",

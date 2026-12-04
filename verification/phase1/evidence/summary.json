@@ -1,26 +1,22 @@
 {
   "stage_status": "IN_PROGRESS",
   "evidence_consistency": "PASS",
+  "delivery_focus": "HEADLESS_RUNTIME_FIRST",
   "checks": [
-    {
-      "name": "local-kernel",
-      "passed": 7
-    },
-    {
-      "name": "real-rtc",
-      "passed": 6
-    },
-    {
-      "name": "gateway-full-chain",
-      "status": "NOT_PASSED"
-    }
+    {"name": "local-kernel", "passed": 7, "scope": "historical local process tests"},
+    {"name": "real-rtc", "passed": 6, "scope": "historical shared development identity; UI deferred"},
+    {"name": "linux-runtime-k8s", "status": "PASS_SINGLE_NODE", "passed": 13, "evidence": "linux-runtime-k8s.json"},
+    {"name": "linux-runtime-planned-restarts", "status": "PASS_ALL_KERNELS_STOPPED", "passed": 2, "evidence": "linux-runtime-restart.json"},
+    {"name": "live-gateway-http", "status": "PASS_INTERNAL_ONLY", "requests": 3, "assertions": 4, "exit_code": 0, "evidence": "postman-runtime-cli.txt"}
   ],
   "not_claimed": [
-    "production high availability",
-    "production capacity SLA",
-    "SSO/revocation",
-    "cross-project runtime isolation",
-    "full EG+K8s recovery"
+    "production high availability or live-session adoption",
+    "production capacity or recovery SLA",
+    "SSO and production project authorization/revocation",
+    "NFS/RWX or cross-node shared storage",
+    "durable task API, distributed scheduling and external-effect replay safety",
+    "GPU or real business integration"
   ],
-  "runtime_services": "Task-owned K3s containers stopped; local RTC shutdown via authenticated API"
+  "runtime_services": "Linux cblip-runtime gateway and storage-client ready; no remaining probe Kernel Pods; existing cblip web/lab healthy",
+  "deployment_evidence": "linux-runtime-deployment.json"
 }

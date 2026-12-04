@@ -1,0 +1,43 @@
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+CBLIP internal runtime gateway verification
+
+Root Authenticated approved kernelspecs
+
+  GET http://127.0.0.1:18765/api/kernelspecs [200 OK, 1.36 KB, 35 ms]
+  Pass  Authenticated request succeeds
+  Pass  Only project A and B fixed runtime definitions are available
+
+Root Reject anonymous access
+
+  GET http://127.0.0.1:18765/api/kernelspecs [401 Unauthorized, 219 B, 36 ms]
+  Pass  Anonymous internal gateway access is refused
+
+Root Reject invalid token
+
+  GET http://127.0.0.1:18765/api/kernelspecs [401 Unauthorized, 219 B, 16 ms]
+  Pass  Invalid internal gateway token is refused
+
+---------------------------------------------------------------------
+|                         |           executed |             failed |
+--------------------------+--------------------+---------------------
+|              iterations |                  1 |                  0 |
+--------------------------+--------------------+---------------------
+|                requests |                  3 |                  0 |
+--------------------------+--------------------+---------------------
+|            test-scripts |                  3 |                  0 |
+--------------------------+--------------------+---------------------
+|      prerequest-scripts |                  0 |                  0 |
+--------------------------+--------------------+---------------------
+|              assertions |                  4 |                  0 |
+---------------------------------------------------------------------
+| total run duration: 443 ms                                        |
+---------------------------------------------------------------------
+| total data received: 1.23 KB (approx)                             |
+---------------------------------------------------------------------
+| average response time: 29 ms [min: 16 ms, max: 36 ms, s.d.: 9 ms] |
+---------------------------------------------------------------------

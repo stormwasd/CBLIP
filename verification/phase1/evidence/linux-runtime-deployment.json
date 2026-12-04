@@ -1,0 +1,72 @@
+{
+  "captured_at_utc": "2026-12-04T07:09:19.803797+00:00",
+  "verification_source_commit": "1b60815fcce8db890ce9253a063750342257e4fe",
+  "runtime_image_id": "sha256:c69ef5c693ad00cd2ce7f487610915ec05fd4ace9588853266c534bcb4401c3c",
+  "containers": {
+    "cblip-runtime-k3s": {
+      "status": "running",
+      "health": null,
+      "restart_count": 0,
+      "image_id": "sha256:fd4a3448f4cde2e3d2cf6e82d224d37a0a15dca782ea5bde1291855f2d27a3ac",
+      "port_bindings": {
+        "30088/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "18765"
+          }
+        ]
+      }
+    },
+    "cblip-web-1": {
+      "status": "running",
+      "health": "healthy",
+      "restart_count": 0,
+      "image_id": "sha256:dc73b49f5124cf2ee538dfbdfbd121f0b4ccdcb20fea30f3a81bd477c02e2bb5",
+      "port_bindings": {
+        "8080/tcp": [
+          {
+            "HostIp": "192.168.0.24",
+            "HostPort": "18764"
+          }
+        ]
+      }
+    },
+    "cblip-lab-1": {
+      "status": "running",
+      "health": "healthy",
+      "restart_count": 0,
+      "image_id": "sha256:1353e17bbcbed5103ac3eb4de852101b7a09f8dafcf033c7c9aa23b6f751bdc6",
+      "port_bindings": {}
+    }
+  },
+  "node_conditions": {
+    "MemoryPressure": "False",
+    "DiskPressure": "False",
+    "PIDPressure": "False",
+    "Ready": "True"
+  },
+  "pvc_status": "Bound",
+  "pods": [
+    {
+      "name": "gateway-7df497c96f-kscr2",
+      "component": "gateway",
+      "phase": "Running",
+      "ready": true
+    },
+    {
+      "name": "storage-client-7949f669d6-8vkf6",
+      "component": "storage-client",
+      "phase": "Running",
+      "ready": true
+    }
+  ],
+  "kernel_pods_remaining": 0,
+  "storage_root": "/data/cubelet/cblip-runtime",
+  "disk_usage": "文件系统        大小  已用  可用 已用% 挂载点\n/dev/sda4       377G  138G  239G   37% /data/cubelet\n/dev/sda6       295G  280G   12G   96% /",
+  "limitations": [
+    "single-node hostPath-backed PVC, no NFS/RWX or HA",
+    "trusted internal gateway token, no production user authorization/revocation",
+    "checkpoint probes, no durable task service or external-effect replay guarantee",
+    "measurements are individual small samples, not capacity or recovery SLA"
+  ]
+}

@@ -1,6 +1,6 @@
 # Linux开发验证部署记录
 
-日期：2026年12月4日。状态：Linux内网开发验证环境已部署；阶段1的EG+K8s、真实身份与隔离等门槛继续待验。页面原型仍未确认。
+日期：2026年12月4日。最新状态：Linux内网开发环境及独立EG+K8s运行验证环境已部署；远程执行、固定项目文件/网络隔离、检查点与计划重启恢复通过，正式身份授权/撤权、跨节点存储及HA继续待验。页面原型延后。
 
 ## Git与开发方式
 
@@ -50,4 +50,31 @@
 
 部署说明、Git bundle应急同步、查看密码及更新命令见deploy/README.md。后续仍在本机dev开发并提交，服务器拉取已提交版本后发布。当前不是每次push自动部署；每次发布需要执行更新并通过检查。
 
-剩余必需技术验证：EG远程Kernel完整链路、Notebook服务与远程Kernel共享存储、真实授权及直接代码隔离；多节点HA、GPU、真实业务接口和容量指标继续按分阶段计划推进。本次可访问环境不关闭这些门槛。
+后续追加的真实EG验证见下文；真实业务授权、跨节点存储、多节点HA、GPU、真实业务接口和容量指标继续按分阶段计划推进。
+
+## 后台运行平台追加验证
+
+新增独立Compose项目 `cblip-runtime`，没有重建原网页或实验室。K3s与kubelet工作目录、项目数据在 `/data/cubelet/cblip-runtime`，避免原系统盘96%使用率触发DiskPressure；没有降低驱逐阈值、清理其他项目或修改Docker daemon。最终节点Ready、DiskPressure=False、PVC Bound，探针Kernel全部退出，网关/存储服务就绪，原网页与实验室保持healthy。
+
+网关仅监听服务器回环 `127.0.0.1:18765`，不直接提供LAN业务入口。现有 http://192.168.0.24:18764/ 继续可访问；该页面不能提交正式任务。新运行链路由程序调用验证，符合先建设后台的范围。
+
+| 真实检查 | 结果 | 证据 |
+| --- | --- | --- |
+| EG创建K8s Kernel、连续片段保留变量与函数 | 通过 | verification/phase1/evidence/linux-runtime-k8s.json |
+| 固定A/B目录及独立Python状态、伪造项目环境不能改挂载 | 通过 | 同上 |
+| 跨Kernel与到集群API的TCP访问被NetworkPolicy阻断 | 通过 | 同上 |
+| 非root、无服务账号Token/网关凭据、网关无Secrets列举权限 | 通过 | 同上 |
+| 独立服务Pod与Kernel双向读写同一PVC项目文件 | 通过，仅单节点hostPath | 同上 |
+| 正常释放与丢Pod后显式恢复业务节点/函数/变量/文件 | 通过 | 同上 |
+| 执行超时不重发、确认旧Pod退出后才恢复、损坏快照拒绝 | 通过 | 同上 |
+| Kernel全部停止后替换网关及重启K3s容器，再显式恢复 | 2项通过 | verification/phase1/evidence/linux-runtime-restart.json |
+| Postman已保存请求：认证发现、匿名拒绝、错误Token拒绝 | 3请求/4断言通过，退出码0 | verification/phase1/evidence/postman-runtime-cli.txt |
+| 最终节点、Pod、镜像ID、端口和原服务健康状态 | 通过 | verification/phase1/evidence/linux-runtime-deployment.json |
+
+完整运行探针13项通过，重启后再次执行仍通过；最后单次Kernel启动约2.64秒，新Kernel启动并恢复约3.40秒。这是小样例的单次测量，既不是恢复SLA，也不能推导并发容量。重启探针中的约4.4至4.6秒仅统计服务已就绪后的新Kernel创建/校验/关闭，不包含集群恢复时长。
+
+实际修复包括：适配EG当前版本的kernelspec白名单，补齐非root系统用户，限制上游launcher向Kernel转发的环境，以及等待Pod消失而不只信任删除HTTP204。Kubernetes仍会提供默认API地址环境变量；验证检查真实网络不可达与无凭据，不将地址变量当作授权。
+
+该网关仍是受信内部组件，固定项目A/B是验证夹具，不是用户授权服务。检查点仍为技术探针；正式实现需要数据库登记、原子提交、环境版本校验、租约/运行代次、外部连接与副作用核对。计划重启前已停止Kernel，不代表活动会话自动接管。hostPath PVC不提供NFS/RWX或多节点HA。G07因此保持部分通过，阶段1整体仍为进行中。
+
+复现及运维见verification/phase1/runtime/README.md。下一步按阶段2实现正式任务服务：持久化任务与执行记录、唯一执行编号去重、排队配额、并发租约、状态/结果接口及服务重启核对，并补齐业务授权测试；真实SSO等外部对接仍单独保留待验项。

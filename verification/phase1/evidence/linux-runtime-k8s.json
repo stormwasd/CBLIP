@@ -1,0 +1,61 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "Anonymous API rejected; authenticated discovery limited to fixed approved kernelspecs",
+      "status": "PASS"
+    },
+    {
+      "name": "EG starts real Kubernetes Kernel Pod",
+      "status": "PASS",
+      "startup_ms": 2638.0
+    },
+    {
+      "name": "Multiple code fragments share variables and function state in a non-root kernel without gateway/cluster credentials",
+      "status": "PASS"
+    },
+    {
+      "name": "Project A/B have separate filesystem mounts and independent Python state",
+      "status": "PASS"
+    },
+    {
+      "name": "Client-supplied project environment cannot override fixed mount selection",
+      "status": "PASS"
+    },
+    {
+      "name": "NetworkPolicy blocks project-to-project TCP while gateway execution remains functional",
+      "status": "PASS"
+    },
+    {
+      "name": "Kernel has no service-account token and NetworkPolicy denies Kubernetes API TCP access",
+      "status": "PASS"
+    },
+    {
+      "name": "Independent service Pod and remote Kernel read/write the same persistent task files",
+      "status": "PASS"
+    },
+    {
+      "name": "Graceful release and new Pod restore business node, functions, variables and file",
+      "status": "PASS",
+      "restore_including_start_ms": 3397.51
+    },
+    {
+      "name": "Abrupt Pod loss recovers last saved node without replaying earlier Notebook cells",
+      "status": "PASS"
+    },
+    {
+      "name": "Timed-out dispatch is not replayed; owned kernel stopped before checkpoint recovery",
+      "status": "PASS"
+    },
+    {
+      "name": "Damaged snapshot rejected before deserialization",
+      "status": "PASS"
+    },
+    {
+      "name": "Gateway service account denied secrets enumeration",
+      "status": "PASS"
+    }
+  ],
+  "cleanup_errors": [],
+  "scope": "Real single-node Linux EG+Kubernetes with a Retain hostPath-backed PVC. Fixed project mounts and network policy; no production SSO, multi-node HA, NFS/RWX, durable task API or external-effect replay guarantee."
+}
