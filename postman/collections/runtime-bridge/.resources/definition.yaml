@@ -1,0 +1,11 @@
+$kind: collection
+name: CBLIP Jupyter remote runtime bridge
+description: Live native Jupyter APIs over the dedicated remote-runtime lab. Fixture identity and single-node storage; no production authorization claim.
+variables:
+  base_url: http://192.168.0.24:18766/runtime
+auth:
+  type: apikey
+  credentials:
+    key: Authorization
+    value: 'token {{bridge_token}}'
+    in: header

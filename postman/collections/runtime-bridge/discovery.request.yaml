@@ -1,0 +1,11 @@
+$kind: http-request
+name: Only project A remote Kernel is offered
+order: 1000
+method: GET
+url: '{{base_url}}/api/kernelspecs'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Authenticated discovery succeeds', () => pm.response.to.have.status(200));
+      pm.test('Only project A is offered', () => pm.expect(Object.keys(pm.response.json().kernelspecs)).to.eql(['project_a']));

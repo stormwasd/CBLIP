@@ -1,0 +1,52 @@
+name: cblip-runtime-bridge
+services:
+  lab:
+    image: ${CBLIP_BRIDGE_IMAGE:?Run bridge bootstrap first}
+    container_name: cblip-runtime-bridge-lab
+    command: [jupyter, lab, --config=/etc/cblip/bridge_config.py]
+    restart: unless-stopped
+    init: true
+    cpus: 1.0
+    mem_limit: 1g
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports: ['${CBLIP_BRIDGE_BIND_IP:-192.168.0.24}:18766:8888']
+    environment:
+      HTTP_PROXY: ''
+      HTTPS_PROXY: ''
+      ALL_PROXY: ''
+      http_proxy: ''
+      https_proxy: ''
+      all_proxy: ''
+      NO_PROXY: '*'
+      no_proxy: '*'
+      JUPYTER_CONFIG_DIR: /state/config
+      JUPYTER_DATA_DIR: /state/data
+      JUPYTER_RUNTIME_DIR: /state/runtime
+      KERNEL_USERNAME: bridge
+    volumes:
+      - ./lab_config.py:/etc/cblip/bridge_config.py:ro
+      - ${CBLIP_RUNTIME_ROOT:?Runtime disk root required}/data/projects/a:/workspace
+      - ../../../.deploy/runtime-bridge/state:/state
+    secrets: [lab_password_hash, bridge_api_token, gateway_token]
+    networks: [runtime]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8888/runtime/login', timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      retries: 5
+      start_period: 45s
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
+    labels: {com.cblip.project: CBLIP, com.cblip.role: remote-runtime-bridge}
+networks:
+  runtime:
+    external: true
+    name: cblip-runtime_default
+secrets:
+  lab_password_hash:
+    file: ../../../.deploy/lab_password_hash
+  bridge_api_token:
+    file: ../../../.deploy/runtime-bridge/secrets/token
+  gateway_token:
+    file: ../../../.deploy/runtime-k8s/secrets/token

@@ -1,0 +1,13 @@
+$kind: http-request
+name: Anonymous Notebook access is rejected
+order: 2000
+method: GET
+url: '{{base_url}}/api/contents'
+auth: {type: noauth}
+settings:
+  followRedirects: false
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Anonymous request is rejected or sent to login', () => pm.expect([302, 401, 403]).to.include(pm.response.code));

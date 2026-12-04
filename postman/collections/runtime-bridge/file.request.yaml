@@ -1,0 +1,11 @@
+$kind: http-request
+name: Remote result file is visible through Jupyter
+order: 4000
+method: GET
+url: '{{base_url}}/api/contents/{{task_id}}/final.csv'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Remote file is readable through Jupyter', () => pm.response.to.have.status(200));
+      pm.test('B result matches the restored Python computation', () => pm.expect(pm.response.json().content).to.eql('value\n126\n'));

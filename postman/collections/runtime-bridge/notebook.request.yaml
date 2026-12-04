@@ -1,0 +1,17 @@
+$kind: http-request
+name: Restored task Notebook contains actual output and error
+order: 3000
+method: GET
+url: '{{base_url}}/api/contents/{{notebook_path}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Notebook is readable', () => pm.response.to.have.status(200));
+      pm.test('Notebook refers to the third remote Kernel generation', () => pm.expect(pm.response.json().content.metadata.cblip_demo.generation).to.eql(3));
+      pm.test('Actual A/B output and expected exception are persisted', () => {
+        const outputs = pm.response.json().content.cells.flatMap(c => c.outputs || []);
+        const text = outputs.filter(o => o.output_type === 'stream').map(o => o.text).join('');
+        pm.expect(text).to.include('84'); pm.expect(text).to.include('126');
+        pm.expect(outputs.some(o => o.ename === 'ZeroDivisionError')).to.eql(true);
+      });
