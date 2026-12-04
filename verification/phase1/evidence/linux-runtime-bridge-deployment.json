@@ -1,0 +1,102 @@
+{
+  "captured_at_utc": "2026-12-04T09:37:38.952476+00:00",
+  "linux_source_commit": "38526eba0bcd2d85a4e55164fb080c40850f3fe7",
+  "runtime_lab_image_source": "CBLIP_BRIDGE_IMAGE=cblip-bridge-lab:aab5afb4af0c",
+  "containers": {
+    "cblip-runtime-bridge-lab": {
+      "status": "running",
+      "health": "healthy",
+      "image_id": "sha256:8db1558fb9fc9eb0c11803e68dbb8fcc794c11d82a4990f40ad40b27bcee99ab",
+      "port_bindings": {
+        "8888/tcp": [
+          {
+            "HostIp": "192.168.0.24",
+            "HostPort": "18766"
+          }
+        ]
+      },
+      "workspace_mount": [
+        {
+          "source": "/data/cubelet/cblip-runtime/data/projects/a",
+          "destination": "/workspace"
+        }
+      ]
+    },
+    "cblip-runtime-k3s": {
+      "status": "running",
+      "health": null,
+      "image_id": "sha256:fd4a3448f4cde2e3d2cf6e82d224d37a0a15dca782ea5bde1291855f2d27a3ac",
+      "port_bindings": {
+        "30088/tcp": [
+          {
+            "HostIp": "127.0.0.1",
+            "HostPort": "18765"
+          }
+        ]
+      }
+    },
+    "cblip-web-1": {
+      "status": "running",
+      "health": "healthy",
+      "image_id": "sha256:dc73b49f5124cf2ee538dfbdfbd121f0b4ccdcb20fea30f3a81bd477c02e2bb5",
+      "port_bindings": {
+        "8080/tcp": [
+          {
+            "HostIp": "192.168.0.24",
+            "HostPort": "18764"
+          }
+        ]
+      }
+    },
+    "cblip-lab-1": {
+      "status": "running",
+      "health": "healthy",
+      "image_id": "sha256:1353e17bbcbed5103ac3eb4de852101b7a09f8dafcf033c7c9aa23b6f751bdc6",
+      "port_bindings": {}
+    }
+  },
+  "node_conditions": {
+    "MemoryPressure": "False",
+    "DiskPressure": "False",
+    "PIDPressure": "False",
+    "Ready": "True"
+  },
+  "retained_sample_kernel": {
+    "id": "005a6cef-4907-4d9e-831c-a185db2ed8b7",
+    "pod_name": "bridge-005a6cef-4907-4d9e-831c-a185db2ed8b7",
+    "phase": "Running",
+    "ready": true,
+    "volume_mounts": [
+      {
+        "mountPath": "/workspace",
+        "name": "data",
+        "subPath": "projects/a"
+      }
+    ]
+  },
+  "jupyter_sessions": [
+    {
+      "id": "4a64d668-c29d-42e4-bafc-bf3732ea52ca",
+      "path": "bridge-demo-7db579974590/runtime-demo.ipynb",
+      "kernel_id": "005a6cef-4907-4d9e-831c-a185db2ed8b7"
+    }
+  ],
+  "gateway_endpoints": [
+    {
+      "name": "gateway",
+      "addresses": [
+        "10.42.0.49"
+      ]
+    },
+    {
+      "name": "gateway-bridge",
+      "addresses": [
+        "10.42.0.73"
+      ]
+    }
+  ],
+  "existing_gateway_ab_discovery": "PASS",
+  "existing_18764_health": "PASS",
+  "scope": "Single-server actual Jupyter/EG/Kubernetes shared-files and explicit recovery. One final sample session intentionally retained; no automatic UI recovery, production task DB/authorization, NFS/RWX or HA.",
+  "node_a_execution_marker": "A"
+}

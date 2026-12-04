@@ -1,0 +1,54 @@
+{
+  "status": "PASS",
+  "task_id": "bridge-demo-7db579974590",
+  "checks": [
+    {
+      "name": "Anonymous Notebook access rejected; only the fixed project-A remote environment is offered",
+      "status": "PASS"
+    },
+    {
+      "name": "Program creates Notebook and Jupyter session backed by a real Kubernetes Kernel",
+      "status": "PASS",
+      "startup_ms": 2826.16
+    },
+    {
+      "name": "Code and output travel through Jupyter WebSocket to the remote Pod, with its hostname as evidence",
+      "status": "PASS"
+    },
+    {
+      "name": "Actual Jupyter Contents API and remote Kernel read/write the same project files",
+      "status": "PASS"
+    },
+    {
+      "name": "Execution code, actual output and Python exception are persisted in the corresponding Notebook",
+      "status": "PASS"
+    },
+    {
+      "name": "Jupyter session is recreated only after old Pod removal; variables/functions and node marker restore in a new remote Kernel",
+      "status": "PASS"
+    },
+    {
+      "name": "Confirmed process kill recovers a=42 from the saved state, then caller executes B=126 without replaying A",
+      "status": "PASS"
+    },
+    {
+      "name": "Corrupted snapshot rejected before deserialization; failure is visible in Notebook output",
+      "status": "PASS"
+    },
+    {
+      "name": "The restored Jupyter session, task marker, remote Kernel generation, Notebook outputs and final CSV refer to the same sample task",
+      "status": "PASS"
+    }
+  ],
+  "cleanup_errors": [],
+  "notebook_path": "bridge-demo-7db579974590/runtime-demo.ipynb",
+  "notebook_url": "http://192.168.0.24:18766/runtime/lab/tree/bridge-demo-7db579974590/runtime-demo.ipynb",
+  "scope": "Real Jupyter Server gateway sessions, Kubernetes and single-node shared project mount. Explicit sample-driven recovery; no automatic UI recovery, production task API, SSO, NFS/RWX, distributed coordination or HA.",
+  "first_kernel_id": "ce937449-6a93-402c-a94f-447ee5b4f0d7",
+  "first_pod": "bridge-ce937449-6a93-402c-a94f-447ee5b4f0d7",
+  "runtime_image_id": "sha256:c69ef5c693ad00cd2ce7f487610915ec05fd4ace9588853266c534bcb4401c3c",
+  "final_kernel_id": "005a6cef-4907-4d9e-831c-a185db2ed8b7",
+  "final_session_id": "4a64d668-c29d-42e4-bafc-bf3732ea52ca",
+  "generation": 3,
+  "retained_for_manual_acceptance": true
+}

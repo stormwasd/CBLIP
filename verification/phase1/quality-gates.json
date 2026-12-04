@@ -41,8 +41,8 @@
     {
       "id": "G06",
       "name": "Persistent task files and checkpoints accessible to runtime services and remote kernels; no editor prerequisite",
-      "status": "PASS_SINGLE_NODE_PVC_SHARED_SERVICE",
-      "evidence": "evidence/linux-runtime-k8s.json",
+      "status": "PASS_ACTUAL_JUPYTER_SINGLE_NODE_SHARED_FILES",
+      "evidence": "evidence/linux-runtime-bridge.json",
       "remaining": "NFS/RWX and cross-node shared storage remain unverified",
       "required_for_current_runtime": true
     },
@@ -106,6 +106,16 @@
       "name": "Live EG discovery and anonymous/invalid-token rejection via saved Postman requests",
       "status": "PASS_INTERNAL_GATEWAY_ONLY",
       "evidence": "evidence/postman-runtime-cli.txt",
+      "required_for_current_runtime": true
+    },
+    {
+      "id": "G16",
+      "name": "Native Jupyter session and browser use the same remote Kernel, shared Notebook/output/files and explicitly recovered state",
+      "status": "PASS_LINUX_SINGLE_NODE_CLOSED_LOOP",
+      "evidence": "evidence/linux-runtime-bridge.json",
+      "browser_evidence": "evidence/linux-runtime-bridge-browser.json",
+      "http_evidence": "evidence/postman-runtime-bridge-cli.txt",
+      "remaining": "Explicit fixture-driven recovery only; no automatic UI recovery, durable business task service, production authorization or cross-node storage claim",
       "required_for_current_runtime": true
     }
   ],

@@ -3,11 +3,56 @@
   "evidence_consistency": "PASS",
   "delivery_focus": "HEADLESS_RUNTIME_FIRST",
   "checks": [
-    {"name": "local-kernel", "passed": 7, "scope": "historical local process tests"},
-    {"name": "real-rtc", "passed": 6, "scope": "historical shared development identity; UI deferred"},
-    {"name": "linux-runtime-k8s", "status": "PASS_SINGLE_NODE", "passed": 13, "evidence": "linux-runtime-k8s.json"},
-    {"name": "linux-runtime-planned-restarts", "status": "PASS_ALL_KERNELS_STOPPED", "passed": 2, "evidence": "linux-runtime-restart.json"},
-    {"name": "live-gateway-http", "status": "PASS_INTERNAL_ONLY", "requests": 3, "assertions": 4, "exit_code": 0, "evidence": "postman-runtime-cli.txt"}
+    {
+      "name": "local-kernel",
+      "passed": 7,
+      "scope": "historical local process tests"
+    },
+    {
+      "name": "real-rtc",
+      "passed": 6,
+      "scope": "historical shared development identity; UI deferred"
+    },
+    {
+      "name": "linux-runtime-k8s",
+      "status": "PASS_SINGLE_NODE",
+      "passed": 13,
+      "evidence": "linux-runtime-k8s.json"
+    },
+    {
+      "name": "linux-runtime-planned-restarts",
+      "status": "PASS_ALL_KERNELS_STOPPED",
+      "passed": 2,
+      "evidence": "linux-runtime-restart.json"
+    },
+    {
+      "name": "live-gateway-http",
+      "status": "PASS_INTERNAL_ONLY",
+      "requests": 3,
+      "assertions": 4,
+      "exit_code": 0,
+      "evidence": "postman-runtime-cli.txt"
+    },
+    {
+      "name": "actual-jupyter-remote-runtime",
+      "status": "PASS_SINGLE_NODE_EXPLICIT_RECOVERY",
+      "passed": 9,
+      "evidence": "linux-runtime-bridge.json"
+    },
+    {
+      "name": "actual-jupyter-browser-remote-state",
+      "status": "PASS_SHARED_DEVELOPMENT_IDENTITY",
+      "passed": 5,
+      "evidence": "linux-runtime-bridge-browser.json"
+    },
+    {
+      "name": "actual-jupyter-http",
+      "status": "PASS",
+      "requests": 4,
+      "assertions": 8,
+      "exit_code": 0,
+      "evidence": "postman-runtime-bridge-cli.txt"
+    }
   ],
   "not_claimed": [
     "production high availability or live-session adoption",
@@ -17,6 +62,6 @@
     "durable task API, distributed scheduling and external-effect replay safety",
     "GPU or real business integration"
   ],
-  "runtime_services": "Linux cblip-runtime gateway and storage-client ready; no remaining probe Kernel Pods; existing cblip web/lab healthy",
+  "runtime_services": "Original Linux cblip web/lab healthy; runtime gateways and storage-client ready; dedicated remote Jupyter bridge healthy; one restored bridge sample Kernel intentionally retained for manual acceptance",
   "deployment_evidence": "linux-runtime-deployment.json"
 }

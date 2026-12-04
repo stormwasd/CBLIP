@@ -1,0 +1,51 @@
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+CBLIP Jupyter remote runtime bridge
+
+Root Only project A remote Kernel is offered
+
+  GET http://192.168.0.24:18766/runtime/api/kernelspecs [200 OK, 1.36 KB, 34 ms]
+  Pass  Authenticated discovery succeeds
+  Pass  Only project A is offered
+
+Root Anonymous Notebook access is rejected
+
+  GET http://192.168.0.24:18766/runtime/api/contents [403 Forbidden, 329 B, 25 ms]
+  Pass  Anonymous request is rejected or sent to login
+
+Root Restored task Notebook contains actual output and error
+
+  GET http://192.168.0.24:18766/runtime/api/contents/bridge-demo-7db579974590/runtime-demo.ipynb [200 OK, 10.96 KB, 40 ms]
+  Pass  Notebook is readable
+  Pass  Notebook refers to the third remote Kernel generation
+  Pass  Actual A/B output and expected exception are persisted
+
+Root Remote result file is visible through Jupyter
+
+  GET http://192.168.0.24:18766/runtime/api/contents/bridge-demo-7db579974590/final.csv [200 OK, 1.1 KB, 29 ms]
+  Pass  Remote file is readable through Jupyter
+  Pass  B result matches the restored Python computation
+
+---------------------------------------------------------------------
+|                         |           executed |             failed |
+--------------------------+--------------------+---------------------
+|              iterations |                  1 |                  0 |
+--------------------------+--------------------+---------------------
+|                requests |                  4 |                  0 |
+--------------------------+--------------------+---------------------
+|            test-scripts |                  4 |                  0 |
+--------------------------+--------------------+---------------------
+|      prerequest-scripts |                  0 |                  0 |
+--------------------------+--------------------+---------------------
+|              assertions |                  8 |                  0 |
+---------------------------------------------------------------------
+| total run duration: 983 ms                                        |
+---------------------------------------------------------------------
+| total data received: 11.09 KB (approx)                            |
+---------------------------------------------------------------------
+| average response time: 32 ms [min: 25 ms, max: 40 ms, s.d.: 5 ms] |
+---------------------------------------------------------------------

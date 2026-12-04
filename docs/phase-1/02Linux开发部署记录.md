@@ -17,6 +17,7 @@
 | 部署入口 | http://192.168.0.24:18764/ | 内网主页 |
 | 原型讨论稿 | http://192.168.0.24:18764/prototype/ | 未确认、模拟操作 |
 | 真实协作实验室 | http://192.168.0.24:18764/jupyter/lab/tree/collaboration.ipynb | 独立实验室密码，不是SSH密码 |
+| 实际Jupyter远程运行验证 | http://192.168.0.24:18766/runtime/lab | 与原实验室使用相同开发密码；专用EG、远程Kernel和共享项目目录，关闭RTC |
 
 密码由服务器首次部署随机生成，Jupyter使用Argon2哈希。明文仅在服务器.deploy/access.json及本机被忽略的验证凭据副本中；本文不包含密码。用户可从入口点击进入相应页面。地址只能从能访问192.168.0.24的内网/VPN使用，尚未提供公网域名或TLS。
 
@@ -78,3 +79,11 @@
 该网关仍是受信内部组件，固定项目A/B是验证夹具，不是用户授权服务。检查点仍为技术探针；正式实现需要数据库登记、原子提交、环境版本校验、租约/运行代次、外部连接与副作用核对。计划重启前已停止Kernel，不代表活动会话自动接管。hostPath PVC不提供NFS/RWX或多节点HA。G07因此保持部分通过，阶段1整体仍为进行中。
 
 复现及运维见verification/phase1/runtime/README.md。下一步按阶段2实现正式任务服务：持久化任务与执行记录、唯一执行编号去重、排队配额、并发租约、状态/结果接口及服务重启核对，并补齐业务授权测试；真实SSO等外部对接仍单独保留待验项。
+
+## 实际Jupyter闭环追加结果
+
+后续按客户方案复核补齐了实际Jupyter连接远程Kernel和共享文件的闭环，详见[运行闭环验收指南](04运行闭环验收指南.md)。新Compose项目cblip-runtime-bridge、容器cblip-runtime-bridge-lab、专用gateway-bridge与原18764实验室及原A/B网关独立。Jupyter与project_a Kernel均挂载数据盘的data/projects/a到/workspace。
+
+后台9项、浏览器5项和Postman的8项断言通过。浏览器新输入double(a)返回84，并确认WebSocket连接恢复后的同一Kernel；CSV查看器实际显示126。测试在容器运行时终止本次Kernel后确认进程已死，再重建Jupyter会话恢复；最后只保留一个明确记录的恢复会话供人工验收，其他本轮测试会话已关闭。
+
+新入口不是正式业务前端，也未实现普通Restart Kernel后的自动恢复。Notebook仍由显式调用程序写入与恢复，未实现正式任务数据库、分布式执行互斥、真实业务授权或NFS/RWX。原18764实验室及其用户Notebook未重建、未迁移；恢复前后状态和固定样例访问说明见新验收指南。

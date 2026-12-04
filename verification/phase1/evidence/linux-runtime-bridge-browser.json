@@ -1,0 +1,30 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "Existing development lab password authenticates to the dedicated remote-runtime lab",
+      "status": "PASS"
+    },
+    {
+      "name": "Program-created Notebook loads in the native frontend with remote output and expected error",
+      "status": "PASS"
+    },
+    {
+      "name": "A newly typed browser cell uses restored double(a)=84 in the same remote Kernel via Jupyter WebSocket",
+      "status": "PASS"
+    },
+    {
+      "name": "Browser-added code and output are saved to the same shared Notebook",
+      "status": "PASS"
+    },
+    {
+      "name": "Remote final.csv is visible and opens in the native CSV viewer",
+      "status": "PASS"
+    }
+  ],
+  "console_errors": [],
+  "api_errors": [],
+  "task_id": "bridge-demo-7db579974590",
+  "kernel_id": "005a6cef-4907-4d9e-831c-a185db2ed8b7",
+  "scope": "Actual password-authenticated Jupyter browser reads persisted remote output, attaches to restored remote Kernel, executes a new cell and views CSV. Shared fixture identity; no production authorization or automatic UI recovery claim."
+}

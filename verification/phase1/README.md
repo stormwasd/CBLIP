@@ -4,7 +4,7 @@
 
 状态：进行中，不能作为阶段1全部通过或生产可交付的声明。页面原型仍未确认；本目录只验证技术机制，不实现正式前端或中台业务API。
 
-2026年12月4日最新结果：独立Linux上的 `runtime/verify_runtime.py` 13项通过，`runtime/verify_restart.py` 2项通过，Postman真实网关访问4项断言通过；复现见[runtime/README.md](runtime/README.md)。正式业务授权/撤权及跨节点存储仍待验。下文WSL失败、协作要求及镜像信息属于历史实验记录，以当前范围和quality-gates.json为准。
+2026年12月4日最新结果：实际Jupyter与远程Kernel闭环 `bridge/verify_bridge.py` 9项、`bridge/verify_browser.cjs` 5项及Postman的8项断言通过，复现见[bridge/README.md](bridge/README.md)。原 `runtime/verify_runtime.py` 13项、`runtime/verify_restart.py` 2项及网关4项断言保留为独立组件证据。正式业务授权/撤权及跨节点存储仍待验。下文WSL失败、协作要求及镜像信息属于历史实验记录，以当前范围和quality-gates.json为准。
 
 ## 已运行的验证
 
