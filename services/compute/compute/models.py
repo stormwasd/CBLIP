@@ -1,0 +1,158 @@
+import uuid
+from datetime import datetime, timezone
+
+from sqlalchemy import (JSON, BigInteger, Boolean, Column, Index, Integer, String,
+                        UniqueConstraint)
+from sqlalchemy.dialects.mysql import DATETIME, LONGTEXT
+from sqlalchemy.orm import declarative_base
+
+Base = declarative_base()
+
+
+def now():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def uid(prefix):
+    return prefix+'_'+uuid.uuid4().hex
+
+
+def timestamp(value):
+    return value.replace(tzinfo=timezone.utc).isoformat().replace('+00:00','Z') if value else None
+
+
+class Migration(Base):
+    __tablename__='schema_migrations'
+    version=Column(String(32), primary_key=True)
+    applied_at=Column(DATETIME(fsp=6), nullable=False, default=now)
+
+
+class Project(Base):
+    __tablename__='projects'
+    id=Column(String(64), primary_key=True)
+    workspace_id=Column(String(64), nullable=False, unique=True)
+    display_name=Column(String(200), nullable=False)
+
+
+class SystemState(Base):
+    __tablename__='system_state'
+    id=Column(Integer, primary_key=True)
+    environment_id=Column(String(64), nullable=False)
+    image_digest=Column(String(100), nullable=False)
+
+
+class Notebook(Base):
+    __tablename__='notebooks'
+    id=Column(String(40), primary_key=True)
+    project_id=Column(String(64), nullable=False, index=True)
+    workspace_id=Column(String(64), nullable=False)
+    display_name=Column(String(200), nullable=False)
+    purpose=Column(String(32), nullable=False)
+    storage_path=Column(String(200), nullable=False, unique=True)
+    revision=Column(Integer, nullable=False, default=0)
+    created_at=Column(DATETIME(fsp=6), nullable=False, default=now)
+
+
+class Task(Base):
+    __tablename__='tasks'
+    id=Column(String(40), primary_key=True)
+    project_id=Column(String(64), nullable=False)
+    source_system=Column(String(40), nullable=False)
+    business_task_key=Column(String(128), nullable=False)
+    notebook_id=Column(String(40), nullable=False, unique=True)
+    environment_id=Column(String(64), nullable=False)
+    resource_policy_id=Column(String(64), nullable=False)
+    state=Column(String(32), nullable=False, default='CREATED')
+    kernel_state=Column(String(32), nullable=False, default='NONE')
+    generation=Column(Integer, nullable=False, default=0)
+    row_version=Column(Integer, nullable=False, default=1)
+    next_sequence=Column(Integer, nullable=False, default=1)
+    lease_epoch=Column(BigInteger, nullable=False, default=0)
+    lease_owner=Column(String(64))
+    lease_until=Column(DATETIME(fsp=6))
+    notebook_sync_state=Column(String(24), nullable=False, default='PENDING')
+    requested_terminal=Column(String(24))
+    last_error_code=Column(String(64))
+    created_at=Column(DATETIME(fsp=6), nullable=False, default=now)
+    updated_at=Column(DATETIME(fsp=6), nullable=False, default=now)
+    last_checked_at=Column(DATETIME(fsp=6))
+    __table_args__=(UniqueConstraint('project_id','source_system','business_task_key',name='uq_business_task'),
+                   Index('ix_task_state_updated','state','updated_at'))
+
+
+class Binding(Base):
+    __tablename__='kernel_bindings'
+    task_id=Column(String(40), primary_key=True)
+    generation=Column(Integer, nullable=False)
+    state=Column(String(24), nullable=False)
+    gateway_id=Column(String(64), nullable=False)
+    session_id=Column(String(64))
+    kernel_id=Column(String(64), unique=True)
+    pod_uid=Column(String(64))
+    node_name=Column(String(128))
+    created_at=Column(DATETIME(fsp=6), nullable=False, default=now)
+    checked_at=Column(DATETIME(fsp=6))
+
+
+class Execution(Base):
+    __tablename__='executions'
+    id=Column(String(40), primary_key=True)
+    task_id=Column(String(40), nullable=False)
+    execution_key=Column(String(128), nullable=False)
+    node_key=Column(String(128), nullable=False)
+    sequence=Column(Integer, nullable=False)
+    payload_hash=Column(String(64), nullable=False)
+    code=Column(LONGTEXT, nullable=False)
+    code_hash=Column(String(64), nullable=False)
+    sent_code=Column(LONGTEXT)
+    notebook_revision=Column(Integer, nullable=False)
+    side_effect_policy=Column(String(32), nullable=False)
+    state=Column(String(24), nullable=False, default='QUEUED')
+    kernel_generation=Column(Integer)
+    message_id=Column(String(64))
+    outputs=Column(JSON, nullable=False, default=list)
+    execution_count=Column(Integer)
+    error_code=Column(String(64))
+    error_name=Column(String(128))
+    submitted_at=Column(DATETIME(fsp=6), nullable=False, default=now)
+    started_at=Column(DATETIME(fsp=6))
+    completed_at=Column(DATETIME(fsp=6))
+    __table_args__=(UniqueConstraint('task_id','execution_key',name='uq_execution_key'),
+                   UniqueConstraint('task_id','sequence',name='uq_execution_sequence'),
+                   Index('ix_execution_state_task','state','task_id'))
+
+
+class Idempotency(Base):
+    __tablename__='idempotency_records'
+    id=Column(BigInteger, primary_key=True, autoincrement=True)
+    subject=Column(String(100), nullable=False)
+    operation=Column(String(128), nullable=False)
+    key=Column(String(128), nullable=False)
+    payload_hash=Column(String(64), nullable=False)
+    status=Column(Integer, nullable=False)
+    response=Column(JSON, nullable=False)
+    created_at=Column(DATETIME(fsp=6), nullable=False, default=now)
+    __table_args__=(UniqueConstraint('subject','operation','key',name='uq_request_key'),)
+
+
+class Operation(Base):
+    __tablename__='operations'
+    id=Column(String(40), primary_key=True)
+    task_id=Column(String(40), nullable=False, index=True)
+    kind=Column(String(24), nullable=False)
+    state=Column(String(24), nullable=False, default='PENDING')
+    reason=Column(String(500), nullable=False)
+    request_id=Column(String(64), nullable=False)
+    error_code=Column(String(64))
+    created_at=Column(DATETIME(fsp=6), nullable=False, default=now)
+
+
+class Audit(Base):
+    __tablename__='audit_events'
+    id=Column(BigInteger, primary_key=True, autoincrement=True)
+    task_id=Column(String(40), index=True)
+    actor=Column(String(100), nullable=False)
+    action=Column(String(64), nullable=False)
+    request_id=Column(String(64), nullable=False)
+    event_data=Column(JSON, nullable=False, default=dict)
+    created_at=Column(DATETIME(fsp=6), nullable=False, default=now)

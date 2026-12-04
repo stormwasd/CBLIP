@@ -1,0 +1,8 @@
+ARG CBLIP_JUPYTER_BASE=cblip-bridge-lab:local
+FROM ${CBLIP_JUPYTER_BASE}
+USER root
+COPY deploy/compute/jupyter_config.py /etc/cblip/managed_jupyter.py
+COPY deploy/compute/readonly.py /opt/cblip/readonly.py
+ENV PYTHONPATH=/opt/cblip
+USER lab
+CMD ["jupyter", "lab", "--config=/etc/cblip/managed_jupyter.py"]

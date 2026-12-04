@@ -1,0 +1,30 @@
+name: cblip-tasks-data
+services:
+  mysql:
+    image: ${CBLIP_MYSQL_IMAGE:?Use the verified local digest}
+    container_name: cblip-tasks-mysql
+    restart: unless-stopped
+    cpus: 1.0
+    mem_limit: 768m
+    pids_limit: 256
+    command: [--character-set-server=utf8mb4, --collation-server=utf8mb4_bin, --innodb-buffer-pool-size=128M, --max-connections=80, --mysql-native-password=OFF]
+    environment:
+      MYSQL_DATABASE: cblip_tasks
+      MYSQL_USER: cblip
+      MYSQL_PASSWORD_FILE: /run/secrets/password
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/root_password
+    secrets: [password, root_password]
+    volumes: ['${CBLIP_TASK_ROOT:?Task disk root required}/mysql:/var/lib/mysql']
+    networks: [runtime]
+    healthcheck:
+      test: [CMD, mysqladmin, ping, --host=127.0.0.1, --silent]
+      interval: 5s
+      retries: 30
+      start_period: 30s
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
+    labels: {com.cblip.project: CBLIP, com.cblip.role: durable-task-database}
+networks:
+  runtime: {external: true, name: cblip-runtime_default}
+secrets:
+  password: {file: ../../.deploy/compute/secrets/db/password}
+  root_password: {file: ../../.deploy/compute/secrets/db/root_password}

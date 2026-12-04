@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+test "$(git branch --show-current)" = dev
+test -z "$(git status --porcelain --untracked-files=no)"
+set -a; source .deploy/runtime-k8s/cluster.env; set +a
+export CBLIP_TASK_ROOT="$CBLIP_RUNTIME_ROOT/data/managed"
+test "${CBLIP_TASK_ROOT:0:1}" = /
+mkdir -p "$CBLIP_TASK_ROOT/projects/a" "$CBLIP_TASK_ROOT/projects/b" .deploy/compute/evidence
+chmod 700 "$CBLIP_TASK_ROOT/projects/a" "$CBLIP_TASK_ROOT/projects/b"
+export TASK_COMMIT="$(git rev-parse HEAD)"
+export TASK_API_IMAGE="cblip-compute:$(git rev-parse --short=12 HEAD)"
+export TASK_JUPYTER_IMAGE="cblip-tasks-jupyter:$(git rev-parse --short=12 HEAD)"
+bridge_base="$(docker inspect cblip-runtime-bridge-lab --format '{{.Image}}')"
+docker build -f services/compute/Dockerfile -t "$TASK_API_IMAGE" .
+docker build -f deploy/compute/Dockerfile.runtime -t cblip-tasks-runtime:stage2 .
+docker build -f deploy/compute/Dockerfile.jupyter --build-arg "CBLIP_JUPYTER_BASE=$bridge_base" -t "$TASK_JUPYTER_IMAGE" .
+export TASK_RUNTIME_ID="$(docker inspect cblip-tasks-runtime:stage2 --format '{{.Id}}')"
+# The local database image is fixed by its actual cached immutable image ID.
+export CBLIP_MYSQL_IMAGE="$(docker inspect mysql:8.4 --format '{{.Id}}')"
+export TASK_MYSQL_IP=127.0.0.1
+python3 deploy/compute/prepare.py
+docker compose -f deploy/compute/mysql.compose.yaml up -d --wait --wait-timeout 150
+export TASK_MYSQL_IP="$(docker inspect cblip-tasks-mysql --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')"
+python3 deploy/compute/prepare.py
+# Only needed when first adding host ports. Assert no running probe Kernels
+# and stop the owned retained demo explicitly before the first bootstrap.
+if ! docker inspect cblip-runtime-k3s --format '{{json .HostConfig.PortBindings}}' | grep -q '18767'; then
+  count="$(docker exec cblip-runtime-k3s kubectl get pods -A -l component=kernel -o json | python3 -c 'import sys,json; print(len(json.load(sys.stdin)["items"]))')"
+  test "$count" = 0 || { echo 'Active Kernel Pods exist; refuse cluster port update'; exit 1; }
+  docker compose -f verification/phase1/runtime/compose.yaml -f deploy/compute/ports.compose.yaml up -d
+fi
+docker exec cblip-runtime-k3s kubectl wait node/cblip-runtime-node --for=condition=Ready --timeout=60s
+docker exec cblip-runtime-k3s kubectl wait node/cblip-runtime-node --for=condition=DiskPressure=false --timeout=30s
+if [[ -f .deploy/coredns-image.tar ]]; then
+  docker exec -i cblip-runtime-k3s ctr images import - < .deploy/coredns-image.tar
+  docker exec cblip-runtime-k3s kubectl -n kube-system rollout restart deployment/coredns
+fi
+docker exec cblip-runtime-k3s kubectl -n kube-system rollout status deployment/coredns --timeout=90s
+for image in "$TASK_API_IMAGE" "$TASK_JUPYTER_IMAGE" cblip-tasks-runtime:stage2; do
+  docker save "$image" | docker exec -i cblip-runtime-k3s ctr images import -
+done
+kubectl=(docker exec cblip-runtime-k3s kubectl)
+"${kubectl[@]}" create namespace cblip-tasks --dry-run=client -o yaml | "${kubectl[@]}" apply -f -
+for suffix in a b; do
+  docker cp ".deploy/compute/secrets/backend/project-$suffix" "cblip-runtime-k3s:/tmp/backend-$suffix"
+  "${kubectl[@]}" -n cblip-tasks create secret generic "backend-$suffix" --from-file=token="/tmp/backend-$suffix" --dry-run=client -o yaml | "${kubectl[@]}" apply -f -
+done
+docker cp .deploy/lab_password_hash cblip-runtime-k3s:/tmp/tasks-viewer-hash
+"${kubectl[@]}" -n cblip-tasks create secret generic viewer-auth --from-file=password_hash=/tmp/tasks-viewer-hash --dry-run=client -o yaml | "${kubectl[@]}" apply -f -
+docker cp .deploy/compute/config/runtime.json cblip-runtime-k3s:/tmp/tasks-runtime.json
+"${kubectl[@]}" -n cblip-tasks create configmap compute-config --from-file=runtime.json=/tmp/tasks-runtime.json --dry-run=client -o yaml | "${kubectl[@]}" apply -f -
+docker cp .deploy/compute/secrets/auth/grants.json cblip-runtime-k3s:/tmp/tasks-grants.json
+"${kubectl[@]}" -n cblip-tasks create secret generic compute-auth --from-file=grants.json=/tmp/tasks-grants.json --dry-run=client -o yaml | "${kubectl[@]}" apply -f -
+docker cp .deploy/compute/secrets/db/password cblip-runtime-k3s:/tmp/tasks-db-password
+"${kubectl[@]}" -n cblip-tasks create secret generic compute-db --from-file=password=/tmp/tasks-db-password --dry-run=client -o yaml | "${kubectl[@]}" apply -f -
+"${kubectl[@]}" -n cblip-tasks create secret generic compute-backends --from-file=project-a=/tmp/backend-a --from-file=project-b=/tmp/backend-b --dry-run=client -o yaml | "${kubectl[@]}" apply -f -
+docker exec cblip-runtime-k3s rm /tmp/backend-a /tmp/backend-b /tmp/tasks-viewer-hash /tmp/tasks-grants.json /tmp/tasks-db-password
+docker cp .deploy/compute/resources.json cblip-runtime-k3s:/tmp/tasks-resources.json
+"${kubectl[@]}" -n cblip-tasks delete job/schema-0001 --ignore-not-found --wait=true
+"${kubectl[@]}" apply -f /tmp/tasks-resources.json
+"${kubectl[@]}" -n cblip-tasks wait job/schema-0001 --for=condition=complete --timeout=120s
+for name in gateway-a gateway-b jupyter-a jupyter-b viewer-a api worker; do
+  "${kubectl[@]}" -n cblip-tasks rollout status "deployment/$name" --timeout=120s
+done
+printf 'TASK_API_IMAGE=%s\nTASK_JUPYTER_IMAGE=%s\nCBLIP_MYSQL_IMAGE=%s\nCBLIP_TASK_ROOT=%s\n' "$TASK_API_IMAGE" "$TASK_JUPYTER_IMAGE" "$CBLIP_MYSQL_IMAGE" "$CBLIP_TASK_ROOT" > .deploy/compute/release.env
+git rev-parse HEAD > .deploy/compute/evidence/source-commit
+echo 'Compute API: http://192.168.0.24:18767 ; read-only project-A viewer: http://192.168.0.24:18768/tasks/lab'

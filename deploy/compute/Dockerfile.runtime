@@ -1,0 +1,6 @@
+ARG CBLIP_RUNTIME_BASE=cblip-runtime:phase1
+FROM ${CBLIP_RUNTIME_BASE}
+USER root
+COPY deploy/compute/kernel-pod.yaml.j2 /opt/kubernetes-launcher/kernel-pod.yaml.j2
+COPY deploy/compute/runtime_config.py /etc/cblip/tasks_gateway.py
+CMD ["jupyter", "enterprisegateway", "--config=/etc/cblip/tasks_gateway.py"]
