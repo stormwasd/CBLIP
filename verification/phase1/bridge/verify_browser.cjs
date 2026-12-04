@@ -51,10 +51,17 @@ const { chromium } = require('playwright');
     await page.waitForFunction(text => [...document.querySelectorAll('.jp-OutputArea-output')].some(e => e.textContent.includes(text + ' 84')), marker, { timeout: 45000 });
     assert(channels.some(url => url.includes('/' + backend.final_kernel_id + '/channels')), 'Browser WebSocket did not attach to retained Kernel');
     passed('A newly typed browser cell uses restored double(a)=84 in the same remote Kernel via Jupyter WebSocket');
+    await page.keyboard.press('Escape');
     await page.keyboard.press('Control+s');
-    await page.waitForFunction(() => !document.querySelector('.jp-Document .jp-mod-dirty'), null, { timeout: 10000 });
-    const saved = await context.request.get(base + '/api/contents/' + backend.notebook_path);
-    assert(JSON.stringify((await saved.json()).content).includes(marker), 'Browser execution not saved');
+    let saved = false;
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const response = await context.request.get(base + '/api/contents/' + backend.notebook_path);
+      const cells = (await response.json()).content.cells;
+      saved = cells.some(c => (c.outputs || []).some(o => o.output_type === 'stream' && String(o.text).includes(marker + ' 84')));
+      if (saved) break;
+      await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    assert(saved, 'Browser execution output not saved');
     await page.screenshot({ path: path.join(evidence, 'linux-runtime-bridge-notebook.png') });
     passed('Browser-added code and output are saved to the same shared Notebook');
     const file = await context.request.get(base + '/api/contents/' + backend.task_id + '/final.csv');

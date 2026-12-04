@@ -196,7 +196,8 @@ def main():
         code_a = (f"import os,socket\nfrom pathlib import Path\nos.chdir('/workspace/{task}')\n"
                   "a=42\ndef double(x):\n    return x*2\n"
                   "assert os.getuid()==1000\nassert not Path('/run/secrets/gateway_token').exists()\n"
-                  "Path('node-a-count.txt').write_text('A')\nPath('result.csv').write_text('value\\n84\\n')\n"
+                  "counter=Path('node-a-count.txt')\ncounter.write_text((counter.read_text() if counter.exists() else '')+'A')\n"
+                  "Path('result.csv').write_text('value\\n84\\n')\n"
                   "print('remote_kernel='+socket.gethostname())\nprint(double(a))")
         outputs = run.execute(code_a)
         assert pod['metadata']['name'] in json.dumps(outputs) and '84' in json.dumps(outputs)
