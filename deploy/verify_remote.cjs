@@ -71,7 +71,7 @@ const evidence = path.resolve(__dirname, '../verification/phase1/evidence');
       assert(serialized.includes('84'), 'Execution output missing');
       passed('Notebook, collaborative changes and Python output survived container recreation');
     } else {
-      const cookies = await a.context.cookies(base);
+      const cookies = await a.context.cookies(base + '/jupyter/');
       const xsrf = cookies.find(cookie => cookie.name === '_xsrf');
       assert(xsrf, 'Missing CSRF cookie');
       const notebook = {

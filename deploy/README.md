@@ -56,6 +56,8 @@ docker compose --env-file .deploy/compose.env -f deploy/compose.yaml logs --tail
 
 上述配置提升部署可维护性，不构成多节点高可用。Web入口和实验室仍为单实例；服务器宕机没有自动跨节点接管。EG/K8s、多租户权限、生产容量和真实设备恢复仍按阶段计划验证。
 
+镜像构建使用固定Python基镜像digest和requirements-linux.lock.txt完整Linux依赖锁。requirements-lab.txt记录顶层意图，升级依赖后须重新验证并更新完整锁。容器环境显式清空继承代理，健康检查直接访问本机，避免服务器Docker客户端的代理注入破坏内部访问。
+
 ## 部署验证
 
 检查入口、原型、登录、匿名API拒绝；登录后用两个独立浏览器会话确认真实修改同步，并执行样例代码。检查保存及容器重建后的持久化。可复用verify_remote.cjs与HTTP smoke脚本，结果记录在部署证据中，不覆盖旧阶段本机测试事实。

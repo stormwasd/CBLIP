@@ -9,6 +9,14 @@ services:
     init: true
     labels: {com.cblip.project: CBLIP, com.cblip.role: verification-lab}
     environment:
+      HTTP_PROXY: ''
+      HTTPS_PROXY: ''
+      ALL_PROXY: ''
+      http_proxy: ''
+      https_proxy: ''
+      all_proxy: ''
+      NO_PROXY: localhost,127.0.0.1,lab,web
+      no_proxy: localhost,127.0.0.1,lab,web
       JUPYTER_CONFIG_DIR: /state/config
       JUPYTER_DATA_DIR: /state/data
       JUPYTER_RUNTIME_DIR: /state/runtime
@@ -32,6 +40,15 @@ services:
     image: ${CBLIP_WEB_IMAGE:-nginx:1.28-alpine}
     restart: unless-stopped
     labels: {com.cblip.project: CBLIP, com.cblip.role: review-entry}
+    environment:
+      HTTP_PROXY: ''
+      HTTPS_PROXY: ''
+      ALL_PROXY: ''
+      http_proxy: ''
+      https_proxy: ''
+      all_proxy: ''
+      NO_PROXY: localhost,127.0.0.1,lab,web
+      no_proxy: localhost,127.0.0.1,lab,web
     depends_on:
       lab: {condition: service_healthy}
     ports: ['${CBLIP_BIND_IP:-192.168.0.24}:${CBLIP_HTTP_PORT:-18764}:8080']
@@ -44,7 +61,7 @@ services:
     pids_limit: 64
     security_opt: [no-new-privileges:true]
     healthcheck:
-      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/healthz']
+      test: [CMD, wget, -Y, 'off', -q, -O, /dev/null, 'http://127.0.0.1:8080/healthz']
       interval: 15s
       timeout: 5s
       retries: 3

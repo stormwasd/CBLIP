@@ -1,6 +1,6 @@
-FROM python:3.11-slim-bookworm
+FROM python:3.11-slim-bookworm@sha256:a83ba18aef0f865b1a4a611c2cf460fe446f2795673bbb9fe43be570439e3b399
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 HOME=/home/lab
-COPY deploy/requirements-lab.txt /build/requirements.txt
+COPY deploy/requirements-linux.lock.txt /build/requirements.txt
 RUN pip install --no-cache-dir -r /build/requirements.txt && pip check \
     && groupadd -g 1000 lab && useradd -u 1000 -g lab -m lab \
     && mkdir -p /workspace /state /home/lab/.jupyter /home/lab/.local/share/jupyter/runtime \
