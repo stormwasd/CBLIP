@@ -233,8 +233,11 @@ def main():
         passed('Jupyter session is recreated only after old Pod removal; variables/functions and node marker restore in a new remote Kernel')
         run.execute('a=999  # 此修改没有保存进检查点')
         pod = run.pod()
-        subprocess.run(['docker','exec','cblip-runtime-k3s','kubectl','-n','cblip-runtime','exec',pod['metadata']['name'],
-                        '--','python','-c','import os,signal; os.kill(1,signal.SIGKILL)'],capture_output=True,timeout=20)
+        container_id = pod['status']['containerStatuses'][0]['containerID'].removeprefix('containerd://')
+        # Signal from the ancestor namespace. A child in the Pod's own PID
+        # namespace cannot reliably SIGKILL its namespace-init process (PID1).
+        subprocess.run(['docker','exec','cblip-runtime-k3s','ctr','-n','k8s.io','tasks','kill',
+                        '--signal','SIGKILL',container_id],capture_output=True,timeout=20,check=True)
         deadline = time.monotonic()+30
         while True:
             status = run.pod()['status']

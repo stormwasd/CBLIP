@@ -44,7 +44,7 @@ Jupyter挂载 `/data/cubelet/cblip-runtime/data/projects/a` 到 `/workspace`，�
 2. A片段建立a=42和double函数，生成result.csv；调用程序通过Jupyter Contents读取文件，再写文件供远程Kernel读取。
 3. 故意执行除零，确认Notebook保存真实错误与输出。
 4. 保存选定变量/函数及A完成/B待执行的manifest，正常关闭并确认旧Pod退出，再通过新的Jupyter会话恢复。
-5. 将a修改为999但不备份，向Kernel容器PID1发送SIGKILL；确认容器进程终止，清理旧会话，再新建会话恢复a=42。
+5. 将a修改为999但不备份，从容器运行时向本次Kernel容器进程发送SIGKILL；确认容器进程终止，清理旧会话，再新建会话恢复a=42。
 6. 调用程序执行B得到126，确认未重跑A，final.csv与Notebook输出一致；损坏快照拒绝加载。
 7. 在浏览器打开报告中的同一个Notebook，查看输出、CSV、当前远程Kernel，并执行新单元格验证恢复状态。
 
