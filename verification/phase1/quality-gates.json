@@ -3,18 +3,100 @@
   "status": "IN_PROGRESS",
   "ui_approval": "NOT_CONFIRMED",
   "gates": [
-    {"id": "G01", "name": "Real local Python state and file checkpoint recovery", "status": "PASS_LOCAL", "evidence": "evidence/local-kernel-tests.xml"},
-    {"id": "G02", "name": "Corruption, mismatch, incomplete backup, timeout and concurrent operation protection", "status": "PASS_LOCAL", "evidence": "evidence/local-kernel-tests.xml"},
-    {"id": "G03", "name": "Two independent browser contexts real-time document sync and reconnect", "status": "PASS_LOCAL_DEV_IDENTITY", "evidence": "evidence/collaboration-validation.json"},
-    {"id": "G04", "name": "EG container dependencies and isolated image build", "status": "PASS_BUILD_ONLY", "evidence": "evidence/build-summary.json"},
-    {"id": "G05", "name": "EG plus Kubernetes remote execution and pod recreation recovery", "status": "NOT_PASSED_ENVIRONMENT_UNSTABLE", "evidence": "evidence/gateway-validation.json"},
-    {"id": "G06", "name": "Shared storage across Notebook service and remote kernels", "status": "NOT_VERIFIED"},
-    {"id": "G07", "name": "Direct Python cross-project isolation and user revocation", "status": "NOT_VERIFIED"},
-    {"id": "G08", "name": "Production multi-node high availability, capacity and recovery objective", "status": "FUTURE_STAGE_7"},
-    {"id": "G09", "name": "Sequential local startup, execution and checkpoint measurements", "status": "MEASURED_LOCAL_ONLY", "evidence": "evidence/local-benchmark.json"},
-    {"id": "G10", "name": "Durable execution-key deduplication, worker crash reconciliation and reclaim races", "status": "FUTURE_STAGE_2_3_5"},
-    {"id": "G11", "name": "Linux LAN deployment access, password login, shared-identity RTC and real Python execution", "status": "PASS_LAN_DEVELOPMENT", "evidence": "evidence/linux-deployment.json"},
-    {"id": "G12", "name": "Linux real-kernel checkpoint and fault probes", "status": "PASS_LINUX_SINGLE_HOST", "evidence": "evidence/linux-kernel-tests.xml"},
-    {"id": "G13", "name": "Notebook files, collaborative edits and outputs after container recreation", "status": "PASS_PERSISTENT_FILES_ONLY", "evidence": "evidence/linux-persistence.json"}
-  ]
+    {
+      "id": "G01",
+      "name": "Real local Python state and file checkpoint recovery",
+      "status": "PASS_LOCAL",
+      "evidence": "evidence/local-kernel-tests.xml",
+      "required_for_current_runtime": true
+    },
+    {
+      "id": "G02",
+      "name": "Corruption, mismatch, incomplete backup, timeout and concurrent operation protection",
+      "status": "PASS_LOCAL",
+      "evidence": "evidence/local-kernel-tests.xml",
+      "required_for_current_runtime": true
+    },
+    {
+      "id": "G03",
+      "name": "Two independent browser contexts real-time document sync and reconnect",
+      "status": "PASS_LOCAL_DEV_IDENTITY",
+      "evidence": "evidence/collaboration-validation.json",
+      "required_for_current_runtime": false
+    },
+    {
+      "id": "G04",
+      "name": "EG container dependencies and isolated image build",
+      "status": "PASS_BUILD_ONLY",
+      "evidence": "evidence/build-summary.json",
+      "required_for_current_runtime": true
+    },
+    {
+      "id": "G05",
+      "name": "EG plus Kubernetes remote execution and pod recreation recovery",
+      "status": "NOT_PASSED_ENVIRONMENT_UNSTABLE",
+      "evidence": "evidence/gateway-validation.json",
+      "required_for_current_runtime": true
+    },
+    {
+      "id": "G06",
+      "name": "Persistent task files and checkpoints accessible to runtime services and remote kernels; no editor prerequisite",
+      "status": "NOT_VERIFIED",
+      "required_for_current_runtime": true
+    },
+    {
+      "id": "G07",
+      "name": "Direct Python cross-project isolation and user revocation",
+      "status": "NOT_VERIFIED",
+      "required_for_current_runtime": true
+    },
+    {
+      "id": "G08",
+      "name": "Production multi-node high availability, capacity and recovery objective",
+      "status": "FUTURE_STAGE_7",
+      "required_for_current_runtime": false
+    },
+    {
+      "id": "G09",
+      "name": "Sequential local startup, execution and checkpoint measurements",
+      "status": "MEASURED_LOCAL_ONLY",
+      "evidence": "evidence/local-benchmark.json",
+      "required_for_current_runtime": true
+    },
+    {
+      "id": "G10",
+      "name": "Durable execution-key deduplication, worker crash reconciliation and reclaim races",
+      "status": "FUTURE_STAGE_2_3_5",
+      "required_for_current_runtime": false
+    },
+    {
+      "id": "G11",
+      "name": "Linux LAN deployment access, password login, shared-identity RTC and real Python execution",
+      "status": "PASS_LAN_DEVELOPMENT",
+      "evidence": "evidence/linux-deployment.json",
+      "required_for_current_runtime": false
+    },
+    {
+      "id": "G12",
+      "name": "Linux real-kernel checkpoint and fault probes",
+      "status": "PASS_LINUX_SINGLE_HOST",
+      "evidence": "evidence/linux-kernel-tests.xml",
+      "required_for_current_runtime": true
+    },
+    {
+      "id": "G13",
+      "name": "Notebook files, collaborative edits and outputs after container recreation",
+      "status": "PASS_PERSISTENT_FILES_ONLY",
+      "evidence": "evidence/linux-persistence.json",
+      "required_for_current_runtime": false
+    }
+  ],
+  "delivery_focus": "HEADLESS_RUNTIME_FIRST",
+  "deferred_scope": [
+    "visual_authoring",
+    "prototype_design",
+    "embedded_editor",
+    "realtime_editing_ui"
+  ],
+  "scope_reference": "docs/phase-1/03运行平台优先范围.md"
 }
