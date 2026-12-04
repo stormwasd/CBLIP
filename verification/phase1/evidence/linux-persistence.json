@@ -28,8 +28,13 @@
       "status": "PASS"
     },
     {
+      "name": "Real-time WebSocket collaboration resumed after container recreation",
+      "status": "PASS"
+    },
+    {
       "name": "Landing and prototype have no page JavaScript errors",
       "status": "PASS"
     }
-  ]
+  ],
+  "notebook_path": "deployment-check-mx8fxpv9.ipynb"
 }

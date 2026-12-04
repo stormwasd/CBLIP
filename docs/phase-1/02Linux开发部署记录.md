@@ -40,6 +40,7 @@
 | 两独立浏览器会话共同编辑，WebSocket经Nginx代理 | 通过 | 同上；linux-jupyter.png |
 | Linux真实Python执行返回84，修改及输出保存 | 通过 | 同上 |
 | 重建实验室容器后Notebook、协作修改与输出仍保留 | 通过 | verification/phase1/evidence/linux-persistence.json |
+| 重建后再次建立WebSocket并继续共同编辑 | 通过 | 同上 |
 | 内核与检查点7项故障测试在Linux容器执行 | 7通过，约14.64秒 | verification/phase1/evidence/linux-kernel-tests.xml |
 | Web与实验室容器健康检查 | 均healthy | 部署命令及最终状态核对 |
 

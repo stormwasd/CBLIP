@@ -35,7 +35,7 @@ docker run --rm --user "$(id -u):$(id -g)" \
   --mount "type=bind,src=$PWD/.deploy,dst=/output" \
   "cblip-lab:$release" python /opt/cblip/init_access.py
 docker compose --env-file .deploy/compose.env -f deploy/compose.yaml config --quiet
-docker compose --env-file .deploy/compose.env -f deploy/compose.yaml up -d --wait --wait-timeout 180
+docker compose --env-file .deploy/compose.env -f deploy/compose.yaml up -d --force-recreate --wait --wait-timeout 180
 printf '%s\n' "$(git rev-parse HEAD)" > .deploy/deployed-commit
 printf 'CBLIP_RELEASE=%s\n' "$release" > .deploy/release.env
 chmod 600 .deploy/release.env

@@ -77,6 +77,22 @@ const evidence = path.resolve(__dirname, '../verification/phase1/evidence');
       assert(serialized.includes('author-A') && serialized.includes('author-B'), 'Collaborative data missing');
       assert(serialized.includes('84'), 'Execution output missing');
       passed('Notebook, collaborative changes and Python output survived container recreation');
+      const reconnectKey = Date.now().toString(36);
+      await Promise.all([
+        a.page.goto(base + '/jupyter/lab/workspaces/reconnect-a-' + reconnectKey + '/tree/' + notebookName),
+        b.page.goto(base + '/jupyter/lab/workspaces/reconnect-b-' + reconnectKey + '/tree/' + notebookName),
+      ]);
+      for (const p of [a.page, b.page]) {
+        await p.locator('.jp-Notebook:visible .jp-CodeCell').first().waitFor({ timeout: 60000 });
+        await dismissDialogs(p);
+      }
+      const reconnectEditor = a.page.locator('.jp-Notebook:visible .cm-content').first();
+      await reconnectEditor.click();
+      await reconnectEditor.press('Control+End');
+      const reconnectMarker = '# reconnect-' + reconnectKey;
+      await a.page.keyboard.insertText('\n' + reconnectMarker);
+      await b.page.waitForFunction(marker => [...document.querySelectorAll('.jp-Notebook')].filter(e => e.getBoundingClientRect().width > 0).some(e => e.querySelector('.cm-content')?.textContent.includes(marker)), reconnectMarker, { timeout: 15000 });
+      passed('Real-time WebSocket collaboration resumed after container recreation');
     } else {
       const cookies = await a.context.cookies(base + '/jupyter/');
       const xsrf = cookies.find(cookie => cookie.name === '_xsrf');
