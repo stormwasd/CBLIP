@@ -37,6 +37,8 @@ python3 -c 'import json; print(json.load(open(".deploy/access.json"))["password"
 
 本机在dev提交并push后，服务器运行`bash deploy/update.sh`。脚本检查服务器dev分支、拒绝覆盖已有跟踪文件修改、仅快进更新，按Git提交标记镜像并等待健康检查。它是手动发布流程，没有每次push自动部署。
 
+服务器无法直连GitHub时，可以从已经push的本机dev生成Git bundle，安全传到服务器.deploy目录，再运行`bash deploy/update.sh --bundle .deploy/cblip-dev.bundle <已push的完整提交号>`。脚本校验bundle和期望提交，仍只快进，不更改origin地址。GitHub可访问后恢复正常fetch流程。传输的是完整Git提交，不是服务器手改源码。
+
 ```bash
 cd /home/lhj/Work/LLM/CBLIP
 set -a

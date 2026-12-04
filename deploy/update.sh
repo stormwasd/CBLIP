@@ -9,7 +9,18 @@ if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
   echo 'Tracked server files have local edits; refusing to overwrite.' >&2
   exit 1
 fi
-git -c http.connectTimeout=15 -c http.lowSpeedLimit=1024 -c http.lowSpeedTime=45 fetch origin dev
+if [[ "${1:-}" == --bundle ]]; then
+  bundle="${2:?Git bundle path required}"
+  expected="${3:?Expected full dev commit required}"
+  git bundle verify "$bundle"
+  git fetch "$bundle" refs/heads/dev:refs/remotes/origin/dev
+  if [[ "$(git rev-parse origin/dev)" != "$expected" ]]; then
+    echo 'Bundle dev commit does not match the expected GitHub-pushed commit.' >&2
+    exit 1
+  fi
+else
+  timeout 60s git -c http.lowSpeedLimit=1024 -c http.lowSpeedTime=45 fetch origin dev
+fi
 git merge --ff-only origin/dev
 release="dev-$(git rev-parse --short=12 HEAD)"
 mkdir -p .deploy/workspace .deploy/state/runtime .deploy/state/config .deploy/state/data .deploy/evidence
