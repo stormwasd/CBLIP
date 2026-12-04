@@ -1,0 +1,10 @@
+.git
+.venv*
+.playwright-mcp
+.pytest_cache
+.jupyter_ystore.db*
+.deploy
+**/__pycache__
+**/.runtime
+verification/phase1/evidence
+docs/phase-0/evidence

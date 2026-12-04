@@ -1,0 +1,14 @@
+FROM python:3.11-slim-bookworm
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 HOME=/home/lab
+COPY deploy/requirements-lab.txt /build/requirements.txt
+RUN pip install --no-cache-dir -r /build/requirements.txt && pip check \
+    && groupadd -g 1000 lab && useradd -u 1000 -g lab -m lab \
+    && mkdir -p /workspace /state /home/lab/.jupyter /home/lab/.local/share/jupyter/runtime \
+    && chown -R lab:lab /workspace /state /home/lab
+COPY deploy/lab_config.py /etc/cblip/lab_config.py
+COPY deploy/run_lab.py /opt/cblip/run_lab.py
+COPY deploy/init_access.py /opt/cblip/init_access.py
+USER lab
+WORKDIR /workspace
+EXPOSE 8888
+CMD ["python", "/opt/cblip/run_lab.py"]

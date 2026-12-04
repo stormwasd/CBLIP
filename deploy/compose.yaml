@@ -1,0 +1,54 @@
+name: cblip
+services:
+  lab:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.lab
+    image: cblip-lab:${CBLIP_RELEASE:-dev}
+    restart: unless-stopped
+    init: true
+    labels: {com.cblip.project: CBLIP, com.cblip.role: verification-lab}
+    environment:
+      JUPYTER_CONFIG_DIR: /state/config
+      JUPYTER_DATA_DIR: /state/data
+      JUPYTER_RUNTIME_DIR: /state/runtime
+    secrets: [lab_password_hash]
+    volumes:
+      - ../.deploy/workspace:/workspace
+      - ../.deploy/state:/state
+    cpus: 2.0
+    mem_limit: 2g
+    pids_limit: 256
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8888/jupyter/login', timeout=5)"]
+      interval: 15s
+      timeout: 8s
+      retries: 5
+      start_period: 60s
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
+  web:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    labels: {com.cblip.project: CBLIP, com.cblip.role: review-entry}
+    depends_on:
+      lab: {condition: service_healthy}
+    ports: ['${CBLIP_BIND_IP:-192.168.0.24}:${CBLIP_HTTP_PORT:-18764}:8080']
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./site:/usr/share/nginx/html:ro
+      - ../docs/phase-0/prototype:/srv/prototype:ro
+    cpus: 0.5
+    mem_limit: 128m
+    pids_limit: 64
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/healthz']
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
+secrets:
+  lab_password_hash:
+    file: ../.deploy/lab_password_hash
