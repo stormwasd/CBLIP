@@ -99,6 +99,17 @@ class Gateway:
         r = self.http.delete("/api/kernels/" + kid)
         if r.status_code not in {204, 404}:
             raise RuntimeError("Kernel cleanup failed: " + str(r.status_code))
+        # EG may acknowledge deletion while its Pod is still terminating.
+        # A replacement must not run against the same files until the old
+        # process is confirmed absent; HTTP 204 alone is not a stop fence.
+        deadline = time.monotonic() + 45
+        while True:
+            pods = json.loads(kubectl('get', 'pods', '-l', 'kernel_id='+kid, '-o', 'json'))
+            if not pods['items']:
+                break
+            if time.monotonic() >= deadline:
+                raise RuntimeError('Kernel Pod termination unconfirmed; recovery must remain blocked')
+            time.sleep(0.3)
         self.owned.discard(kid)
 
 
