@@ -1,0 +1,29 @@
+name: cblip-runtime
+services:
+  cluster:
+    image: ${CBLIP_K3S_IMAGE:-rancher/k3s:v1.34.2-k3s1}
+    container_name: cblip-runtime-k3s
+    hostname: cblip-runtime-node
+    privileged: true
+    cgroup: host
+    command: [server, --node-name=cblip-runtime-node, --disable=traefik, --disable=servicelb, --disable=metrics-server, --disable=local-storage]
+    restart: unless-stopped
+    cpus: 3.0
+    mem_limit: 4g
+    pids_limit: 2048
+    environment:
+      HTTP_PROXY: ''
+      HTTPS_PROXY: ''
+      ALL_PROXY: ''
+      http_proxy: ''
+      https_proxy: ''
+      all_proxy: ''
+      NO_PROXY: '*'
+      no_proxy: '*'
+    ports: ['127.0.0.1:18765:30088']
+    volumes:
+      - ../../../.deploy/runtime-k8s/k3s:/var/lib/rancher/k3s
+      - ../../../.deploy/runtime-k8s/data:/cblip-storage
+    tmpfs: [/run, /var/run]
+    logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}
+    labels: {com.cblip.project: CBLIP, com.cblip.role: runtime-verification}

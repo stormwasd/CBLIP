@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ kernel_pod_name | yaml_safe }}
+  namespace: {{ kernel_namespace | yaml_safe }}
+  labels:
+    kernel_id: {{ kernel_id | yaml_safe }}
+    app: cblip-runtime
+    component: kernel
+    project: {{ kernel_project | yaml_safe }}
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  enableServiceLinks: false
+  securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true}
+  containers:
+  - name: kernel
+    image: cblip-runtime:phase1
+    imagePullPolicy: Never
+    command: [/bin/sh, -c]
+    args:
+    - 'exec python /opt/python-launcher/launch_ipykernel.py --kernel-id "$KERNEL_ID" --response-address "$RESPONSE_ADDRESS" --public-key "$PUBLIC_KEY" --port-range "$PORT_RANGE" --cluster-type none'
+    workingDir: /workspace
+    resources:
+      requests: {cpu: 100m, memory: 128Mi}
+      limits: {cpu: '1', memory: 512Mi}
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities: {drop: [ALL]}
+      seccompProfile: {type: RuntimeDefault}
+    volumeMounts:
+    - {name: data, mountPath: /workspace, subPath: 'projects/{{ kernel_project }}'}
+  volumes:
+  - name: data
+    persistentVolumeClaim: {claimName: task-data}

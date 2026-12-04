@@ -1,0 +1,93 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: cblip-runtime, labels: {app: cblip-runtime}}
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata: {name: cblip-runtime-data, labels: {app: cblip-runtime}}
+spec:
+  capacity: {storage: 2Gi}
+  volumeMode: Filesystem
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ''
+  claimRef: {namespace: cblip-runtime, name: task-data}
+  hostPath: {path: /cblip-storage, type: Directory}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: task-data, namespace: cblip-runtime}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: ''
+  volumeName: cblip-runtime-data
+  resources: {requests: {storage: 2Gi}}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: gateway, namespace: cblip-runtime}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: gateway, namespace: cblip-runtime}
+rules:
+- apiGroups: ['']
+  resources: [pods]
+  verbs: [get, list, watch, create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: gateway, namespace: cblip-runtime}
+subjects: [{kind: ServiceAccount, name: gateway, namespace: cblip-runtime}]
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: gateway}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: gateway, namespace: cblip-runtime}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: cblip-runtime, component: gateway}}
+  template:
+    metadata: {labels: {app: cblip-runtime, component: gateway}}
+    spec:
+      serviceAccountName: gateway
+      securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000}
+      containers:
+      - name: gateway
+        image: cblip-runtime:phase1
+        imagePullPolicy: Never
+        env:
+        - {name: EG_NAMESPACE, value: cblip-runtime}
+        - {name: EG_SHARED_NAMESPACE, value: 'True'}
+        - {name: EG_KERNEL_LAUNCH_TIMEOUT, value: '60'}
+        ports: [{containerPort: 8888}]
+        resources:
+          requests: {cpu: 100m, memory: 128Mi}
+          limits: {cpu: '1', memory: 768Mi}
+        volumeMounts:
+        - {name: auth, mountPath: /run/eg-auth, readOnly: true}
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        readinessProbe: {tcpSocket: {port: 8888}, initialDelaySeconds: 5, periodSeconds: 3}
+        livenessProbe: {tcpSocket: {port: 8888}, initialDelaySeconds: 30, periodSeconds: 10}
+      volumes:
+      - name: auth
+        secret: {secretName: gateway-auth}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: gateway, namespace: cblip-runtime}
+spec:
+  type: NodePort
+  selector: {app: cblip-runtime, component: gateway}
+  ports: [{port: 8888, targetPort: 8888, nodePort: 30088}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: kernel-network-boundary, namespace: cblip-runtime}
+spec:
+  podSelector: {matchLabels: {component: kernel}}
+  policyTypes: [Ingress, Egress]
+  ingress:
+  - from: [{podSelector: {matchLabels: {component: gateway}}}]
+  egress:
+  - to: [{podSelector: {matchLabels: {component: gateway}}}]

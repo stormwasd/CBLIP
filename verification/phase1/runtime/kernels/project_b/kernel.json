@@ -1,0 +1,7 @@
+{
+  "language": "python",
+  "display_name": "Project B verification runtime",
+  "metadata": {"process_proxy": {"class_name": "enterprise_gateway.services.processproxies.k8s.KubernetesProcessProxy", "config": {"image_name": "cblip-runtime:phase1"}}},
+  "argv": ["python", "/opt/kubernetes-launcher/launch_project.py", "--project", "b", "--kernel-id", "{kernel_id}", "--port-range", "{port_range}", "--response-address", "{response_address}", "--public-key", "{public_key}"],
+  "env": {}
+}
