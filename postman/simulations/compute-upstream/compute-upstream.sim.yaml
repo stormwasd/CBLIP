@@ -1,0 +1,6 @@
+simulation: compute-jupyter-faults
+routing: path
+mocks:
+  - name: Jupyter failure responses
+    routeKey: jupyter
+    path: postman/mocks/jupyter-faults/config.yaml

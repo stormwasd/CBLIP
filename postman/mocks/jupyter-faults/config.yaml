@@ -1,0 +1,10 @@
+version: 1
+name: jupyter-faults
+slug: jupyter-faults
+protocol: http
+port: 19450
+interceptRequests: true
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

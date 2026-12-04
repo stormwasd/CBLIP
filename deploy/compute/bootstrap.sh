@@ -12,9 +12,10 @@ export TASK_COMMIT="$(git rev-parse HEAD)"
 export TASK_API_IMAGE="cblip-compute:$(git rev-parse --short=12 HEAD)"
 export TASK_JUPYTER_IMAGE="cblip-tasks-jupyter:$(git rev-parse --short=12 HEAD)"
 bridge_base="$(docker inspect cblip-runtime-bridge-lab --format '{{.Image}}')"
+docker tag "$bridge_base" cblip-tasks-jupyter-base:verified
 docker build -f services/compute/Dockerfile -t "$TASK_API_IMAGE" .
 docker build -f deploy/compute/Dockerfile.runtime -t cblip-tasks-runtime:stage2 .
-docker build -f deploy/compute/Dockerfile.jupyter --build-arg "CBLIP_JUPYTER_BASE=$bridge_base" -t "$TASK_JUPYTER_IMAGE" .
+docker build -f deploy/compute/Dockerfile.jupyter --build-arg CBLIP_JUPYTER_BASE=cblip-tasks-jupyter-base:verified -t "$TASK_JUPYTER_IMAGE" .
 export TASK_RUNTIME_ID="$(docker inspect cblip-tasks-runtime:stage2 --format '{{.Id}}')"
 # The local database image is fixed by its actual cached immutable image ID.
 export CBLIP_MYSQL_IMAGE="$(docker inspect mysql:8.4 --format '{{.Id}}')"
