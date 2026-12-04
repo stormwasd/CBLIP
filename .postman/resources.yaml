@@ -1,9 +1,0 @@
-localResources:
-  collections:
-    - ../postman/collections/compute-api
-    - ../postman/collections/runtime-bridge
-    - ../postman/collections/runtime-gateway
-  specs:
-    - ../postman/specs/compute.openapi.json
-workspace:
-  id: ''

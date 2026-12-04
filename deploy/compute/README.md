@@ -1,0 +1,69 @@
+# 阶段2任务服务部署
+
+开发继续使用Windows dev；Linux只检出已提交源码。此部署独立于18764标准实验室和18766阶段1验证入口，使用cblip-tasks命名空间、独立MySQL及data/managed存储。不要停止或清理其他项目。
+
+当前工作状态见docs/phase-2；部署脚本存在不表示真实验收通过。首次部署过程中网络中断时，先核对服务器实际进程、Pod、Job和日志，不能因为SSH断开就推断远程命令没有继续运行。
+
+## 组成
+
+- MySQL：独立Compose项目cblip-tasks-data，容器cblip-tasks-mysql，数据盘managed/mysql；不发布主机3306端口。
+- API：FastAPI，接受任务和执行请求，MySQL事务提交后返回；不在API请求里运行Python。入口18767。
+- Worker：数据库持久化队列、每任务MySQL GET_LOCK、带代次和期限的租约。发送代码前记录DISPATCHING及message_id，失联后UNKNOWN，不重放。
+- gateway-a/b、jupyter-a/b：独立项目固定环境/Token/挂载；Jupyter后端无对外端口，只允许Worker访问。
+- viewer-a：原生Jupyter只读入口18768/tasks/lab。使用原开发实验室密码，但不允许运行、Kernel连接、文件写入或删除。只能查看测试项目A；不是生产用户授权页面。
+- Worker仅有Pod get/list和单个测试节点get权限，没有Pod创建/删除/exec或Secret列表权限。网关按需创建Kernel，NetworkPolicy隔离项目间及到其他组件的访问。
+
+## 首次部署与更新
+
+前置：阶段1runtime与bridge已部署；原实验室密码哈希已存在；受信CoreDNS镜像已导入或保存在.deploy/coredns-image.tar。
+
+```bash
+cd /home/lhj/Work/LLM/CBLIP
+bash deploy/compute/bootstrap.sh > .deploy/compute/evidence/bootstrap.log 2>&1
+```
+
+首次新增18767/18768主机端口会重建本项目K3s容器，脚本拒绝存在Kernel Pod时执行该动作。先通过既有会话明确关闭本项目验收Kernel，Notebook文件保留。18764实验室不依赖此集群。后续更新应先暂停新提交并核对在途执行，不能将滚动替换当作无损接管。
+
+prepare.py只在忽略目录生成Token、数据库密码及带哈希授权配置。持久化secret目录不删除、不重新随机生成既有密码；Token不放入URL或Git。项目映射/运行环境首次登记后不可静默改变。修改数据库结构必须新增迁移版本，不能修改已应用的0001后假定生产结构会自动更新。
+
+当前MySQL使用服务器已有mysql:8.4的实际不可变镜像ID；测试集群使用固定K3s版本。API和Jupyter镜像按Git提交标记，runtime记录实际镜像ID。下游完整依赖锁在实际构建后记录，配置阈值不代表实测容量。
+
+MySQL位于本项目Docker网络，配置中保存经检查的私网IP；若手工重建数据库容器导致IP变化，需重新prepare并发布config，而不是继续运行旧连接配置。本阶段是单服务器验证部署，不具备数据库故障自动切换能力。
+
+## 使用
+
+```bash
+# 在服务器使用私有Token文件，密码无需复制到命令行。
+python3 services/compute/client.py demo
+
+python3 services/compute/client.py status task_xxx
+python3 services/compute/client.py result exec_xxx
+
+# 继续提交需要使用最新notebook_revision；网络重试必须沿用同key及原请求内容。
+python3 services/compute/client.py submit task_xxx \
+  --execution-key node-c-001 --node C --revision rev-2 --file /path/to/code.py
+
+python3 services/compute/client.py cancel task_xxx --key cancel-001
+```
+
+demo会保留任务与Kernel以便后续片段调用；用完明确cancel。普通查看页面不会连接或重建任务Kernel。程序断开后再次调用相同task_id才是继续同一上下文；新建任务不会自动拥有旧变量。
+
+完整请求形状见postman/specs/compute.openapi.json与docs/phase-2/01接口与执行语义.md。暂不提供自动checkpoint恢复接口，Kernel丢失后NEEDS_REVIEW并停止新执行。
+
+## 检查
+
+```bash
+docker exec cblip-runtime-k3s kubectl -n cblip-tasks get pods,jobs,pvc
+docker exec cblip-runtime-k3s kubectl -n cblip-tasks logs deployment/worker --tail=50
+docker exec cblip-runtime-k3s kubectl -n cblip-tasks logs deployment/api --tail=50
+docker logs cblip-tasks-mysql --tail=30
+curl http://192.168.0.24:18767/healthz
+```
+
+healthz仅进程活性；readyz检查数据库迁移版本。运行验收脚本前确保没有人在使用该阶段2验证服务：脚本会替换API/Worker，并终止其自己提交的任务Kernel及Worker进程。
+
+```bash
+.deploy/runtime-client/bin/python services/compute/tests/verify_live.py
+```
+
+真实服务验收、Postman请求断言、只读页面验证及自建依赖模拟分别保存证据。模拟失败响应检查不能替代真实MySQL/Jupyter/EG/K8s执行验证。发布时记录源码提交、镜像ID、迁移版本、原服务健康与所有未验事项。

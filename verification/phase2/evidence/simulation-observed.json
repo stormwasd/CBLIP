@@ -1,0 +1,23 @@
+{
+  "source": "Observed Postman simulation tool output, self-authored failure contract",
+  "scope": "Real Jupyter HTTP adapter against local mock; no actual Kernel or upstream side effect claim",
+  "checks": [
+    {
+      "method": "GET",
+      "path": "/api/sessions",
+      "status_code": 503,
+      "observed_calls": 1,
+      "caller_result": "RuntimeUnavailable"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sessions",
+      "status_code": 502,
+      "observed_calls": 1,
+      "caller_result": "MutationUnknown"
+    }
+  ],
+  "pytest_passed": 2,
+  "automatic_retry_observed": false,
+  "owner_mock_search": "Skipped: no signed-in organization context"
+}

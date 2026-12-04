@@ -7,5 +7,5 @@ scripts:
   - type: afterResponse
     language: text/javascript
     code: |
-      pm.test('Identity is service A', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().subject).to.eql('service-a'); });
+      pm.test('Identity matches the configured service subject', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().subject).to.eql(pm.variables.get('expected_subject')); });
       pm.test('Project A scope is explicit', () => pm.expect(Object.keys(pm.response.json().projects)).to.eql(['project-a']));

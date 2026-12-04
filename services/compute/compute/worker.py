@@ -43,7 +43,7 @@ class Ownership:
     def claim(self):
         with self.settings.session() as session,session.begin():
             task=session.scalar(select(Task).where(Task.id==self.task_id).with_for_update())
-            if not task or task.state in TERMINAL_TASKS:return False
+            if not task or (task.state in TERMINAL_TASKS and task.notebook_sync_state=='SYNCED'):return False
             task.lease_epoch+=1
             self.epoch=task.lease_epoch
             task.lease_owner=self.owner
@@ -131,7 +131,8 @@ def sync_notebook(settings,ctx,runtime):
             return False
         task.notebook_sync_state='SYNCED'
         if task.last_error_code=='NOTEBOOK_SYNC_UNAVAILABLE':task.last_error_code=None
-        if task.state=='CREATED':task.state='READY';task.row_version+=1
+        if task.state=='CREATED':
+            task.state='READY';task.row_version+=1;task.notebook_sync_state='PENDING'
     return True
 
 
@@ -315,7 +316,7 @@ def process(settings,ctx):
         # Read/derived-document failures can be reconciled; no code is resent.
         with settings.session() as session,session.begin():
             task=ctx.row(session)
-            task.last_error_code='RUNTIME_UNAVAILABLE';task.last_checked_at=now()
+            task.last_error_code='RUNTIME_UNAVAILABLE';task.last_checked_at=now();task.updated_at=now()
     finally:
         runtime.close();cluster.close()
 
@@ -325,10 +326,10 @@ def candidate_ids(settings):
         cutoff=now()-timedelta(seconds=10)
         pending=exists(select(Execution.id).where(Execution.task_id==Task.id,
                         Execution.state.in_({'QUEUED','PREPARING','DISPATCHING','RUNNING'})))
-        query=select(Task.id).where(Task.state.not_in(TERMINAL_TASKS),
-               (Task.requested_terminal.is_not(None)) | (Task.notebook_sync_state!='SYNCED') |
+        query=select(Task.id).where((Task.notebook_sync_state!='SYNCED') |
+               (Task.state.not_in(TERMINAL_TASKS) & ((Task.requested_terminal.is_not(None)) |
                ((Task.state!='NEEDS_REVIEW') & (pending | (Task.kernel_state=='ACTIVE') &
-                ((Task.last_checked_at.is_(None)) | (Task.last_checked_at<cutoff))))).order_by(Task.updated_at).limit(32)
+                ((Task.last_checked_at.is_(None)) | (Task.last_checked_at<cutoff))))))).order_by(func.coalesce(Task.last_checked_at,Task.created_at),Task.updated_at).limit(32)
         return list(session.scalars(query))
 
 

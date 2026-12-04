@@ -1,0 +1,16 @@
+{
+  "stage": 2,
+  "status": "IN_PROGRESS",
+  "delivery_focus": "DURABLE_TASK_SERVICE",
+  "gates": [
+    {"id":"S2-01","name":"Real local MySQL task contract, concurrent deduplication, leases and Notebook repair","status":"PASS_LOCAL_MYSQL","evidence":"evidence/local-mysql-tests.xml","passed":7},
+    {"id":"S2-02","name":"Local schema/Notebook invariants and HTTP upstream error simulation","status":"PASS_LOCAL_AND_SIMULATED","evidence":"evidence/local-unit-and-simulation-tests.xml","passed":5},
+    {"id":"S2-03","name":"Saved Postman requests against local API plus real MySQL","status":"PASS_LOCAL_API_NO_WORKER","evidence":"evidence/postman-local-mysql-api.txt","requests":8,"assertions":16,"exit_code":0},
+    {"id":"S2-04","name":"Linux durable task service with real Jupyter/EG/Kubernetes execution","status":"NOT_VERIFIED_CONNECTION_INTERRUPTED"},
+    {"id":"S2-05","name":"Linux Worker crash after dispatch, UNKNOWN fencing and no remote replay","status":"NOT_VERIFIED"},
+    {"id":"S2-06","name":"Live project isolation, symlink-safe file access and read-only Jupyter viewer","status":"NOT_VERIFIED"},
+    {"id":"S2-07","name":"Live API and idle Worker restart reconnect existing task Kernel","status":"NOT_VERIFIED"},
+    {"id":"S2-08","name":"Live cancellation and completion confirm old Pod exit","status":"NOT_VERIFIED"}
+  ],
+  "not_claimed":["production SSO or business integration","automatic checkpoint recovery","multi-node availability","production capacity SLA","live deployment completion"]
+}
