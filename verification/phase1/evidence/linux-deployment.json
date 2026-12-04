@@ -1,0 +1,44 @@
+{
+  "status": "PASS",
+  "base_url": "http://192.168.0.24:18764",
+  "scope": "LAN deployment: password login, real Python execution, shared development-identity RTC and persistent Notebook. Not business SSO, authorization isolation or production HA.",
+  "checks": [
+    {
+      "name": "Landing page and web health reachable from development PC",
+      "status": "PASS"
+    },
+    {
+      "name": "Unapproved prototype loads and navigates on Linux",
+      "status": "PASS"
+    },
+    {
+      "name": "Anonymous Notebook data access blocked",
+      "status": "PASS"
+    },
+    {
+      "name": "Wrong password rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "Two independent browser sessions authenticated",
+      "status": "PASS"
+    },
+    {
+      "name": "Both authors real changes synchronized through Nginx WebSocket proxy",
+      "status": "PASS"
+    },
+    {
+      "name": "Real Linux Python kernel executed and returned 84",
+      "status": "PASS"
+    },
+    {
+      "name": "Both collaborative changes and execution output persisted",
+      "status": "PASS"
+    },
+    {
+      "name": "Landing and prototype have no page JavaScript errors",
+      "status": "PASS"
+    }
+  ],
+  "notebook_path": "deployment-check-mx8fxpv9.ipynb"
+}

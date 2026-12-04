@@ -12,6 +12,9 @@
     {"id": "G07", "name": "Direct Python cross-project isolation and user revocation", "status": "NOT_VERIFIED"},
     {"id": "G08", "name": "Production multi-node high availability, capacity and recovery objective", "status": "FUTURE_STAGE_7"},
     {"id": "G09", "name": "Sequential local startup, execution and checkpoint measurements", "status": "MEASURED_LOCAL_ONLY", "evidence": "evidence/local-benchmark.json"},
-    {"id": "G10", "name": "Durable execution-key deduplication, worker crash reconciliation and reclaim races", "status": "FUTURE_STAGE_2_3_5"}
+    {"id": "G10", "name": "Durable execution-key deduplication, worker crash reconciliation and reclaim races", "status": "FUTURE_STAGE_2_3_5"},
+    {"id": "G11", "name": "Linux LAN deployment access, password login, shared-identity RTC and real Python execution", "status": "PASS_LAN_DEVELOPMENT", "evidence": "evidence/linux-deployment.json"},
+    {"id": "G12", "name": "Linux real-kernel checkpoint and fault probes", "status": "PASS_LINUX_SINGLE_HOST", "evidence": "evidence/linux-kernel-tests.xml"},
+    {"id": "G13", "name": "Notebook files, collaborative edits and outputs after container recreation", "status": "PASS_PERSISTENT_FILES_ONLY", "evidence": "evidence/linux-persistence.json"}
   ]
 }

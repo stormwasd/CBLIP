@@ -3,7 +3,7 @@
   "operations": 35,
   "schemas": 46,
   "requirements": 28,
-  "local_links_checked": 21,
+  "local_links_checked": 22,
   "errors": [],
   "scope": "Offline design references, shape, examples and consistency only; not live API validation."
 }

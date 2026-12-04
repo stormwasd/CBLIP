@@ -54,6 +54,8 @@ docker compose --env-file .deploy/compose.env -f deploy/compose.yaml logs --tail
 
 容器配置了重启策略、健康检查、日志滚动、CPU/内存/PID限制；Jupyter非root运行，不挂载Docker socket或服务器工作目录，终端入口关闭。运行数据持久化，更新不删除Notebook。
 
+Nginx使用Docker内部DNS动态解析实验室服务，避免实验室容器重建换IP后仍代理到旧地址。验证脚本为每次运行创建独立Notebook和独立工作区，不覆盖用户打开的协作文档，也不误操作恢复的旧标签页。
+
 上述配置提升部署可维护性，不构成多节点高可用。Web入口和实验室仍为单实例；服务器宕机没有自动跨节点接管。EG/K8s、多租户权限、生产容量和真实设备恢复仍按阶段计划验证。
 
 镜像构建使用固定Python基镜像digest和requirements-linux.lock.txt完整Linux依赖锁。requirements-lab.txt记录顶层意图，升级依赖后须重新验证并更新完整锁。容器环境显式清空继承代理，健康检查直接访问本机，避免服务器Docker客户端的代理注入破坏内部访问。
