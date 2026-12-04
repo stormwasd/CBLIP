@@ -2,6 +2,7 @@
 import json
 import os
 import subprocess
+import sys
 import time
 import uuid
 from pathlib import Path
@@ -10,12 +11,17 @@ import httpx
 import websocket
 
 ROOT = Path(__file__).resolve().parent
+BASE_URL = os.environ.get('CBLIP_GATEWAY_URL', 'http://127.0.0.1:18765').rstrip('/')
+NAMESPACE = os.environ.get('CBLIP_RUNTIME_NAMESPACE', 'cblip-phase1')
 
 
 def kubectl(*args):
+    command = ['docker', 'exec', os.environ.get('CBLIP_CLUSTER_CONTAINER', 'cblip-runtime-k3s'),
+               'kubectl', '-n', NAMESPACE, *args]
+    if sys.platform == 'win32':
+        command = ['wsl', '-d', 'Ubuntu-22.04', '--', *command]
     result = subprocess.run(
-        ["wsl", "-d", "Ubuntu-22.04", "--", "docker", "exec", os.environ.get("CBLIP_CLUSTER_CONTAINER", "cblip-phase1-k3s-v3"),
-         "kubectl", "-n", "cblip-phase1", *args],
+        command,
         capture_output=True, timeout=60,
     )
     output = result.stdout.decode("utf-8", errors="replace").replace("\x00", "")
@@ -27,15 +33,17 @@ def kubectl(*args):
 
 class Gateway:
     def __init__(self):
-        token = json.loads((ROOT / ".runtime/gateway-auth.json").read_text())["token"]
+        token_file = os.environ.get('CBLIP_GATEWAY_TOKEN_FILE')
+        token = (Path(token_file).read_text().strip() if token_file else
+                 json.loads((ROOT / '.runtime/gateway-auth.json').read_text())['token'])
         self.token = token
-        self.http = httpx.Client(base_url="http://127.0.0.1:18765", trust_env=False,
+        self.http = httpx.Client(base_url=BASE_URL, trust_env=False,
                                  headers={"Authorization": "token " + token}, timeout=75)
         self.owned = set()
 
-    def create(self):
+    def create(self, name=None):
         response = self.http.post("/api/kernels", json={
-            "name": "python_kubernetes", "env": {"KERNEL_USERNAME": "phase1"}
+            "name": name or os.environ.get('CBLIP_KERNEL_NAME', 'python_kubernetes'), "env": {"KERNEL_USERNAME": "phase1"}
         })
         if response.status_code != 201:
             raise RuntimeError("Kernel create failed: " + str(response.status_code) + " " + response.text[-1400:])
@@ -45,7 +53,7 @@ class Gateway:
 
     def execute(self, kid, code, timeout=35):
         ws = websocket.create_connection(
-            f"ws://127.0.0.1:18765/api/kernels/{kid}/channels",
+            f"{BASE_URL.replace('https://', 'wss://').replace('http://', 'ws://')}/api/kernels/{kid}/channels",
             header=["Authorization: token " + self.token], timeout=timeout,
             suppress_origin=True, http_no_proxy=["127.0.0.1"],
         )

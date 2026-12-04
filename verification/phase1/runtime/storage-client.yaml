@@ -1,0 +1,32 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: storage-client, namespace: cblip-runtime}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: cblip-runtime, component: storage-client}}
+  template:
+    metadata: {labels: {app: cblip-runtime, component: storage-client}}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: {runAsUser: 1000, runAsGroup: 1000, runAsNonRoot: true}
+      containers:
+      - name: client
+        image: cblip-runtime:phase1
+        imagePullPolicy: Never
+        command: [python, -c, 'import time; time.sleep(86400)']
+        resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {cpu: 100m, memory: 128Mi}}
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        volumeMounts: [{name: data, mountPath: /workspace, subPath: projects/a}]
+      volumes:
+      - name: data
+        persistentVolumeClaim: {claimName: task-data}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: storage-client-deny-network, namespace: cblip-runtime}
+spec:
+  podSelector: {matchLabels: {component: storage-client}}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress: []

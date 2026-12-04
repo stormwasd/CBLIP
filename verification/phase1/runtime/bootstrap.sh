@@ -35,6 +35,9 @@ docker exec cblip-runtime-k3s kubectl apply -f /tmp/cblip-runtime.yaml
 docker cp .deploy/runtime-k8s/secrets/token cblip-runtime-k3s:/tmp/cblip-runtime-token
 docker exec cblip-runtime-k3s sh -c 'kubectl -n cblip-runtime create secret generic gateway-auth --from-file=token=/tmp/cblip-runtime-token --dry-run=client -o yaml | kubectl apply -f -; rm /tmp/cblip-runtime-token'
 docker exec cblip-runtime-k3s kubectl -n cblip-runtime rollout status deployment/gateway --timeout=90s
+docker cp verification/phase1/runtime/storage-client.yaml cblip-runtime-k3s:/tmp/cblip-storage-client.yaml
+docker exec cblip-runtime-k3s kubectl apply -f /tmp/cblip-storage-client.yaml
+docker exec cblip-runtime-k3s kubectl -n cblip-runtime rollout status deployment/storage-client --timeout=60s
 docker inspect cblip-runtime:phase1 --format '{{.Id}}' > .deploy/runtime-k8s/evidence/runtime-image-id
 git rev-parse HEAD > .deploy/runtime-k8s/evidence/source-commit
 echo 'Internal EG ready on server loopback 127.0.0.1:18765; not a public business endpoint.'
