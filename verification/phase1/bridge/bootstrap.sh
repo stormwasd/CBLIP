@@ -15,7 +15,9 @@ if [[ ! -s .deploy/runtime-bridge/secrets/token ]]; then
   chmod 600 .deploy/runtime-bridge/secrets/token
 fi
 export CBLIP_BRIDGE_IMAGE="cblip-bridge-lab:$(git rev-parse --short=12 HEAD)"
-docker build -f deploy/Dockerfile.lab -t "$CBLIP_BRIDGE_IMAGE" .
+bridge_base="cblip-bridge-base:$(git rev-parse --short=12 HEAD)"
+docker build -f deploy/Dockerfile.lab -t "$bridge_base" .
+docker build -f verification/phase1/bridge/Dockerfile --build-arg "CBLIP_LAB_BASE=$bridge_base" -t "$CBLIP_BRIDGE_IMAGE" .
 docker exec cblip-runtime-k3s kubectl wait node/cblip-runtime-node --for=condition=Ready --timeout=30s
 docker exec cblip-runtime-k3s kubectl wait node/cblip-runtime-node --for=condition=DiskPressure=false --timeout=30s
 docker cp verification/phase1/bridge/gateway.yaml cblip-runtime-k3s:/tmp/cblip-bridge-gateway.yaml

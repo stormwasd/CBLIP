@@ -14,7 +14,7 @@ spec:
         image: cblip-runtime:phase1
         imagePullPolicy: Never
         command: [jupyter, enterprisegateway, --config=/etc/cblip/gateway_config.py]
-        args: ["--KernelSpecManager.whitelist=['project_a']", '--KernelManager.autorestart=False']
+        args: ["--KernelSpecManager.whitelist=['project_a']", '--KernelManager.autorestart=False', '--EnterpriseGatewayApp.list_kernels=True']
         env:
         - {name: EG_NAMESPACE, value: cblip-runtime}
         - {name: EG_SHARED_NAMESPACE, value: 'True'}
