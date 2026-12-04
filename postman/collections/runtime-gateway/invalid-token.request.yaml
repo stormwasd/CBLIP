@@ -1,0 +1,15 @@
+$kind: http-request
+name: Reject invalid token
+order: 3000
+method: GET
+url: '{{base_url}}/api/kernelspecs'
+auth: {type: noauth}
+headers:
+  Authorization: token deliberately-invalid-development-token
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Invalid internal gateway token is refused', () => {
+        pm.expect([401, 403]).to.include(pm.response.code);
+      });

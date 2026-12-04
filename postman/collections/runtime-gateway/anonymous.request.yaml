@@ -1,0 +1,13 @@
+$kind: http-request
+name: Reject anonymous access
+order: 2000
+method: GET
+url: '{{base_url}}/api/kernelspecs'
+auth: {type: noauth}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Anonymous internal gateway access is refused', () => {
+        pm.expect([401, 403]).to.include(pm.response.code);
+      });

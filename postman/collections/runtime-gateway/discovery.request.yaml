@@ -1,0 +1,13 @@
+$kind: http-request
+name: Authenticated approved kernelspecs
+order: 1000
+method: GET
+url: '{{base_url}}/api/kernelspecs'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Authenticated request succeeds', () => pm.response.to.have.status(200));
+      pm.test('Only project A and B fixed runtime definitions are available', () => {
+        pm.expect(Object.keys(pm.response.json().kernelspecs).sort()).to.eql(['project_a', 'project_b']);
+      });

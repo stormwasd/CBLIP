@@ -1,0 +1,11 @@
+$kind: collection
+name: CBLIP internal runtime gateway verification
+description: Real internal EG discovery and access checks; does not claim production user authorization or task API correctness.
+variables:
+  base_url: http://127.0.0.1:18765
+auth:
+  type: apikey
+  credentials:
+    key: Authorization
+    value: 'token {{gateway_token}}'
+    in: header
