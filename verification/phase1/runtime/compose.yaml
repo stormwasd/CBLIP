@@ -23,6 +23,7 @@ services:
     ports: ['127.0.0.1:18765:30088']
     volumes:
       - ${CBLIP_RUNTIME_ROOT:-../../../.deploy/runtime-k8s}/k3s:/var/lib/rancher/k3s
+      - ${CBLIP_RUNTIME_ROOT:-../../../.deploy/runtime-k8s}/kubelet:/var/lib/kubelet
       - ${CBLIP_RUNTIME_ROOT:-../../../.deploy/runtime-k8s}/data:/cblip-storage
     tmpfs: [/run, /var/run]
     logging: {driver: json-file, options: {max-size: 10m, max-file: '3'}}

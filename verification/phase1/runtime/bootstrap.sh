@@ -12,7 +12,7 @@ if [[ -f .deploy/runtime-k8s/cluster.env ]]; then
 fi
 runtime_root="${CBLIP_RUNTIME_ROOT:-$PWD/.deploy/runtime-k8s}"
 test "${runtime_root:0:1}" = / || { echo 'Runtime root must be absolute'; exit 1; }
-mkdir -p "$runtime_root/k3s" "$runtime_root/data/projects/a" "$runtime_root/data/projects/b"
+mkdir -p "$runtime_root/k3s" "$runtime_root/kubelet" "$runtime_root/data/projects/a" "$runtime_root/data/projects/b"
 chmod 700 .deploy/runtime-k8s/secrets
 if [[ ! -s .deploy/runtime-k8s/secrets/token ]]; then
   python3 -c 'import secrets; print(secrets.token_urlsafe(32))' > .deploy/runtime-k8s/secrets/token
