@@ -1,0 +1,16 @@
+$kind: http-request
+name: Anonymous task access is refused
+order: 1000
+method: GET
+url: '{{base_url}}/api/v1/tasks'
+auth: {type: noauth}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Anonymous request is 401', () => pm.response.to.have.status(401));
+      pm.test('Error has a safe structured body and request correlation', () => {
+        const b=pm.response.json(); pm.expect(b.code).to.eql('AUTH_REQUIRED');
+        pm.expect(b.request_id).to.eql(pm.response.headers.get('X-Request-ID'));
+        pm.expect(b.retryable).to.eql(false);
+      });

@@ -12,6 +12,8 @@ verification/phase1/evidence/*token*
 .deploy/
 .env
 .env.*
+postman/skills/
+.postman/skills.json
 !.env.example
 *.pem
 *.key

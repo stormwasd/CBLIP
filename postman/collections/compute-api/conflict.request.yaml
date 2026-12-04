@@ -1,0 +1,17 @@
+$kind: http-request
+name: Reusing key with different code is refused
+order: 7000
+method: POST
+url: '{{base_url}}/api/v1/tasks/{{task_id}}/executions'
+headers:
+  Idempotency-Key: 'postman-execution-{{run_key}}'
+body:
+  type: json
+  content: |
+    {"execution_key":"node-a","node_key":"A","notebook_revision":"rev-0","code":"value = 0","side_effect_policy":"PURE"}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Payload conflict is 409', () => pm.response.to.have.status(409));
+      pm.test('Conflict does not grant permission to replay', () => pm.expect(pm.response.json().code).to.eql('IDEMPOTENCY_CONFLICT'));

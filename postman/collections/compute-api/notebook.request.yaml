@@ -1,0 +1,18 @@
+$kind: http-request
+name: Register a program-owned Notebook
+order: 3000
+method: POST
+url: '{{base_url}}/api/v1/notebooks'
+headers:
+  Idempotency-Key: 'postman-notebook-{{run_key}}'
+body:
+  type: json
+  content: |
+    {"workspace_id":"workspace-a","display_name":"Postman API acceptance","purpose":"ORDER_EXECUTION"}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Notebook registered', () => pm.response.to.have.status(201));
+      pm.test('Revision starts at zero in project A', () => { const b=pm.response.json(); pm.expect(b.revision).to.eql('rev-0'); pm.expect(b.project_id).to.eql('project-a'); });
+      pm.collectionVariables.set('notebook_id', pm.response.json().id);

@@ -1,0 +1,17 @@
+$kind: http-request
+name: Same execution request returns same record despite old revision
+order: 6000
+method: POST
+url: '{{base_url}}/api/v1/tasks/{{task_id}}/executions'
+headers:
+  Idempotency-Key: 'postman-execution-{{run_key}}'
+body:
+  type: json
+  content: |
+    {"execution_key":"node-a","node_key":"A","notebook_revision":"rev-0","code":"value = 42\nprint(value * 2)","side_effect_policy":"PURE"}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Replay returns original execution ID', () => { pm.response.to.have.status(202); pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('execution_id')); });
+      pm.test('Replay header is explicit', () => pm.expect(pm.response.headers.get('Idempotency-Replayed')).to.eql('true'));

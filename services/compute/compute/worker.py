@@ -201,7 +201,7 @@ def terminate(settings,ctx,runtime,cluster):
         operations=session.scalars(select(Operation).where(Operation.task_id==task.id,
                                   Operation.state.in_({'PENDING','RUNNING','NEEDS_REVIEW'}))).all()
         for operation in operations:operation.state='RUNNING'
-        for execution in session.scalars(select(Execution).where(Execution.task_id==task.id,Execution.state=='QUEUED')):
+        for execution in session.scalars(select(Execution).where(Execution.task_id==task.id,Execution.state.in_({'QUEUED','PREPARING'}))):
             execution.state='CANCELLED';execution.completed_at=now()
         was_reserved=binding is not None and binding.state=='RESERVED'
         if binding and binding.state!='CLOSED':binding.state='CLOSING';task.kernel_state='CLOSING'

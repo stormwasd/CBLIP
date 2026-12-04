@@ -1,0 +1,11 @@
+$kind: http-request
+name: Service identity has only project A grants
+order: 2000
+method: GET
+url: '{{base_url}}/api/v1/me'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Identity is service A', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().subject).to.eql('service-a'); });
+      pm.test('Project A scope is explicit', () => pm.expect(Object.keys(pm.response.json().projects)).to.eql(['project-a']));

@@ -1,0 +1,18 @@
+$kind: http-request
+name: Register one durable business task
+order: 4000
+method: POST
+url: '{{base_url}}/api/v1/tasks'
+headers:
+  Idempotency-Key: 'postman-task-{{run_key}}'
+body:
+  type: json
+  content: |
+    {"notebook_id":"{{notebook_id}}","business_task_key":"postman-{{run_key}}","environment_id":"runtime-stage2-v1","resource_policy_id":"default-v1"}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Task registered', () => pm.response.to.have.status(201));
+      pm.test('Business task keeps its Notebook binding', () => pm.expect(pm.response.json().notebook_id).to.eql(pm.collectionVariables.get('notebook_id')));
+      pm.collectionVariables.set('task_id',pm.response.json().id);

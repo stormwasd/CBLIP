@@ -1,0 +1,18 @@
+$kind: http-request
+name: Accept exactly one code execution
+order: 5000
+method: POST
+url: '{{base_url}}/api/v1/tasks/{{task_id}}/executions'
+headers:
+  Idempotency-Key: 'postman-execution-{{run_key}}'
+body:
+  type: json
+  content: |
+    {"execution_key":"node-a","node_key":"A","notebook_revision":"rev-0","code":"value = 42\nprint(value * 2)","side_effect_policy":"PURE"}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('202 means accepted, not necessarily completed', () => pm.response.to.have.status(202));
+      pm.test('Execution is associated with this task', () => pm.expect(pm.response.json().task_id).to.eql(pm.collectionVariables.get('task_id')));
+      pm.collectionVariables.set('execution_id',pm.response.json().id);

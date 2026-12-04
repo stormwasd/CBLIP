@@ -1,0 +1,17 @@
+$kind: http-request
+name: Request owned task cleanup
+order: 8000
+method: POST
+url: '{{base_url}}/api/v1/tasks/{{task_id}}/cancellations'
+headers:
+  Idempotency-Key: 'postman-cancel-{{run_key}}'
+body:
+  type: json
+  content: |
+    {"reason":"Postman acceptance cleanup; execution confirmation is tested separately"}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Cancellation is asynchronous', () => pm.response.to.have.status(202));
+      pm.test('Cancellation refers to the owned task', () => pm.expect(pm.response.json().resource_id).to.eql(pm.collectionVariables.get('task_id')));

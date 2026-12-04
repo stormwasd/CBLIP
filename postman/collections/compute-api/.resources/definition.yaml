@@ -1,0 +1,9 @@
+$kind: collection
+name: CBLIP durable task API acceptance
+description: Curated from compute.openapi.json; repeatable live requests with persistent unique execution keys. No cloud reporting or production SSO claim.
+variables:
+  base_url: http://192.168.0.24:18767
+auth:
+  type: bearer
+  credentials:
+    token: '{{service_token}}'
