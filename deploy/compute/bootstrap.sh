@@ -46,7 +46,7 @@ docker exec cblip-runtime-k3s kubectl -n kube-system rollout status deployment/c
 for image in "$TASK_API_IMAGE" "$TASK_JUPYTER_IMAGE" cblip-tasks-runtime:stage2; do
   docker save "$image" | docker exec -i cblip-runtime-k3s ctr images import -
 done
-kubectl=(docker exec cblip-runtime-k3s kubectl)
+kubectl=(docker exec -i cblip-runtime-k3s kubectl)
 "${kubectl[@]}" create namespace cblip-tasks --dry-run=client -o yaml | "${kubectl[@]}" apply -f -
 for suffix in a b; do
   docker cp ".deploy/compute/secrets/backend/project-$suffix" "cblip-runtime-k3s:/tmp/backend-$suffix"
