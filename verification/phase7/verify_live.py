@@ -65,6 +65,7 @@ def main():
     args = parser.parse_args()
     report = {'status': 'FAIL', 'started_at': datetime.now(timezone.utc).isoformat(),
               'checks': [], 'scope': 'Actual single-node local deployment; no multi-node or database/storage HA claim.'}
+    report['source_checkout'] = run('git', 'rev-parse', 'HEAD').stdout.strip()
     def passed(name, **details):
         report['checks'].append({'name': name, 'status': 'PASS', **details})
         print('PASS: ' + name, flush=True)
@@ -82,6 +83,8 @@ def main():
                        'cblip_host_disk_size_bytes', 'cblip_host_cpu_seconds_total']:
             assert any(float(v['value'][1]) > 0 for v in query(metric)), metric
         assert query('cblip_business_records')
+        namespaces = {v['metric']['namespace'] for v in query('cblip_component_desired_replicas')}
+        assert namespaces == {'cblip-runtime', 'cblip-tasks', 'cblip-research', 'cblip-ops'}
         if 'gpu' in expected:
             assert any(float(v['value'][1]) > 0 for v in query('cblip_host_gpu_memory_total_bytes'))
         passed('Prometheus stores real host, container, business and configured GPU measurements')
@@ -153,6 +156,14 @@ with pymysql.connect(host=c['db_host'],user=c['db_user'],password=p,database='cb
                 # Authenticated entries may intentionally reject anonymous requests.
                 assert e.code in (401, 403), (port, e.code)
         passed('Existing five platform entries still respond without restarting user services')
+        report['deployments'] = [
+            {'name': d['metadata']['name'], 'desired': d['spec']['replicas'],
+             'ready': d['status'].get('readyReplicas', 0),
+             'images': [c['image'] for c in d['spec']['template']['spec']['containers']]}
+            for d in json.loads(k('-n', 'cblip-ops', 'get', 'deployments', '-o', 'json').stdout)['items']]
+        assert all(d['desired'] == d['ready'] for d in report['deployments'])
+        report['active_alerts'] = [a['labels'] for a in proxy('alertmanager:9093', '/api/v2/alerts')
+                                   if a['status']['state'] == 'active']
         report['status'] = 'PASS'
     except Exception as e:
         report['error'] = type(e).__name__ + ': ' + str(e)
