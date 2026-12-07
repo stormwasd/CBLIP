@@ -23,7 +23,14 @@ const { chromium } = require('playwright');
     await page.goto(base+'/hub/spawn');
     await page.waitForURL(u=>u.pathname.startsWith('/user/'+name+'/lab'),{timeout:180000});
     await page.locator('#jp-main-dock-panel').waitFor({timeout:60000});
-    const client={name,ctx,page,prefix:base+'/user/'+name,folder:'phase6-'+nonce};clients.push(client);return client;
+    const client={name,ctx,page,prefix:base+'/user/'+name,folder:'phase6-'+nonce};clients.push(client);
+    await page.goto(client.prefix+'/lab/workspaces/accept-'+nonce);
+    await page.locator('#jp-main-dock-panel').waitFor({timeout:60000});
+    // Previous interrupted acceptance tabs may have started their own Kernels.
+    // Only retire this verifier's named fixtures, never arbitrary user work.
+    const sessions=await (await request(client,'GET','/api/sessions')).json();
+    for(const row of sessions)if(row.path.startsWith('phase6-'))await request(client,'DELETE','/api/sessions/'+row.id);
+    return client;
   }
   async function request(client,method,suffix,body) {
     const token=await client.page.evaluate(()=>decodeURIComponent(document.cookie.split('; ').find(c=>c.startsWith('_xsrf='))?.slice(6)||''));
@@ -50,17 +57,18 @@ const { chromium } = require('playwright');
     const anonymous=await browser.newContext();const denied=await anonymous.request.get(base+'/user/research-a/api/contents',{maxRedirects:0});assert([302,403].includes(denied.status()),'Anonymous private space accessible');await anonymous.close();
     const disabled=await browser.newContext();const dp=await disabled.newPage();await dp.goto(base+'/hub/login');await dp.locator('#username_input').fill('research-disabled');await dp.locator('#password_input').fill(access.users['research-disabled']);await dp.getByRole('button',{name:'Sign in',exact:true}).click();await dp.waitForLoadState('domcontentloaded');assert(new URL(dp.url()).pathname==='/hub/login','Disabled account authenticated');await disabled.close();passed('Anonymous private-space access and disabled development identity are denied');
     const a=await login('research-a');const b=await login('research-b');passed('Two independent development identities open their own native editable JupyterLab');
+    const adminDenied=await a.ctx.request.get(base+'/hub/api/users',{maxRedirects:0});assert(adminDenied.status()===403,'Normal research identity can enumerate/manage Hub users');
     for (const [client,value] of [[a,42],[b,-7]]) {
       await request(client,'PUT','/api/contents/'+client.folder,{type:'directory'});
       const nb={nbformat:4,nbformat_minor:5,metadata:{kernelspec:{name:'python3',display_name:'Python 3',language:'python'}},cells:[]};
       await request(client,'PUT','/api/contents/'+client.folder+'/research.ipynb',{type:'notebook',format:'json',content:nb});
-      const session=await (await request(client,'POST','/api/sessions',{path:client.folder+'/research.ipynb',type:'notebook',kernel:{name:'python3'}})).json();client.session=session;
+      const session=await (await request(client,'POST','/api/sessions',{path:client.folder+'/research.ipynb',name:'research.ipynb',type:'notebook',kernel:{name:'python3'}})).json();client.session=session;
       const code=`from pathlib import Path\nimport os\nvalue=${value}\nassert os.getuid()!=0\nassert not Path('/var/run/secrets/kubernetes.io/serviceaccount/token').exists()\nassert not Path('/workspace').is_mount()\nassert not any(Path('/workspace').iterdir())\nassert not Path('/projects').exists()\nassert not Path('/checkpoints').exists()\nPath('result.txt').write_text(str(value))\nprint(value*2)`;
       const result=await execute(client,session,code);assert(result.reply.status==='ok',JSON.stringify(result));assert(JSON.stringify(result.outputs).includes(String(value*2)),'Wrong user output');
       nb.cells=[{id:'initial',cell_type:'code',metadata:{},source:code,execution_count:result.reply.execution_count,outputs:result.outputs}];
       await request(client,'PUT','/api/contents/'+client.folder+'/research.ipynb',{type:'notebook',format:'json',content:nb});
       const file=await (await request(client,'GET','/api/contents/'+client.folder+'/result.txt')).json();assert(file.content===String(value),'Private result differs');
-      await client.page.goto(client.prefix+'/lab/tree/'+client.folder+'/research.ipynb');await client.page.locator('.jp-Notebook:visible .jp-CodeCell').first().waitFor({timeout:60000});
+      await client.page.goto(client.prefix+'/lab/workspaces/accept-'+nonce+'/tree/'+client.folder+'/research.ipynb');await client.page.locator('.jp-Notebook:visible .jp-CodeCell').first().waitFor({timeout:60000});
       assert(await client.page.locator('.jp-NotebookPanel-toolbar [data-command="notebook:run-cell-and-select-next"]:visible').count()>0,'Research execution control unexpectedly removed');
       await client.page.screenshot({path:path.join(root,client.name+'.png')});
     }
@@ -73,7 +81,7 @@ const { chromium } = require('playwright');
     const info=await execute(a,a.session,"from pathlib import Path\nassert not Path('/home/research-b').exists()\nassert value==42\nprint('PRIVATE_MOUNTS_CONFIRMED')");assert(info.reply.status==='ok','Python isolation assertion failed');
     const token=await a.page.evaluate(()=>decodeURIComponent(document.cookie.split('; ').find(c=>c.startsWith('_xsrf='))?.slice(6)||''));
     const racing=await Promise.all([0,1].map(()=>a.ctx.request.post(a.prefix+'/api/kernels',{data:{name:'python3'},headers:{'X-XSRFToken':token}})));
-    assert(racing.map(r=>r.status()).sort().join(',')==='201,429','Concurrent Kernel count limit not enforced');
+    assert(racing.map(r=>r.status()).sort().join(',')==='201,429','Concurrent Kernel count statuses: '+racing.map(r=>r.status()).join(','));
     const second=await racing.find(r=>r.status()===201).json();await request(a,'DELETE','/api/kernels/'+second.id);
     passed('Non-root research Python has no business/cluster mounts; personal Kernel count limit rejects an extra Kernel');
     report.samples=clients.map(c=>({user:c.name,folder:c.folder,notebook_url:c.prefix+'/lab/tree/'+c.folder+'/research.ipynb',kernel_id:c.session.kernel.id,session_id:c.session.id}));

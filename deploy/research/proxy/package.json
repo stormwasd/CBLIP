@@ -1,0 +1,7 @@
+{
+  "name": "cblip-research-proxy",
+  "private": true,
+  "dependencies": {
+    "configurable-http-proxy": "5.1.0"
+  }
+}

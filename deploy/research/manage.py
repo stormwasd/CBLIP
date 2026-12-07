@@ -4,6 +4,7 @@ import json
 import subprocess
 import time
 import urllib.request
+import urllib.error
 from datetime import datetime,timezone
 from pathlib import Path
 
@@ -14,7 +15,11 @@ def main():
     parser.add_argument('user')
     parser.add_argument('--reason',required=True)
     args=parser.parse_args()
-    root=Path('.deploy/research');path=root/'secrets/users.json';accounts=json.loads(path.read_text())
+    root=Path('.deploy/research')
+    import fcntl
+    lock=(root/'.account.lock').open('a')
+    fcntl.flock(lock,fcntl.LOCK_EX)
+    path=root/'secrets/users.json';accounts=json.loads(path.read_text())
     if args.user not in accounts:raise ValueError('Only an existing research development account can be managed')
     accounts[args.user]['enabled']=args.action=='enable'
     temporary=path.with_suffix('.tmp');temporary.write_text(json.dumps(accounts,indent=2)+'\n');temporary.chmod(0o600);temporary.replace(path)

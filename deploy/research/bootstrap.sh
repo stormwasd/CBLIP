@@ -3,10 +3,14 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 test "$(git branch --show-current)" = dev
 test -z "$(git status --porcelain --untracked-files=no)"
+if docker exec cblip-runtime-k3s kubectl get namespace cblip-research >/dev/null 2>&1; then
+  running="$(docker exec cblip-runtime-k3s kubectl -n cblip-research get pods -l component=singleuser-server -o json | python3 -c 'import json,sys;print(len(json.load(sys.stdin)["items"]))')"
+  test "$running" = 0 || { echo 'Research user Pods exist: preserve work and stop owned user servers before updating'; exit 1; }
+fi
 set -a; source .deploy/runtime-k8s/cluster.env; set +a
 export RESEARCH_COMMIT="$(git rev-parse HEAD)"
 export RESEARCH_IMAGE="cblip-research:$(git rev-parse --short=12 HEAD)"
-export RESEARCH_PROXY_IMAGE="cblip-research-proxy:chp5.1.0"
+export RESEARCH_PROXY_IMAGE="cblip-research-proxy:$(git rev-parse --short=12 HEAD)"
 export RESEARCH_INGRESS_IMAGE="$(docker inspect public.ecr.aws/docker/library/nginx:1.28-alpine --format '{{.Id}}')"
 mkdir -p .deploy/research/evidence "$CBLIP_RUNTIME_ROOT/data/research/hub-state"
 chmod 700 "$CBLIP_RUNTIME_ROOT/data/research/hub-state"

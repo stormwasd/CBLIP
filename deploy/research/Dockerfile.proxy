@@ -1,5 +1,8 @@
 ARG PROXY_BASE=node:20-alpine
 FROM ${PROXY_BASE}
-RUN npm install --global --omit=dev configurable-http-proxy@5.1.0
+WORKDIR /opt/research-proxy
+COPY deploy/research/proxy/package.json deploy/research/proxy/package-lock.json ./
+RUN npm ci --omit=dev --ignore-scripts
+ENV PATH=/opt/research-proxy/node_modules/.bin:$PATH
 USER node
 CMD ["configurable-http-proxy", "--ip=0.0.0.0", "--port=8000", "--api-ip=0.0.0.0", "--api-port=8001", "--error-target=http://hub:8081/hub/error"]
