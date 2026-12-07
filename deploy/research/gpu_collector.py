@@ -75,7 +75,8 @@ class KubernetesReader:
             async with semaphore:
                 pv = await self.get('/api/v1/persistentvolumes/' + quote(pv_name, safe=''))
             reference = pv['spec'].get('claimRef', {})
-            if reference.get('namespace') != self.namespace or reference.get('name') != name:
+            if reference.get('namespace') != self.namespace or reference.get('name') != name or (
+                    claim['metadata'].get('uid') and reference.get('uid') != claim['metadata']['uid']):
                 raise RuntimeError('Personal volume ownership could not be confirmed')
             affinity = pv['spec'].get('nodeAffinity', {})
             return name, {'bound': True, 'node_affinity': affinity,
@@ -122,6 +123,7 @@ class SnapshotCache:
             raise RuntimeError('Inventory temporarily unavailable')
         if self.task is None or self.task.done():
             self.task = asyncio.create_task(self._load())
+            self.task.add_done_callback(lambda task: None if task.cancelled() else task.exception())
         return await asyncio.shield(self.task), self.clock() - self.loaded_at
 
 

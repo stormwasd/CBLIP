@@ -1,5 +1,6 @@
 """Native Hub profiles and authenticated, sanitized GPU discovery endpoint."""
 import json
+import asyncio
 
 from tornado import httpclient, web
 from jupyterhub import orm
@@ -18,12 +19,18 @@ class InventoryClient:
 
     async def get(self):
         try:
-            response = await httpclient.AsyncHTTPClient().fetch(httpclient.HTTPRequest(
-                self.url, connect_timeout=2, request_timeout=14, follow_redirects=False))
-            value = json.loads(response.body)
-            if not all(key in value for key in ('nodes', 'claims', 'quotas', 'pending_requested', 'observed_at')):
-                raise ValueError('Incomplete inventory')
-            return value
+            async with asyncio.timeout(15):
+                for attempt in range(2):
+                    try:
+                        response = await httpclient.AsyncHTTPClient().fetch(httpclient.HTTPRequest(
+                            self.url, connect_timeout=2, request_timeout=7, follow_redirects=False))
+                        value = json.loads(response.body)
+                        if not all(key in value for key in ('nodes', 'claims', 'quotas', 'pending_requested', 'observed_at')):
+                            raise ValueError('Incomplete inventory')
+                        return value
+                    except httpclient.HTTPError as error:
+                        if attempt or error.code not in {502,503,504,599}:raise
+                        await asyncio.sleep(.1)
         except Exception as error:
             raise InventoryUnavailable('GPU资源检测暂不可用，请稍后重试；CPU环境仍可使用') from error
 
