@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+test "$(git branch --show-current)" = dev
+test -z "$(git status --porcelain --untracked-files=no)"
+set -a; source .deploy/runtime-k8s/cluster.env; set +a
+export RESEARCH_COMMIT="$(git rev-parse HEAD)"
+export RESEARCH_IMAGE="cblip-research:$(git rev-parse --short=12 HEAD)"
+export RESEARCH_PROXY_IMAGE="cblip-research-proxy:chp5.1.0"
+export RESEARCH_INGRESS_IMAGE="$(docker inspect public.ecr.aws/docker/library/nginx:1.28-alpine --format '{{.Id}}')"
+mkdir -p .deploy/research/evidence "$CBLIP_RUNTIME_ROOT/data/research/hub-state"
+chmod 700 "$CBLIP_RUNTIME_ROOT/data/research/hub-state"
+docker build -f deploy/research/Dockerfile -t "$RESEARCH_IMAGE" .
+docker build -f deploy/research/Dockerfile.proxy -t "$RESEARCH_PROXY_IMAGE" .
+python3 deploy/research/prepare.py
+python3 - <<'PY'
+import json,os
+from pathlib import Path
+root=Path(os.environ['CBLIP_RUNTIME_ROOT'])/'data/research/homes'
+for user in json.loads(Path('.deploy/research/secrets/users.json').read_text()):
+    path=root/user;path.mkdir(parents=True,exist_ok=True);path.chmod(0o700)
+PY
+for image in "$RESEARCH_IMAGE" "$RESEARCH_PROXY_IMAGE"; do docker save "$image" | docker exec -i cblip-runtime-k3s ctr images import -; done
+k=(docker exec -i cblip-runtime-k3s kubectl -n cblip-research)
+docker exec cblip-runtime-k3s kubectl create namespace cblip-research --dry-run=client -o yaml | docker exec -i cblip-runtime-k3s kubectl apply -f -
+docker cp .deploy/research/research.json cblip-runtime-k3s:/tmp/cblip-research.json
+"${k[@]}" create configmap research-config --from-file=research.json=/tmp/cblip-research.json --dry-run=client -o yaml | "${k[@]}" apply -f -
+for file in users.json proxy-token operator-token; do docker cp ".deploy/research/secrets/$file" "cblip-runtime-k3s:/tmp/cblip-research-$file"; done
+"${k[@]}" create secret generic research-auth --from-file=users.json=/tmp/cblip-research-users.json --from-file=proxy-token=/tmp/cblip-research-proxy-token --from-file=operator-token=/tmp/cblip-research-operator-token --dry-run=client -o yaml | "${k[@]}" apply -f -
+docker exec cblip-runtime-k3s rm /tmp/cblip-research-users.json /tmp/cblip-research-proxy-token /tmp/cblip-research-operator-token
+docker cp .deploy/research/resources.json cblip-runtime-k3s:/tmp/cblip-research-resources.json
+"${k[@]}" apply -f /tmp/cblip-research-resources.json
+"${k[@]}" rollout status deployment/proxy --timeout=150s
+"${k[@]}" rollout status deployment/hub --timeout=150s
+printf 'RESEARCH_INGRESS_IMAGE=%s\n' "$RESEARCH_INGRESS_IMAGE" > .deploy/research/ingress.env
+docker compose --env-file .deploy/research/ingress.env -f deploy/research/ingress.compose.yaml up -d
+echo 'Research development entry: http://192.168.0.24:18769 ; individual credentials: .deploy/research/access.json'
