@@ -178,8 +178,18 @@ def main():
         status,_=http('POST','/users/research-a/server',{'profile':'gpu'});assert status==503,status
         k('-n',NS,'scale','deployment/gpu-inventory','--replicas=2');scaled_down=False
         k('-n',NS,'rollout','status','deployment/gpu-inventory','--timeout=120s')
-        inventory();stop('research-b')
-        passed('Complete collector outage yields explicit 503, CPU still starts, GPU fails closed and resource query recovers',cpu_start_during_outage_seconds=cpu_start)
+        # Deployment readiness precedes Service/EndpointSlice propagation.
+        # Recovery is eventual and bounded, not assumed from Pod Ready alone.
+        recovery_started=time.monotonic()
+        for _ in range(30):
+            status,value=http('GET','/resources/gpus?user=research-a')
+            if status==200:break
+            assert status==503,(status,value)
+            time.sleep(.5)
+        else:raise TimeoutError('Ready collector endpoints did not recover resource API')
+        stop('research-b')
+        passed('Complete collector outage yields explicit 503, CPU still starts, GPU fails closed and resource query recovers',
+            cpu_start_during_outage_seconds=cpu_start,recovery_after_pod_ready_seconds=round(time.monotonic()-recovery_started,3))
 
         def timed_read(_):
             started=time.perf_counter();inventory();return (time.perf_counter()-started)*1000

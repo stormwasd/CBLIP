@@ -35,6 +35,7 @@ def main():
     report['owned_filler_name'] = fixture
     guard_pod = 'cblip-capacity-guard-' + nonce
     quota_pod = 'cblip-gpu-quota-' + nonce
+    quota_fixture = 'cblip-capability-quota-' + nonce
 
     def hub(method, path, body=None):
         request = urllib.request.Request('http://192.168.0.24:18769/hub/api' + path,
@@ -122,10 +123,21 @@ def main():
             'automountServiceAccountToken':False,'restartPolicy':'Never','containers':[{'name':'probe',
             'image':a['spec']['containers'][0]['image'],'imagePullPolicy':'Never','command':['sleep','30'],
             'resources':{'limits':{'nvidia.com/gpu':'1'}}}]}}
+        # The platform no longer caps the whole cluster at one GPU. Use an
+        # explicit owned fixture quota to verify atomic quota admission.
+        k('create','-f','-',code=json.dumps({'apiVersion':'v1','kind':'ResourceQuota',
+            'metadata':{'name':quota_fixture,'labels':{'app':'cblip-research','component':'verification'}},
+            'spec':{'hard':{'requests.nvidia.com/gpu':'1'}}}))
+        for _ in range(30):
+            quota_state=json.loads(k('get','resourcequota',quota_fixture,'-o','json'))
+            if quota_state.get('status',{}).get('used',{}).get('requests.nvidia.com/gpu')=='1':break
+            time.sleep(1)
+        else:raise TimeoutError('Temporary quota usage was not reconciled')
         denied = subprocess.run(['docker','exec','-i','cblip-runtime-k3s','kubectl','-n',NS,'create','-f','-'],
             input=json.dumps(quota_probe),capture_output=True,text=True,timeout=30)
         assert denied.returncode and 'exceeded quota' in denied.stderr.lower(), denied.stderr
-        passed('Kubernetes ResourceQuota atomically rejects an additional GPU allocation')
+        k('delete','resourcequota',quota_fixture,'--wait=true')
+        passed('An explicit temporary Kubernetes ResourceQuota atomically rejects an additional GPU allocation')
 
         b = start('research-b', 'cpu')
         assert 'nvidia.com/gpu' not in b['spec']['containers'][0]['resources']['limits']
@@ -214,6 +226,8 @@ with tempfile.TemporaryDirectory() as d:
         report['error'] = type(error).__name__ + ': ' + str(error)
     finally:
         try:k('delete','pod',guard_pod,quota_pod,'--ignore-not-found=true','--wait=true')
+        except Exception as error:report.setdefault('cleanup_errors',[]).append(str(error))
+        try:k('delete','resourcequota',quota_fixture,'--ignore-not-found=true','--wait=true')
         except Exception as error:report.setdefault('cleanup_errors',[]).append(str(error))
         for name in list(active):
             try:
