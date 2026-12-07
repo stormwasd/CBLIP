@@ -12,12 +12,10 @@ import platform
 import socket
 import sqlite3
 import stat
-import tempfile
 import threading
 import types
 import zipfile
 from contextlib import contextmanager
-from pathlib import Path
 
 import dill
 
@@ -118,7 +116,16 @@ def _connection_check(namespace, spec, root, restore=False):
             if not isinstance(connection, sqlite3.Connection): raise CheckpointError('CONNECTION_TYPE_MISMATCH')
             if connection.in_transaction: raise CheckpointError('UNCOMMITTED_EXTERNAL_TRANSACTION')
         try:
+            databases=connection.execute('PRAGMA database_list').fetchall()
+            if len(databases)!=1 or databases[0][1]!='main' or not databases[0][2]:
+                raise CheckpointError('UNSUPPORTED_ATTACHED_DATABASE')
+            actual=os.stat(databases[0][2]);expected=os.fstat(descriptor)
+            if (actual.st_dev,actual.st_ino)!=(expected.st_dev,expected.st_ino):
+                raise CheckpointError('CONNECTION_TARGET_MISMATCH')
             if connection.execute('SELECT 1').fetchone() != (1,): raise CheckpointError('CONNECTION_HEALTH_FAILED')
+        except CheckpointError:
+            if restore:connection.close()
+            raise
         except Exception:
             if restore: connection.close()
             raise CheckpointError('CONNECTION_HEALTH_FAILED') from None

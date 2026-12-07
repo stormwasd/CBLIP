@@ -15,7 +15,7 @@ spec:
   securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true}
   containers:
   - name: kernel
-    image: cblip-tasks-runtime:stage3
+    image: cblip-tasks-runtime:stage3-v2
     imagePullPolicy: Never
     command: [/bin/sh, -c]
     args:

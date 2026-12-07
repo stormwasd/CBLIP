@@ -39,7 +39,7 @@ class TaskEvent(StrictModel):
 
 
 def state_name(value):
-    if (not value.isidentifier() or keyword.iskeyword(value) or value.startswith('_') or
+    if (len(value)>100 or not value.isidentifier() or keyword.iskeyword(value) or value.startswith('_') or
         value in {'In','Out','get_ipython','exit','quit'}):
         raise ValueError('Use an explicit application variable name')
     return value

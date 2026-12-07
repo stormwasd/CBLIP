@@ -179,7 +179,8 @@ def create_app(settings=None):
     def policy(policy_id:str,actor=Depends(identity)):
         if policy_id!=settings.policy['id']:
             raise DomainError(404,'RESOURCE_NOT_FOUND','Unknown resource policy')
-        return {**settings.policy,'environment':settings.config['environment'],'capacity_is_measured':False}
+        return {**settings.policy,'environment':settings.config['environment'],
+                'checkpoint_limits':settings.config.get('checkpoint_limits',{}),'capacity_is_measured':False}
 
     @app.post('/api/v1/notebooks',status_code=201,tags=['notebooks'])
     def create_notebook(body:NotebookCreate,request:Request,actor=Depends(identity),idempotency_key:str=Header(default='')):

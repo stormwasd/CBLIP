@@ -125,6 +125,24 @@ def test_environment_mismatch_rejected_before_any_runtime_request(api,settings):
     assert result.status_code==409 and result.json()['code']=='CHECKPOINT_ENVIRONMENT_MISMATCH'
 
 
+def test_control_history_limit_rejects_more_work_before_allocating_a_kernel(api,settings):
+    tid,cid,_=seed_saved(api,settings)
+    old=settings.config.get('checkpoint_limits')
+    settings.config['checkpoint_limits']={'max_control_operations_per_task':1}
+    try:
+        accepted=post(api,'/tasks/'+tid+'/releases',versioned(api,tid))
+        assert accepted.status_code==202
+        with settings.session() as session,session.begin():
+            session.get(Operation,accepted.json()['id']).state='FAILED';session.get(Task,tid).state='READY'
+        refused=post(api,'/tasks/'+tid+'/releases',versioned(api,tid))
+        assert refused.status_code==429 and refused.json()['code']=='CONTROL_OPERATION_LIMIT'
+        with settings.session() as session:
+            assert len(list(session.scalars(select(RecoveryAction).where(RecoveryAction.task_id==tid))))==1
+    finally:
+        if old is None:settings.config.pop('checkpoint_limits',None)
+        else:settings.config['checkpoint_limits']=old
+
+
 def test_resaving_restored_state_uses_checkpoint_cursor_not_later_historical_success(api,settings):
     tid,cid,first=seed_saved(api,settings)
     historical=post(api,'/tasks/'+tid+'/executions',payload('old-B','rev-1')).json()

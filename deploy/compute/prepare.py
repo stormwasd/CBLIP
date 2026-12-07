@@ -7,6 +7,31 @@ import sys
 from pathlib import Path
 
 
+def apply_overrides(config,overrides):
+    """Only operational limits can be overridden, never identity/storage/image."""
+    ranges={
+      'policy':{'max_tasks_per_project':(1,10000),'max_active_kernels':(1,1000),
+        'max_pending_per_task':(1,10000),'max_pending_per_project':(1,100000),'max_executions_per_task':(1,100000),
+        'max_execution_seconds':(1,86400),'max_code_bytes':(1,65536),'max_output_bytes':(1024,16777216),
+        'max_file_bytes':(1,67108864),'max_notebook_bytes':(1048576,268435456),
+        'lease_seconds':(10,600),'heartbeat_seconds':(1,60)},
+      'checkpoint_limits':{'max_archive_bytes':(1048576,134217728),'max_file_bytes':(1,67108864),
+        'max_business_bytes':(1,16384),'max_checkpoints_per_task':(1,10000),
+        'max_control_operations_per_task':(1,100000),
+        'max_operation_seconds':(1,600),'min_free_bytes':(0,10737418240)}}
+    if not isinstance(overrides,dict) or set(overrides)-set(ranges):raise ValueError('Only policy/checkpoint_limits overrides are supported')
+    for group,values in overrides.items():
+        if not isinstance(values,dict) or set(values)-set(ranges[group]):raise ValueError('Unknown operational limit')
+        for name,value in values.items():
+            low,high=ranges[group][name]
+            if isinstance(value,bool) or not isinstance(value,int) or not low<=value<=high:raise ValueError('Limit outside supported bounds: '+name)
+            config[group][name]=value
+    if config['policy']['lease_seconds']<3*config['policy']['heartbeat_seconds']:raise ValueError('Lease must allow at least three heartbeats')
+    if config['checkpoint_limits']['max_file_bytes']>config['checkpoint_limits']['max_archive_bytes']-65536:raise ValueError('Checkpoint file limit exceeds archive budget')
+    if config['checkpoint_limits']['max_business_bytes']*2>config['policy']['max_output_bytes']:raise ValueError('Business confirmation exceeds output budget')
+    return config
+
+
 def main():
     root=Path('.deploy/compute')
     for sub in ('config','secrets/auth','secrets/db','secrets/backend','secrets/checkpoint','evidence'):
@@ -31,14 +56,16 @@ def main():
                          'storage_scope':'projects/'+suffix,'backend_url':'http://jupyter-'+suffix+':8888',
                          'kernel_name':'project_'+suffix,'kernel_project':suffix,'gateway_id':'tasks-gateway-'+suffix,
                          'viewer_url':'http://192.168.0.24:18768/tasks/lab/tree/' if suffix=='a' else None})
-    config={'projects':projects,'environment':{'id':'runtime-stage3-v1','image_digest':os.environ['TASK_RUNTIME_ID'],
-             'kernel_image':'cblip-tasks-runtime:stage3'},
+    config={'projects':projects,'environment':{'id':'runtime-stage3-v2','image_digest':os.environ['TASK_RUNTIME_ID'],
+             'kernel_image':'cblip-tasks-runtime:stage3-v2'},
             'checkpoint_limits':{'max_archive_bytes':33554432,'max_file_bytes':8388608,'max_business_bytes':16384,
-             'max_checkpoints_per_task':128,'max_operation_seconds':45,'min_free_bytes':268435456},
+             'max_checkpoints_per_task':128,'max_control_operations_per_task':256,'max_operation_seconds':45,'min_free_bytes':268435456},
             'policy':{'id':'default-v1','max_tasks_per_project':8,'max_active_kernels':4,
              'max_pending_per_task':8,'max_pending_per_project':24,'max_executions_per_task':100,
              'max_execution_seconds':60,'max_code_bytes':65536,'max_output_bytes':262144,
              'max_file_bytes':4194304,'max_notebook_bytes':33554432,'lease_seconds':20,'heartbeat_seconds':3}}
+    overrides_path=root/'overrides.json'
+    apply_overrides(config,json.loads(overrides_path.read_text()) if overrides_path.exists() else {})
     (root/'config/runtime.json').write_text(json.dumps(config,indent=2)+'\n')
     namespace='cblip-tasks'
     resources=[{'apiVersion':'v1','kind':'Namespace','metadata':{'name':namespace,'labels':{'app':'cblip-tasks'}}}]
@@ -91,7 +118,7 @@ def main():
     for suffix in ('a','b'):
         backend={'name':'backend','secret':{'secretName':'backend-'+suffix}}
         mount=[{'name':'backend','mountPath':'/run/backend','readOnly':True}]
-        gateway=deployment('gateway-'+suffix,'cblip-tasks-runtime:stage3','gateway-'+suffix,mount,[backend],
+        gateway=deployment('gateway-'+suffix,'cblip-tasks-runtime:stage3-v2','gateway-'+suffix,mount,[backend],
              env={'EG_NAMESPACE':namespace,'EG_SHARED_NAMESPACE':'True','EG_KERNEL_LAUNCH_TIMEOUT':'60','TASK_KERNEL_NAME':'project_'+suffix},service_account='gateway',memory='512Mi')
         gateway['readinessProbe']={'tcpSocket':{'port':8888},'initialDelaySeconds':5,'periodSeconds':3}
         service('gateway-'+suffix,8888,8888)

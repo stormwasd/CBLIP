@@ -14,6 +14,10 @@ def main():
     spec['info']['version']=app.version
     spec['info']['description']='Durable task execution and node checkpoints. Evidence-backed reconciliation; no automatic replay of business code. Development service grants, not production SSO or multi-node HA.'
     spec['components']['schemas'].update(generated['components']['schemas'])
+    spec['components']['schemas']['CheckpointPolicy']['properties']['python_names']['items'].update(minLength=1,maxLength=100,
+        description='Explicit application variable. Python identifier; reserved and underscore-prefixed names are rejected.')
+    spec['paths']['/api/v1/resource-policies/{policy_id}']['get']['description']='Registered immutable runtime, admission limits and checkpoint_limits. Operator overrides are validated from private .deploy/compute/overrides.json; configuration is not measured production capacity.'
+    spec['paths']['/api/v1/tasks/{task_id}/executions']['post']['description']='202 durably accepts one intent. The same key/content returns the original execution. A suspended task restores its valid checkpoint before new code; uncertain outcomes require explicit reconciliation and are never automatically replayed.'
     operation_schema={'type':'object','required':['id','kind','state','resource_id','request_id'],
          'properties':{'id':{'type':'string'},'kind':{'type':'string'},'state':{'type':'string','enum':['PENDING','RUNNING','SUCCEEDED','FAILED','NEEDS_REVIEW']},
              'resource_id':{'type':'string'},'request_id':{'type':'string'},'error_code':{'type':['string','null']},

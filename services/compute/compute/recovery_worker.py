@@ -38,6 +38,13 @@ def _new_auto(settings,ctx):
         action=pending_action(session,task.id)
         if action:return action.operation_id
         if not control or not control.required or task.state not in {'READY','CHECKPOINTING'}:return None
+        count=session.scalar(select(func.count()).select_from(RecoveryAction).where(RecoveryAction.task_id==task.id))
+        maximum=settings.config.get('checkpoint_limits',{}).get('max_control_operations_per_task',256)
+        if count>=maximum:
+            control.required=False;control.last_error_code='CONTROL_OPERATION_LIMIT'
+            task.state='NEEDS_REVIEW';task.last_error_code='CONTROL_OPERATION_LIMIT';task.notebook_sync_state='PENDING';task.row_version+=1
+            audit(session,'worker','CONTROL_OPERATION_LIMIT',ctx.owner,task.id)
+            return None
         operation=Operation(id=uid('op'),task_id=task.id,kind='CHECKPOINT',reason='Automatic successful-node checkpoint',request_id=ctx.owner)
         session.add(operation);session.flush()
         session.add(RecoveryAction(operation_id=operation.id,task_id=task.id,payload={'auto':True}))

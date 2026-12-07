@@ -1,7 +1,5 @@
 """Run in the fixed Linux Kernel image; real dill, files and SQLite connections."""
-import hashlib
 import io
-import json
 import os
 import socket
 import sqlite3
@@ -95,6 +93,17 @@ class CheckpointCodecTests(unittest.TestCase):
         with self.assertRaises(codec.CheckpointError):
             codec.restore({},self.context,'.cblip-checkpoints/test.zip',saved['archive_hash'],self.limits,root=str(self.root))
         self.assertFalse((self.root/'external.db').exists())
+
+    def test_connection_profile_must_match_the_actual_database_and_transaction_boundary(self):
+        connection=sqlite3.connect(self.root/'actual.db');sqlite3.connect(self.root/'wrong.db').close()
+        self.namespace['connection']=connection
+        policy=dict(self.policy,connections=[{'variable':'connection','adapter':'sqlite-development-v1','path':'wrong.db'}])
+        try:
+            with self.assertRaisesRegex(codec.CheckpointError,'CONNECTION_TARGET_MISMATCH'):self.capture(policy)
+            connection.execute('CREATE TABLE item (value INT)');connection.execute('INSERT INTO item VALUES (1)')
+            policy['connections'][0]['path']='actual.db'
+            with self.assertRaisesRegex(codec.CheckpointError,'UNCOMMITTED_EXTERNAL_TRANSACTION'):self.capture(policy)
+        finally:connection.close()
 
 
 if __name__=='__main__':unittest.main(verbosity=2)

@@ -95,6 +95,9 @@ def register(app,settings,identity,task_for,project_lock,write,cached,remember):
             old=cached(session,actor,scope,key,payload)
             if old is not None:return old
             version(task,body)
+            count=session.scalar(select(func.count()).select_from(RecoveryAction).where(RecoveryAction.task_id==task.id))
+            maximum=settings.config.get('checkpoint_limits',{}).get('max_control_operations_per_task',256)
+            if count>=maximum:raise DomainError(429,'CONTROL_OPERATION_LIMIT','Task control history limit reached; archive or start a new task')
             if kind=='RECOVER':
                 active=session.scalar(select(func.count()).select_from(Execution).where(Execution.task_id==task.id,Execution.state.in_(ACTIVE_EXECUTIONS)))
                 if active or pending_action(session,task.id) or task.requested_terminal:
