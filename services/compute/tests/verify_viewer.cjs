@@ -61,7 +61,7 @@ const { chromium } = require('playwright');
     await page.locator('.jp-Notebook:visible .jp-CodeCell').first().waitFor({ timeout: 60000 });
     assert(await page.locator('dialog:visible').count() === 0, 'Reload/shortcut opened a Kernel dialog');
     assert(unexpectedExecutionRequests.length === 0, 'Viewer attempted session/Kernel creation: ' + unexpectedExecutionRequests.join(', '));
-    report.viewer_generated_execution_requests = unexpectedExecutionRequests;
+    report.viewer_generated_execution_requests = [...unexpectedExecutionRequests];
     passed('Read-only notice and reduced controls persist on refresh; Shift+Enter sends no execution request');
     await page.waitForFunction(() => [...document.querySelectorAll('.jp-OutputArea-output')].some(e => e.textContent.includes('126')), null, { timeout: 30000 });
     const csvName = process.env.CBLIP_VIEWER_CSV_FILE || 'final.csv';

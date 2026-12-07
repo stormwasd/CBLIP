@@ -78,8 +78,11 @@ def main():
     root=Path('.deploy/research');private=root/'secrets';private.mkdir(parents=True,exist_ok=True)
     def secret(name):
         p=private/name
-        if not p.exists():p.write_text(secrets.token_urlsafe(36)+'\n');p.chmod(0o600)
-        return p.read_text().strip()
+        value=p.read_text().strip() if p.exists() else secrets.token_urlsafe(36)
+        # Secret env vars preserve bytes; CHP must receive the same token Hub
+        # reads from its file, with no trailing newline.
+        p.write_text(value);p.chmod(0o600)
+        return value
     secret('proxy-token');secret('operator-token')
     access_path=root/'access.json';users_path=private/'users.json'
     if access_path.exists()!=users_path.exists():raise RuntimeError('Incomplete account state; preserve and repair existing credentials')

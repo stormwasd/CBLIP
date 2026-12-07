@@ -30,6 +30,7 @@ for file in users.json proxy-token operator-token; do docker cp ".deploy/researc
 docker exec cblip-runtime-k3s rm /tmp/cblip-research-users.json /tmp/cblip-research-proxy-token /tmp/cblip-research-operator-token
 docker cp .deploy/research/resources.json cblip-runtime-k3s:/tmp/cblip-research-resources.json
 "${k[@]}" apply -f /tmp/cblip-research-resources.json
+"${k[@]}" rollout restart deployment/proxy deployment/hub
 "${k[@]}" rollout status deployment/proxy --timeout=150s
 "${k[@]}" rollout status deployment/hub --timeout=150s
 printf 'RESEARCH_INGRESS_IMAGE=%s\n' "$RESEARCH_INGRESS_IMAGE" > .deploy/research/ingress.env
