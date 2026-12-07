@@ -18,6 +18,7 @@ if viewer:
     c.PasswordIdentityProvider.hashed_password=Path('/run/backend/password_hash').read_text().strip()
     c.PasswordIdentityProvider.password_required=True
     c.ServerApp.authorizer_class='readonly.ReadOnly'
+    c.ServerApp.contents_manager_class='readonly.SafeContentsManager'
 else:
     c.GatewayClient.url=os.environ['TASK_GATEWAY_URL']
     c.GatewayClient.auth_token=Path('/run/backend/token').read_text().strip()

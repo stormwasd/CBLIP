@@ -1,0 +1,99 @@
+/* Real password-authenticated, read-only Jupyter acceptance. No code execution. */
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+(async () => {
+  const evidence = path.resolve(__dirname, '../../../verification/phase2/evidence');
+  const live = JSON.parse(await fs.readFile(path.join(evidence, 'linux-live-acceptance.json'), 'utf8'));
+  if (live.status !== 'PASS') throw Error('Successful live task acceptance required');
+  const { password } = JSON.parse(await fs.readFile(process.env.CBLIP_ACCESS_FILE, 'utf8'));
+  const url = new URL(live.sample_notebook_url);
+  const base = url.origin + '/tasks';
+  const notebookPath = decodeURIComponent(url.pathname.split('/lab/tree/')[1]);
+  const browser = await chromium.launch({ executablePath: process.env.CBLIP_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+  const page = await context.newPage();
+  const report = { status: 'FAIL', checks: [], console_errors: [], task_id: live.sample_task_id,
+    scope: 'Real authenticated project-A read-only Jupyter viewer; development shared password, no SSO or per-user business authorization claim.' };
+  page.on('pageerror', error => report.console_errors.push(error.message));
+  const assert = (value, message) => { if (!value) throw Error(message); };
+  const passed = name => report.checks.push({ name, status: 'PASS' });
+  try {
+    await page.goto(base + '/login');
+    await page.locator('#password_input').fill(password);
+    await Promise.all([page.waitForURL(u => !u.pathname.endsWith('/login')), page.getByRole('button', { name: 'Log in', exact: true }).click()]);
+    passed('Existing development password authenticates to the separate task viewer');
+    // GET through the authenticated browser context, without a service token.
+    const response = await context.request.get(base + '/api/contents/' + notebookPath);
+    assert(response.status() === 200, 'Cannot read task Notebook');
+    const model = await response.json();
+    assert(model.content.metadata.cblip_task.id === live.sample_task_id, 'Wrong task Notebook');
+    const cells = model.content.cells;
+    assert(cells.some(c => (c.outputs || []).some(o => JSON.stringify(o).includes('84'))), 'Output 84 missing');
+    assert(cells.some(c => (c.outputs || []).some(o => JSON.stringify(o).includes('126'))), 'Output 126 missing');
+    assert(cells.some(c => (c.outputs || []).some(o => o.ename === 'ZeroDivisionError')), 'Persisted Python error missing');
+    passed('Viewer reads the same durable task code, outputs 84/126 and expected Python failure');
+    await page.goto(live.sample_notebook_url);
+    await page.locator('.jp-Notebook:visible .jp-CodeCell').first().waitFor({ timeout: 60000 });
+    const noKernel = page.getByRole('button', { name: 'No Kernel', exact: true });
+    if (await noKernel.isVisible()) await noKernel.click();
+    const no = page.getByRole('button', { name: 'No', exact: true });
+    if (await no.isVisible()) await no.click();
+    await page.waitForFunction(() => [...document.querySelectorAll('.jp-OutputArea-output')].some(e => e.textContent.includes('126')), null, { timeout: 30000 });
+    await page.screenshot({ path: path.join(evidence, 'linux-task-viewer-notebook.png') });
+    passed('Native JupyterLab renders the service-generated Notebook and retained output');
+    const filePath = notebookPath.slice(0, notebookPath.lastIndexOf('/') + 1) + 'final.csv';
+    const csv = await context.request.get(base + '/api/contents/' + filePath);
+    assert(csv.status() === 200 && (await csv.json()).content === 'value\n126\n', 'Shared result CSV differs');
+    await page.goto(base + '/lab/tree/' + filePath);
+    await page.locator('.jp-CSVViewer:visible').waitFor({ timeout: 30000 });
+    await page.screenshot({ path: path.join(evidence, 'linux-task-viewer-csv.png') });
+    passed('The same remote result file is visible in the native CSV viewer');
+    const escapePath = notebookPath.slice(0, notebookPath.lastIndexOf('/') + 1) + 'escape';
+    const escape = await context.request.get(base + '/api/contents/' + escapePath);
+    assert(escape.status() === 404 || escape.status() === 403, 'Viewer follows task symlink outside project root');
+    passed('Viewer cannot follow a task-created symlink outside the project root');
+    const denials = await page.evaluate(async ({ base, notebookPath, model }) => {
+      const cookie = document.cookie.split('; ').find(c => c.startsWith('_xsrf='));
+      const headers = { 'Content-Type': 'application/json', 'X-XSRFToken': decodeURIComponent(cookie?.slice(6) || '') };
+      const attempts = [
+        ['save', '/api/contents/' + notebookPath, 'PUT', { type: 'notebook', format: 'json', content: model.content }],
+        ['kernel-create', '/api/kernels', 'POST', { name: 'python3' }],
+        ['session-create', '/api/sessions', 'POST', { path: notebookPath, type: 'notebook', kernel: { name: 'python3' } }],
+        ['terminal-create', '/api/terminals', 'POST', {}]
+      ];
+      const results = [];
+      for (const [name, endpoint, method, payload] of attempts) {
+        const r = await fetch(base + endpoint, { method, headers, body: JSON.stringify(payload) });
+        results.push({ name, status: r.status, body: (await r.text()).slice(0, 300) });
+      }
+      return results;
+    }, { base, notebookPath, model });
+    assert(denials.every(r => r.status === 403 || (r.name === 'terminal-create' && r.status === 404)), JSON.stringify(denials));
+    report.denied_requests = denials;
+    passed('Authenticated save, Kernel creation, session creation and terminal creation cannot bypass the task service');
+    const channels = await context.request.get(base + '/api/kernels/00000000-0000-4000-8000-000000000000/channels');
+    assert(channels.status() === 403, 'Kernel channel authorization did not reject before lookup');
+    const wsResult = await page.evaluate(base => new Promise(resolve => {
+      const socket = new WebSocket(base.replace(/^http/, 'ws') + '/api/kernels/00000000-0000-4000-8000-000000000000/channels');
+      let opened = false;
+      const timer = setTimeout(() => { socket.close(); resolve({ opened, timeout: true }); }, 5000);
+      socket.onopen = () => { opened = true; socket.close(); };
+      socket.onclose = () => { clearTimeout(timer); resolve({ opened, timeout: false }); };
+      socket.onerror = () => { clearTimeout(timer); resolve({ opened, timeout: false }); };
+    }), base);
+    assert(!wsResult.opened && !wsResult.timeout, 'Kernel WebSocket unexpectedly opened or did not reject promptly');
+    report.websocket = wsResult;
+    passed('Authenticated viewer cannot open a Kernel execution WebSocket');
+    report.status = 'PASS';
+  } catch (error) {
+    report.error = error.message;
+    await page.screenshot({ path: path.join(evidence, 'linux-task-viewer-failure.png') });
+  } finally {
+    await browser.close();
+    await fs.writeFile(path.join(evidence, 'linux-task-viewer.json'), JSON.stringify(report, null, 2) + '\n');
+  }
+  console.log(JSON.stringify(report, null, 2));
+  if (report.status !== 'PASS') process.exitCode = 1;
+})();
