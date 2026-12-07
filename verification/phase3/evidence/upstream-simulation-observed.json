@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "scope": "Real HTTP adapter against owned Postman failure stand-in; not proof of real upstream side effects",
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/sessions",
+      "statusCode": 503
+    },
+    {
+      "method": "POST",
+      "path": "/api/sessions",
+      "statusCode": 502
+    }
+  ]
+}

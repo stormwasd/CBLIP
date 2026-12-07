@@ -1,9 +1,30 @@
-scope: Caller HTTP error classification only; not a replica of Jupyter execution or side effects.
-owner_search: Skipped because the available CLI has no signed-in organization context.
-contract_source: Stage-1 observed Jupyter Server 2 sessions and the HTTP failure semantics in docs/phase-2/01接口与执行语义.md.
+purpose:
+  stands_in_for: Owned Jupyter HTTP failure stand-in, not a replica of execution or external effects. Organization owner search skipped because CLI is not signed in.
+  unblocks: Classifying failed reads and unconfirmed session creation without contacting the real Kernel backend.
 assumptions:
-  - GET failure can be retried as a read; it does not authorize executing code.
-  - POST failure leaves mutation outcome unconfirmed; do not automatically issue another POST.
-unverified:
-  - This mock does not establish whether a real upstream created a resource before failing.
-  - Real sessions, WebSocket execution, files and Kernel reconciliation are verified separately on Linux.
+  - id: read-failure-does-not-authorize-execution
+    status: supported
+    claim: This HTTP adapter classifies GET503 as unavailable and does not dispatch business code or retry the request during the tested call.
+    reason: Real adapter test and the stand-in request log agree on one GET503.
+    verification: Stage2 recorded GET503/POST502 once each; repeated with stage3 caller on 2026-12-07, two tests passed and the simulation again observed one GET503 and one POST502.
+    source: services/compute/tests/test_runtime_faults.py; verification/phase2/evidence/simulation-observed.json; verification/phase3/evidence/upstream-simulation-observed.json
+    updated_at: '2026-12-07'
+  - id: mutation-failure-is-unconfirmed
+    status: supported
+    claim: This HTTP adapter classifies POST502 as MutationUnknown and never automatically sends a second POST in the tested call.
+    reason: The real caller exception and a single observed session POST agree.
+    verification: Both stage2 and stage3 owned failure simulations observed exactly one POST502; the respective tests passed.
+    source: services/compute/compute/runtime.py; services/compute/tests/test_runtime_faults.py; verification/phase3/evidence/upstream-http-simulation-tests.xml
+    updated_at: '2026-12-07'
+  - id: real-upstream-effect-before-error
+    status: unknown
+    claim: Whether a real Jupyter server created a session before returning an error is not established by this stand-in.
+    reason: The owned mock returns an injected response and does not create real Kernels.
+    verification: Not established by the HTTP simulation. Real sessions, WebSocket execution, files and Worker-loss reconciliation are verified separately on Linux.
+    source: docs/phase-2/01接口与执行语义.md; docs/phase-3/01需求对应与恢复合同.md
+    updated_at: '2026-12-07'
+fingerprints:
+  - id: stage3-adapter-repeat
+    date: '2026-12-07'
+    commit: 6bbe371
+    cli: Postman CLI 1.74.0
