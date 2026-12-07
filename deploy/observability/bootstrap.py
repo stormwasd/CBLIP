@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import secrets
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -79,7 +80,8 @@ def main():
     # Root/data filesystem probes expose only empty owned directories, not the host root.
     root_probe=ROOT/'host-root-probe';root_probe.mkdir(exist_ok=True)
     data_probe=runtime_root/'data/ops/host-data-probe';data_probe.mkdir(exist_ok=True)
-    has_gpu=bool(subprocess.run(['nvidia-smi','--query-gpu=name','--format=csv,noheader'],capture_output=True).returncode==0)
+    has_gpu=bool(shutil.which('nvidia-smi') and subprocess.run(['nvidia-smi','--query-gpu=name','--format=csv,noheader'],capture_output=True,timeout=15).returncode==0)
+    gpu_access=has_gpu and 'nvidia' in json.loads(run('docker','info','--format','{{json .Runtimes}}'))
     host_config={'host_name':node,'gpu_monitoring':has_gpu}
     (ROOT/'host-config.json').write_text(json.dumps(host_config)+'\n')
     if subprocess.run(['docker','inspect','cblip-ops-host'],capture_output=True).returncode==0:
@@ -92,7 +94,7 @@ def main():
         '-v',str((ROOT/'host-config.json').resolve())+':/run/ops/config.json:ro','-v',str((private/'metrics').resolve())+':/run/ops-auth:ro',
         '-v','/proc/stat:/host/stat:ro','-v','/proc/meminfo:/host/meminfo:ro',
         '-v',str(root_probe.resolve())+':/host/root-probe:ro','-v',str(data_probe)+':/host/data-probe:ro']
-    if has_gpu:command.extend(['--gpus','all','-e','NVIDIA_DRIVER_CAPABILITIES=utility'])
+    if gpu_access:command.extend(['--gpus','all','-e','NVIDIA_DRIVER_CAPABILITIES=utility'])
     run(*command,image,'--mode','host')
     host_ip=json.loads(run('docker','inspect','cblip-ops-host'))[0]['NetworkSettings']['Networks']['cblip-runtime_default']['IPAddress']
     db_ip=json.loads(run('docker','inspect','cblip-tasks-mysql'))[0]['NetworkSettings']['Networks']['cblip-runtime_default']['IPAddress']

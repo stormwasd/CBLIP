@@ -189,6 +189,7 @@ def business(config):
 
 def host(config):
     rows=[];node=config['host_name']
+    rows.append(sample('cblip_host_gpu_monitoring_expected',bool(config.get('gpu_monitoring')),node=node))
     mem={line.split(':')[0]:int(line.split()[1])*1024 for line in Path('/host/meminfo').read_text().splitlines() if len(line.split())>=3 and line.split()[1].isdigit()}
     rows.extend([sample('cblip_host_memory_total_bytes',mem['MemTotal'],node=node),sample('cblip_host_memory_available_bytes',mem['MemAvailable'],node=node)])
     stat=Path('/host/stat').read_text().splitlines()[0].split()[1:]

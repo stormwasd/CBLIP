@@ -38,7 +38,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "none"
         },
         "overrides": []
       }
@@ -66,7 +67,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "percentunit"
         },
         "overrides": []
       }
@@ -94,7 +96,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "percentunit"
         },
         "overrides": []
       }
@@ -122,7 +125,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "percentunit"
         },
         "overrides": []
       }
@@ -150,7 +154,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "none"
         },
         "overrides": []
       }
@@ -178,7 +183,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "bytes"
         },
         "overrides": []
       }
@@ -206,7 +212,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "percentunit"
         },
         "overrides": []
       }
@@ -234,7 +241,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "bytes"
         },
         "overrides": []
       }
@@ -262,7 +270,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "celsius"
         },
         "overrides": []
       }
@@ -290,7 +299,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "none"
         },
         "overrides": []
       }
@@ -318,7 +328,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "none"
         },
         "overrides": []
       }
@@ -346,7 +357,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "none"
         },
         "overrides": []
       }
@@ -374,7 +386,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "none"
         },
         "overrides": []
       }
@@ -402,7 +415,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "none"
         },
         "overrides": []
       }
@@ -430,7 +444,8 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "noValue": "无样本/采集中，请检查采集状态"
+          "noValue": "无样本/采集中，请检查采集状态",
+          "unit": "none"
         },
         "overrides": []
       }
