@@ -1,0 +1,63 @@
+{
+  "status": "PASS",
+  "captured_at": "2026-12-07T07:11:26.661894+00:00",
+  "checks": [
+    {
+      "name": "Successful real node automatically publishes a signed task-owned checkpoint; Kernel has no checkpoint store/key mount; reader and cross-project actions refused",
+      "status": "PASS"
+    },
+    {
+      "name": "Eight identical release requests create one operation; valid backup precedes confirmed old Pod termination",
+      "status": "PASS"
+    },
+    {
+      "name": "Next fragment restores a suspended task into a new Kernel, retains functions/business/file state, rebuilds the connection and does not replay external writes",
+      "status": "PASS"
+    },
+    {
+      "name": "Healthy managed restart saves first, replaces the Pod and restores without replaying Notebook cells",
+      "status": "PASS"
+    },
+    {
+      "name": "Abrupt idle Kernel loss restores the last valid node; business code and earlier external writes are not repeated",
+      "status": "PASS"
+    },
+    {
+      "name": "Damaged signed artifact is rejected before source Kernel termination; selecting a historical checkpoint requires explicit reconciliation and state-rewind acknowledgement",
+      "status": "PASS"
+    },
+    {
+      "name": "Connection reconstruction failure blocks continuation; restoring the owned reference target permits an explicit fresh recovery",
+      "status": "PASS"
+    },
+    {
+      "name": "Unsupported live Python object fails backup explicitly; release never stops the source Kernel when saving fails",
+      "status": "PASS"
+    },
+    {
+      "name": "Release refuses an executing task and does not race an accepted business fragment",
+      "status": "PASS"
+    },
+    {
+      "name": "Worker SIGKILL during capture leaves no AVAILABLE checkpoint, does not repeat capture and does not release an unsaved source Kernel",
+      "status": "PASS"
+    },
+    {
+      "name": "Worker SIGKILL during restore blocks the task and never automatically repeats deserialization or dispatches business code",
+      "status": "PASS"
+    }
+  ],
+  "metrics": {
+    "A_execute_and_checkpoint_ms": 4217.35,
+    "checkpoint_A_bytes": 1445,
+    "resume_create_restore_B_and_checkpoint_ms": 5467.27,
+    "healthy_restart_ms": 4580.15,
+    "restart_HTTP_acceptance_ms": 36.25,
+    "lost_kernel_recovery_ms": 4169.15
+  },
+  "cleanup_errors": [],
+  "scope": "Real single-node MySQL, Jupyter, EG and Kubernetes; selected dill state, versioned files and reference SQLite reconnection. Development grants; no device integration, arbitrary instruction recovery, multi-node HA or capacity SLA.",
+  "sample_task_id": "task_28c5185e21a84549a9f2c8c07096f5d7",
+  "sample_notebook_url": "http://192.168.0.24:18768/tasks/lab/tree/tasks/nb_6173fe23893444739787b97053b7706d/task.ipynb",
+  "sample_checkpoint_id": "cp_e2430f0cbbac40909b0c134d1efce6da"
+}

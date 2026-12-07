@@ -1,0 +1,109 @@
+{
+  "stage": 5,
+  "status": "PASS_SINGLE_NODE_BACKEND",
+  "verified_at": "2026-12-07",
+  "focus": "HEADLESS_KERNEL_MANAGEMENT_AND_SAFE_AUTOMATIC_RECYCLING",
+  "requirements": [
+    "R16_BACKEND",
+    "R17_BACKEND",
+    "R18_BACKEND",
+    "R19_BACKEND",
+    "R20_BACKEND"
+  ],
+  "application_release": "78a3c1d44f0b936a39c7c7d987f4d00b516b7dbc",
+  "runtime_environment": "runtime-stage3-v2",
+  "runtime_image_digest": "sha256:c7fc8a65e5f666ffd538ce4831eb5aa1d40dbc0ac3229bf6754f598b9ad35c41",
+  "gates": [
+    {
+      "id": "S5-01",
+      "status": "PASS_DOCUMENTED",
+      "evidence": "../../docs/phase-5/01后台管理与回收合同.md"
+    },
+    {
+      "id": "S5-02",
+      "status": "PASS_LOCAL_MYSQL_AND_PROTOCOL_UNIT",
+      "passed": 48,
+      "evidence": "evidence/local-all-mysql-contract.xml"
+    },
+    {
+      "id": "S5-03",
+      "status": "PASS_LIVE_SINGLE_NODE",
+      "passed": 11,
+      "evidence": "evidence/linux-recycling-acceptance.json"
+    },
+    {
+      "id": "S5-04",
+      "status": "PASS_LIVE_SINGLE_NODE_PRIOR_RELEASE",
+      "application_release": "76466f0",
+      "passed": 11,
+      "evidence": "evidence/linux-runtime-regression.json"
+    },
+    {
+      "id": "S5-05",
+      "status": "PASS_LIVE_SINGLE_NODE_PRIOR_RELEASE",
+      "application_release": "76466f0",
+      "passed": 11,
+      "evidence": "evidence/linux-checkpoint-regression.json"
+    },
+    {
+      "id": "S5-06",
+      "status": "PASS_LIVE_POSTMAN",
+      "requests": 9,
+      "assertions": 14,
+      "evidence": "evidence/postman-linux-recycling.txt"
+    },
+    {
+      "id": "S5-07",
+      "status": "PASS_LIVE_CLI",
+      "evidence": "evidence/linux-cli-acceptance.json"
+    },
+    {
+      "id": "S5-08",
+      "status": "PASS_LIVE_BROWSER",
+      "evidence": "evidence/linux-task-viewer.json",
+      "passed": 8
+    },
+    {
+      "id": "S5-09",
+      "status": "PASS_DEPLOYMENT",
+      "evidence": "evidence/linux-deployment-snapshot.json"
+    },
+    {
+      "id": "S5-10",
+      "status": "OBSERVED_NOT_CAPACITY_ACCEPTANCE",
+      "requests": 100,
+      "clients": 8,
+      "evidence": "evidence/linux-management-read-sample.json"
+    },
+    {
+      "id": "S5-11",
+      "status": "PASS_EXTERNAL_ENTRY_PROBE",
+      "evidence": "../../deploy/compute/bootstrap.sh",
+      "details": "Bash syntax and extracted read-only entry readiness code executed successfully against the actual entries. Script change does not alter the application image."
+    },
+    {
+      "id": "S5-12",
+      "status": "PASS_LOCAL_CLI_TRANSPORT",
+      "passed": 2,
+      "evidence": "evidence/local-cli-transport.xml"
+    },
+    {
+      "id": "S5-13",
+      "status": "PASS_LIVE_SINGLE_NODE",
+      "evidence": "evidence/linux-final-checkpoint-regression.json",
+      "application_release": "78a3c1d44f0b936a39c7c7d987f4d00b516b7dbc",
+      "passed": 11
+    }
+  ],
+  "not_claimed": [
+    "approved management UI or visual code authoring",
+    "customer SSO, PDM, automation, BasicClass or device integration",
+    "arbitrary Python instruction or GPU memory recovery",
+    "checkpoint automatic retention deletion",
+    "multi-node HA, database failover or cross-node shared storage",
+    "production capacity, recovery SLA or multi-day soak"
+  ],
+  "cli_release": "22a7c5a",
+  "evidence_checkout": "4da81926f998d2c521244d91c35273b4c5d560e7",
+  "operational_followup": "Root filesystem about 98% used, 6.69 GiB free. Test task admission raised 8 to 32 to preserve UNKNOWN fixture history; active Kernel limit remains 4. Short query sample P95 about 1.72 seconds is observational only, no production performance acceptance."
+}
