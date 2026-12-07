@@ -3,6 +3,7 @@ import json
 import logging
 import sys
 import unittest
+import asyncio
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -16,6 +17,14 @@ from research_spawner import ResearchSpawner
 
 
 class RuntimeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_scheduler_gpu_race_is_explicit_conflict(self):
+        spawner=SimpleNamespace(_start_future=asyncio.get_running_loop().create_future())
+        pod={'spec':{'containers':[{'resources':{'requests':{'nvidia.com/gpu':'1'}}}]},
+            'status':{'phase':'Pending','conditions':[{'type':'PodScheduled','status':'False','reason':'Unschedulable','message':'0/1 nodes are available: 1 Insufficient nvidia.com/gpu.'}]}}
+        with self.assertRaises(web.HTTPError) as error:ResearchSpawner.is_pod_running(spawner,pod)
+        self.assertEqual(error.exception.status_code,409)
+        spawner._start_future.cancel()
+
     async def test_authoritative_quota_failure_is_409_and_no_pod_token_logged(self):
         api=SimpleNamespace(create_namespaced_pod=AsyncMock(side_effect=ApiException(status=403,
             reason='Forbidden',http_resp=None)))

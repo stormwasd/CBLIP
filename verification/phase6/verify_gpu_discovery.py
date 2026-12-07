@@ -144,6 +144,25 @@ def main():
         wait_inventory(lambda value:value['allocation']['available']==baseline['allocation']['available'])
         passed('Discovery-selected GPU profile schedules a real Pod, computes CUDA correctly and returns its slot on release',calculation=result)
 
+        if baseline['allocation']['available']==1:
+            active.update({'research-a','research-b'})
+            started=time.monotonic()
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                outcomes=list(pool.map(lambda user:http('POST','/users/'+user+'/server',{'profile':'gpu'}),['research-a','research-b']))
+            assert all(status in {201,202,409} for status,_ in outcomes),outcomes
+            for _ in range(30):
+                pods=model('-n',NS,'get','pods','-l','component=singleuser-server')['items']
+                users=[http('GET','/users/'+u)[1] for u in ['research-a','research-b']]
+                ready=sum(bool(row.get('servers',{}).get('',{}).get('ready')) for row in users)
+                pending=any(row.get('servers',{}).get('',{}).get('pending') for row in users)
+                if ready==1 and len(pods)==1 and not pending:break
+                time.sleep(1)
+            else:raise TimeoutError('Concurrent GPU loser did not fail and clean up promptly')
+            stop('research-a');stop('research-b')
+            wait_inventory(lambda value:value['allocation']['available']==baseline['allocation']['available'])
+            passed('Two concurrent GPU starts produce exactly one running server and reject/clean the loser without a long queued Pod',
+                http_statuses=[status for status,_ in outcomes],including_cleanup_seconds=round(time.monotonic()-started,3))
+
         readers=model('-n',NS,'get','pods','-l','component=gpu-inventory')['items']
         assert len(readers)==2 and all(p['status']['containerStatuses'][0]['ready'] for p in readers)
         k('-n',NS,'delete','pod',readers[0]['metadata']['name'],'--wait=false')

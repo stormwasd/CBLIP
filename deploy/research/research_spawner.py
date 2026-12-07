@@ -5,9 +5,20 @@ import json
 from kubespawner import KubeSpawner
 from kubernetes_asyncio.client.exceptions import ApiException
 from tornado import web
+from gpu_inventory import pod_requests
 
 
 class ResearchSpawner(KubeSpawner):
+    def is_pod_running(self,pod):
+        starting=getattr(self,'_start_future',None)
+        if starting is not None and not starting.done() and pod and pod.get('status',{}).get('phase')=='Pending':
+            requested=pod_requests(pod)
+            for condition in pod.get('status',{}).get('conditions',[]):
+                if condition.get('type')=='PodScheduled' and condition.get('status')=='False' and condition.get('reason')=='Unschedulable':
+                    if any(count and ('Insufficient '+resource) in condition.get('message','') for resource,count in requested.items()):
+                        raise web.HTTPError(409,'GPU名额已被其他任务占用，调度未分配资源，请刷新后重试')
+        return super().is_pod_running(pod)
+
     async def _make_create_pod_request(self,pod,request_timeout):
         # KubeSpawner 7.2's default exception logger serializes the entire Pod,
         # including its per-server Hub token. Log only status and owned Pod name.
