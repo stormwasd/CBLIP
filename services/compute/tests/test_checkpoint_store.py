@@ -73,6 +73,15 @@ class CheckpointStoreTests(unittest.TestCase):
             self.store.publish(self.checkpoint,self.files,'capture.zip',self.checkpoint.archive_hash,{'python_names':['a']})
         self.assertEqual(self.store.verified(self.checkpoint,self.environment),original)
 
+    def test_malformed_record_types_fail_explicitly_instead_of_leaving_worker_retrying(self):
+        self.publish();path=Path(self.settings.checkpoint_root)/self.checkpoint.id/'record.json'
+        valid=json.loads(path.read_text())
+        for malformed in [[],{},dict(valid,signature=[]),dict(valid,record=None),
+                          dict(valid,record=dict(valid['record'],size='wrong-type'))]:
+            path.write_text(json.dumps(malformed))
+            with self.assertRaisesRegex(CheckpointFailure,'SIGNATURE_INVALID'):
+                self.store.verified(self.checkpoint,self.environment)
+
     def test_exchange_symlink_is_not_followed_and_cleanup_is_scoped(self):
         self.publish();directory=self.root/'projects/a/tasks/nb_test/.cblip-checkpoints'
         (directory/'escape.zip').symlink_to(self.root/'key')

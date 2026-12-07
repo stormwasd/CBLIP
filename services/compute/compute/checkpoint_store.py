@@ -160,11 +160,20 @@ class CheckpointStore:
             raise CheckpointFailure('CHECKPOINT_ENVIRONMENT_MISMATCH')
         directory=self._path(checkpoint)
         if directory.is_symlink():raise CheckpointFailure('CHECKPOINT_MISSING_OR_UNSAFE')
-        try:envelope=json.loads(self._read(directory/'record.json',131072));record=envelope['record']
+        try:
+            envelope=json.loads(self._read(directory/'record.json',131072));record=envelope['record']
+            signature_value=envelope['signature']
+            if (not isinstance(record,dict) or not isinstance(signature_value,str) or
+                not re.fullmatch(r'[0-9a-f]{64}',signature_value) or
+                set(record)!={'context','archive_hash','size','manifest'} or
+                not isinstance(record['archive_hash'],str) or
+                not re.fullmatch(r'[0-9a-f]{64}',record['archive_hash']) or
+                isinstance(record['size'],bool) or not isinstance(record['size'],int) or record['size']<1):
+                raise ValueError('Invalid signed record structure')
+            signature=hmac.new(self.key,canonical(record),hashlib.sha256).hexdigest()
+            if not hmac.compare_digest(signature,signature_value) or record['context']!=context_for(checkpoint):
+                raise ValueError('Invalid signature or ownership')
         except (ValueError,KeyError,TypeError):raise CheckpointFailure('CHECKPOINT_SIGNATURE_INVALID') from None
-        signature=hmac.new(self.key,canonical(record),hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(signature,envelope.get('signature','')) or record['context']!=context_for(checkpoint):
-            raise CheckpointFailure('CHECKPOINT_SIGNATURE_INVALID')
         raw=self._read(directory/'snapshot.zip',self.limits['max_archive_bytes'])
         actual=hashlib.sha256(raw).hexdigest()
         if not hmac.compare_digest(actual,record['archive_hash']) or actual!=checkpoint.archive_hash or len(raw)!=record['size']:
