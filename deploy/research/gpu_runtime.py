@@ -17,13 +17,13 @@ class InventoryClient:
     def __init__(self, url='http://gpu-inventory:9080/inventory'):
         self.url = url
 
-    async def get(self):
+    async def get(self, fresh=False):
         try:
             async with asyncio.timeout(15):
                 for attempt in range(2):
                     try:
                         response = await httpclient.AsyncHTTPClient().fetch(httpclient.HTTPRequest(
-                            self.url, connect_timeout=2, request_timeout=7, follow_redirects=False))
+                            self.url + ('?fresh=1' if fresh else ''), connect_timeout=2, request_timeout=7, follow_redirects=False))
                         value = json.loads(response.body)
                         if not all(key in value for key in ('nodes', 'claims', 'quotas', 'pending_requested', 'observed_at')):
                             raise ValueError('Incomplete inventory')
@@ -81,7 +81,8 @@ def profiles_callback(settings, client):
         if not account.get('enabled') or not account.get('gpu_allowed') or settings.get('gpu_mode') == 'disabled':
             return result
         try:
-            snapshot = await client.get()
+            options=getattr(spawner,'user_options',{}) or {}
+            snapshot = await client.get(fresh=str(options.get('profile','')).startswith('gpu'))
         except InventoryUnavailable:
             result[0]['description'] = 'GPU资源状态暂不可用，CPU服务正常；GPU申请将明确报告检测错误。'
             return result
@@ -119,7 +120,7 @@ def admission_callback(settings, client):
         if settings.get('gpu_mode') == 'disabled':
             raise web.HTTPError(409, 'GPU功能已由部署策略关闭')
         try:
-            snapshot = await client.get()
+            snapshot = await client.get(fresh=True)
         except InventoryUnavailable as error:
             raise web.HTTPError(503, str(error)) from error
         result = view(snapshot, settings, spawner.user.name, True)

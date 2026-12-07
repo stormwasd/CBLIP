@@ -165,6 +165,15 @@ class AsyncInventoryTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(cache.value)
         with self.assertRaises(RuntimeError):await cache.get()
 
+    async def test_admission_forces_fresh_read(self):
+        state=[1]
+        async def load():return {'free':state[0]}
+        cache=SnapshotCache(load)
+        self.assertEqual((await cache.get())[0]['free'],1)
+        state[0]=0
+        self.assertEqual((await cache.get())[0]['free'],1)
+        self.assertEqual((await cache.get(fresh=True))[0]['free'],0)
+
     async def test_refresh_deadline(self):
         async def load():await asyncio.sleep(10)
         cache = SnapshotCache(load, deadline=.01)

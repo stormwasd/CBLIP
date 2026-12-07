@@ -116,8 +116,8 @@ class SnapshotCache:
             self.failed_until = self.clock() + 1
             raise
 
-    async def get(self):
-        if self.value is not None and self.clock() - self.loaded_at < self.ttl:
+    async def get(self, fresh=False):
+        if not fresh and self.value is not None and self.clock() - self.loaded_at < self.ttl:
             return self.value, self.clock() - self.loaded_at
         if self.clock() < self.failed_until:
             raise RuntimeError('Inventory temporarily unavailable')
@@ -134,7 +134,7 @@ class InventoryHandler(web.RequestHandler):
     async def get(self):
         self.set_header('Cache-Control', 'no-store')
         try:
-            value, age = await self.cache.get()
+            value, age = await self.cache.get(fresh=self.get_query_argument('fresh','0')=='1')
         except Exception as error:
             logging.warning('GPU inventory refresh failed: %s', type(error).__name__)
             self.set_status(503)

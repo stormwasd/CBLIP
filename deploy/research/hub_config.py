@@ -4,6 +4,7 @@ from pathlib import Path
 
 from auth import DevelopmentAuthenticator,accounts
 from gpu_runtime import GPUResourceHandler, InventoryClient, admission_callback, profiles_callback
+from research_spawner import ResearchSpawner
 
 c=get_config()  # noqa: F821
 settings=json.loads(Path('/run/config/research.json').read_text())
@@ -21,7 +22,7 @@ c.Authenticator.allow_all=False
 c.Authenticator.allow_existing_users=False
 c.Authenticator.admin_users=set()
 c.Authenticator.refresh_pre_spawn=True
-c.JupyterHub.spawner_class='kubespawner.KubeSpawner'
+c.JupyterHub.spawner_class=ResearchSpawner
 c.JupyterHub.allow_named_servers=False
 c.JupyterHub.concurrent_spawn_limit=2
 c.JupyterHub.active_server_limit=settings['max_servers']
