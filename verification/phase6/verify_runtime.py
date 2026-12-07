@@ -24,7 +24,7 @@ def main():
         by_user={p['metadata']['labels']['hub.jupyter.org/username']:p for p in pods}
         for user,pod in by_user.items():
             spec=pod['spec'];assert spec['automountServiceAccountToken'] is False
-            assert spec['securityContext']['runAsUser']==1000
+            assert spec['containers'][0]['securityContext'].get('runAsUser',spec['securityContext'].get('runAsUser'))==1000
             assert [v['persistentVolumeClaim']['claimName'] for v in spec['volumes'] if 'persistentVolumeClaim' in v]==['home-'+user]
             assert not any('hostPath' in v or 'secret' in v for v in spec['volumes'])
             container=spec['containers'][0];assert container['resources']['limits']['cpu']=='1'
