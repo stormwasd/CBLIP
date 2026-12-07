@@ -1,0 +1,13 @@
+$kind: http-request
+name: Normal identity cannot inspect another Hub user
+order: 5000
+method: GET
+url: '{{base_url}}/hub/api/users/research-b'
+headers:
+  Cookie: '{{hub_cookie}}'
+  X-XSRFToken: '{{hub_xsrf}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Other user administrative model denied', () => pm.response.to.have.status(403));

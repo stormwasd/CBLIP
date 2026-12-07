@@ -1,0 +1,14 @@
+$kind: http-request
+name: Read own saved editable Notebook
+order: 3000
+method: GET
+url: '{{base_url}}/user/research-a/api/contents/{{folder}}/research.ipynb'
+headers:
+  Cookie: '{{user_cookie}}'
+  X-XSRFToken: '{{user_xsrf}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Own Notebook readable', () => pm.response.to.have.status(200));
+      pm.test('Research Notebook remains writable', () => pm.expect(pm.response.json().writable).to.eql(true));

@@ -1,0 +1,5 @@
+$kind: collection
+name: Live research private-space read and authorization
+description: Real per-user Hub/Lab cookies exported privately from browser acceptance; no cloud report or credential values.
+variables:
+  base_url: http://192.168.0.24:18769

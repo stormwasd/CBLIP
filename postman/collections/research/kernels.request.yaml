@@ -1,0 +1,13 @@
+$kind: http-request
+name: Read own Kernel list
+order: 4000
+method: GET
+url: '{{base_url}}/user/research-a/api/kernels'
+headers:
+  Cookie: '{{user_cookie}}'
+  X-XSRFToken: '{{user_xsrf}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Personal Kernel inventory is bounded', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().length).to.be.at.most(2); });

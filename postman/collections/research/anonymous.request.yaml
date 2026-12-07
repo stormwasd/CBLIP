@@ -1,0 +1,10 @@
+$kind: http-request
+name: Anonymous Hub API access is denied
+order: 1000
+method: GET
+url: '{{base_url}}/hub/api/user'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('No anonymous Hub identity', () => pm.expect(pm.response.code).to.be.oneOf([401,403]));
