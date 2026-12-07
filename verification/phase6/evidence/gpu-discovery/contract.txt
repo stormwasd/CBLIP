@@ -1,0 +1,1 @@
+PASS: actual authenticated response validates against the committed OpenAPI 3.1 response schema

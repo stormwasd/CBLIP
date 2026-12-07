@@ -1,0 +1,39 @@
+test_admission_forces_fresh_read (test_gpu_inventory.AsyncInventoryTests.test_admission_forces_fresh_read) ... ok
+test_burst_coalesces_one_refresh_and_cache (test_gpu_inventory.AsyncInventoryTests.test_burst_coalesces_one_refresh_and_cache) ... ok
+test_cancelled_client_does_not_cancel_shared_load (test_gpu_inventory.AsyncInventoryTests.test_cancelled_client_does_not_cancel_shared_load) ... ok
+test_expired_success_not_returned_after_failure (test_gpu_inventory.AsyncInventoryTests.test_expired_success_not_returned_after_failure) ... ok
+test_pagination_and_bounds (test_gpu_inventory.AsyncInventoryTests.test_pagination_and_bounds) ... ok
+test_refresh_deadline (test_gpu_inventory.AsyncInventoryTests.test_refresh_deadline) ... ok
+test_disabled_or_unauthorized_has_no_gpu_profiles (test_gpu_inventory.InventoryTests.test_disabled_or_unauthorized_has_no_gpu_profiles) ... ok
+test_health_allocatable_and_overcommit_clamped (test_gpu_inventory.InventoryTests.test_health_allocatable_and_overcommit_clamped) ... ok
+test_health_cordon_and_taint (test_gpu_inventory.InventoryTests.test_health_cordon_and_taint) ... ok
+test_incompatible_os_or_arch_is_not_offered (test_gpu_inventory.InventoryTests.test_incompatible_os_or_arch_is_not_offered) ... ok
+test_inventory_privilege_separated_from_hub (test_gpu_inventory.InventoryTests.test_inventory_privilege_separated_from_hub) ... ok
+test_matching_toleration (test_gpu_inventory.InventoryTests.test_matching_toleration) ... ok
+test_mig_and_unsupported_vendor_are_not_physical_gpu_counts (test_gpu_inventory.InventoryTests.test_mig_and_unsupported_vendor_are_not_physical_gpu_counts) ... ok
+test_missing_claim_blocks_gpu (test_gpu_inventory.InventoryTests.test_missing_claim_blocks_gpu) ... ok
+test_no_gpu_is_zero_not_failure (test_gpu_inventory.InventoryTests.test_no_gpu_is_zero_not_failure) ... ok
+test_partial_gpu_health_does_not_require_all_cards_healthy (test_gpu_inventory.InventoryTests.test_partial_gpu_health_does_not_require_all_cards_healthy) ... ok
+test_quantity_validation (test_gpu_inventory.InventoryTests.test_quantity_validation) ... ok
+test_quota_applied_once_across_models (test_gpu_inventory.InventoryTests.test_quota_applied_once_across_models) ... ok
+test_restartable_init_and_overhead (test_gpu_inventory.InventoryTests.test_restartable_init_and_overhead) ... ok
+test_settings_auto_no_exact_one_gpu_restriction (test_gpu_inventory.InventoryTests.test_settings_auto_no_exact_one_gpu_restriction) ... ok
+test_storage_pin_excludes_other_gpu (test_gpu_inventory.InventoryTests.test_storage_pin_excludes_other_gpu) ... ok
+test_terminal_pods_ignored_terminating_still_counts (test_gpu_inventory.InventoryTests.test_terminal_pods_ignored_terminating_still_counts) ... ok
+test_two_nodes_and_other_namespace_usage (test_gpu_inventory.InventoryTests.test_two_nodes_and_other_namespace_usage) ... ok
+test_unknown_local_volume_fails_closed (test_gpu_inventory.InventoryTests.test_unknown_local_volume_fails_closed) ... ok
+test_volume_affinity_or_and_semantics (test_gpu_inventory.InventoryTests.test_volume_affinity_or_and_semantics) ... ok
+test_authoritative_quota_failure_is_409_and_no_pod_token_logged (test_gpu_runtime.RuntimeTests.test_authoritative_quota_failure_is_409_and_no_pod_token_logged) ... ok
+test_cpu_admission_never_needs_inventory (test_gpu_runtime.RuntimeTests.test_cpu_admission_never_needs_inventory) ... ok
+test_cpu_profile_clears_previous_mig_and_affinity (test_gpu_runtime.RuntimeTests.test_cpu_profile_clears_previous_mig_and_affinity) ... ok
+test_foreign_pod_name_collision_is_not_stopped (test_gpu_runtime.RuntimeTests.test_foreign_pod_name_collision_is_not_stopped) ... Research Pod admission rejected: pod=owned status=409
+ok
+test_gpu_admission_fresh_and_fail_closed (test_gpu_runtime.RuntimeTests.test_gpu_admission_fresh_and_fail_closed) ... ok
+test_rbac_failure_is_unavailable_not_user_auth_denial (test_gpu_runtime.RuntimeTests.test_rbac_failure_is_unavailable_not_user_auth_denial) ... Research Pod admission rejected: pod=owned status=403
+ok
+test_scheduler_gpu_race_is_explicit_conflict (test_gpu_runtime.RuntimeTests.test_scheduler_gpu_race_is_explicit_conflict) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 0.189s
+
+OK

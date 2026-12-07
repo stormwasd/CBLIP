@@ -2,11 +2,11 @@
   "stage": 6,
   "status": "PASS_AGREED_SINGLE_NODE_SCOPE_SSO_DEFERRED",
   "date": "2026-12-07",
-  "scope": "User-agreed phase 6 development scope: native multi-user research, CPU/GPU profiles, real GPU Notebook compute, isolation and enforced private home capacity. SSO deferred by user; customer dependencies and production HA excluded.",
+  "scope": "User-agreed phase 6 development scope: native multi-user research, CPU/GPU profiles, real GPU Notebook compute, isolation and enforced private home capacity. SSO deferred by user; customer dependencies and production HA excluded. GPU discovery extension: dynamic Kubernetes inventory/admission, isolated replicated readers, actual fault/concurrency checks, zero-resource real API and labeled unit cases.",
   "viewer_release": "a77adfa2d1c6e335c02669990e7841d6d3a9f9c5",
-  "research_runtime_release": "351fe4bd857c",
-  "research_hub_auth_release": "351fe4bd857c",
-  "research_proxy_locked_release": "351fe4bd857c",
+  "research_runtime_release": "5b2ce50",
+  "research_hub_auth_release": "5b2ce50",
+  "research_proxy_locked_release": "5b2ce50",
   "gates": [
     {
       "id": "S6-VIEWER-01",
@@ -100,6 +100,73 @@
       "id": "S6-CLEANUP-01",
       "status": "PASS_NO_USER_PODS_OR_CAPACITY_FILLERS",
       "evidence": "evidence/research/capability-cleanup.json"
+    },
+    {
+      "id": "S6-DISCOVERY-01",
+      "status": "PASS_REAL_GPU_ADMISSION_AND_FAULTS",
+      "evidence": "evidence/gpu-discovery/live.json",
+      "passed": 9
+    },
+    {
+      "id": "S6-DISCOVERY-02",
+      "status": "PASS_REAL_AGENTLESS_ZERO_RESOURCE_API",
+      "evidence": "evidence/gpu-discovery/cpu-cluster.json",
+      "passed": 1,
+      "physical_no_gpu_machine_acceptance": false
+    },
+    {
+      "id": "S6-DISCOVERY-03",
+      "status": "PASS_LOCKED_LINUX_UNIT",
+      "evidence": "evidence/gpu-discovery/linux-unit.txt",
+      "tests": 32
+    },
+    {
+      "id": "S6-DISCOVERY-04",
+      "status": "PASS_WINDOWS_UNIT",
+      "evidence": "evidence/gpu-discovery/windows-unit.txt",
+      "tests": 25
+    },
+    {
+      "id": "S6-DISCOVERY-05",
+      "status": "PASS_REAL_GPU_NOTEBOOK_BROWSER",
+      "evidence": "evidence/gpu-discovery/browser/browser-acceptance.json",
+      "passed": 6
+    },
+    {
+      "id": "S6-DISCOVERY-06",
+      "status": "PASS_LIVE_POSTMAN",
+      "evidence": "evidence/gpu-discovery/postman-live.txt",
+      "requests": 3,
+      "assertions": 6
+    },
+    {
+      "id": "S6-DISCOVERY-07",
+      "status": "PASS_RESEARCH_POSTMAN_REGRESSION",
+      "evidence": "evidence/gpu-discovery/postman-research.txt",
+      "requests": 6,
+      "assertions": 9
+    },
+    {
+      "id": "S6-DISCOVERY-08",
+      "status": "PASS_LIVE_OPENAPI_RESPONSE_SCHEMA",
+      "evidence": "evidence/gpu-discovery/contract.txt"
+    },
+    {
+      "id": "S6-DISCOVERY-09",
+      "status": "PASS_POD_RBAC_NETWORK_HUB_RESTART",
+      "evidence": "evidence/gpu-discovery/runtime-regression.json",
+      "passed": 4
+    },
+    {
+      "id": "S6-DISCOVERY-10",
+      "status": "PASS_CAPACITY_AND_QUOTA_REGRESSION",
+      "evidence": "evidence/gpu-discovery/capacity-regression.json",
+      "passed": 9
+    },
+    {
+      "id": "S6-DISCOVERY-11",
+      "status": "PASS_OWNED_FIXTURE_CLEANUP",
+      "evidence": "evidence/gpu-discovery/cleanup.json"
     }
   ],
   "pending": [
@@ -119,6 +186,7 @@
       "status": "PHASE7_8_PENDING"
     }
   ],
-  "evidence_checkout": "c8d51dd",
-  "production_acceptance": false
+  "evidence_checkout": "5b2ce50c08dab637d64092b012e994c4f77bf92e",
+  "production_acceptance": false,
+  "gpu_discovery_status": "PASS_AGREED_SCOPE_WITH_REAL_SINGLE_NODE_GPU_AND_EXPLICIT_SIMULATION_BOUNDARIES"
 }

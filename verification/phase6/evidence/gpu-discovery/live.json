@@ -1,0 +1,131 @@
+{
+  "status": "PASS",
+  "captured_at": "2026-12-07T10:14:35.205141+00:00",
+  "scope": "Real one-node GPU cluster: discovery, other namespace accounting, quota, collector replica replacement/outage, CPU fallback. Not physical multi-node GPU HA or capacity acceptance.",
+  "checks": [
+    {
+      "name": "Authenticated real inventory returns discovered model/count, private allocation and sanitized scheduling units; anonymous/disabled identity denied",
+      "status": "PASS"
+    },
+    {
+      "name": "Only independent reader has cluster inventory access; it cannot read Secrets; Hub and user permissions remain isolated",
+      "status": "PASS"
+    },
+    {
+      "name": "Real GPU Pod in a separate owned namespace reduces free slots; occupied GPU rejected and CPU remains usable",
+      "status": "PASS"
+    },
+    {
+      "name": "Namespace quota exhausted/restored changes user availability without changing physical cluster GPU totals",
+      "status": "PASS"
+    },
+    {
+      "name": "Discovery-selected GPU profile schedules a real Pod, computes CUDA correctly and returns its slot on release",
+      "status": "PASS",
+      "calculation": {
+        "device": "NVIDIA GeForce RTX 5060 Ti",
+        "elements": 16384,
+        "max_absolute_error": 0.0,
+        "elapsed_ms": 14.06,
+        "backend": "CUDA Driver API, compiled PTX, no CPU fallback"
+      }
+    },
+    {
+      "name": "Two concurrent GPU starts produce exactly one running server and reject/clean the loser without a long queued Pod",
+      "status": "PASS",
+      "http_statuses": [
+        202,
+        409
+      ],
+      "including_cleanup_seconds": 20.696
+    },
+    {
+      "name": "Replacing one of two collector replicas keeps live resource queries available",
+      "status": "PASS"
+    },
+    {
+      "name": "Complete collector outage yields explicit 503, CPU still starts, GPU fails closed and resource query recovers",
+      "status": "PASS",
+      "cpu_start_during_outage_seconds": 8.777,
+      "recovery_after_pod_ready_seconds": 1.327
+    },
+    {
+      "name": "100 live resource requests with 10 concurrent readers complete without errors",
+      "status": "PASS",
+      "requests": 100,
+      "concurrency": 10,
+      "median_ms": 289.71,
+      "p95_ms": 381.81,
+      "max_ms": 433.32,
+      "scope": "Bounded deployment smoke measurement; not production capacity acceptance"
+    }
+  ],
+  "source_checkout": "5b2ce50c08dab637d64092b012e994c4f77bf92e",
+  "baseline": {
+    "status": "ok",
+    "observed_at": "2026-12-07T10:14:34.984883+00:00",
+    "cache_age_seconds": 0.62,
+    "resource_unit": "kubernetes_scheduler_slot",
+    "limitations": [
+      "availability_is_not_a_reservation",
+      "not_vram_or_gpu_utilization",
+      "final_scheduling_includes_other_resources_and_constraints"
+    ],
+    "resources": {
+      "nvidia.com/gpu": {
+        "capacity": 1,
+        "allocatable": 1,
+        "requested": 0,
+        "free": 1
+      }
+    },
+    "nodes": [
+      {
+        "name": "cblip-runtime-node",
+        "model": "NVIDIA-GeForce-RTX-5060-Ti",
+        "memory_mib_hint": null,
+        "sharing_strategy": "unspecified",
+        "resource": "nvidia.com/gpu",
+        "capacity": 1,
+        "allocatable": 1,
+        "requested": 0,
+        "free": 1,
+        "supported": true,
+        "eligible": true,
+        "excluded_reasons": []
+      }
+    ],
+    "namespace_quota": [
+      {
+        "hard": {
+          "nvidia.com/gpu": 2147483647
+        },
+        "used": {
+          "nvidia.com/gpu": 0
+        }
+      }
+    ],
+    "pending_requested": {},
+    "allocation": {
+      "allowed": true,
+      "mode": "auto",
+      "blocked_reasons": [],
+      "available": 1,
+      "profiles": [
+        {
+          "resource": "nvidia.com/gpu",
+          "model": "NVIDIA-GeForce-RTX-5060-Ti",
+          "selector": {},
+          "eligible_free": 1,
+          "eligible_allocatable": 1,
+          "nodes": [
+            "cblip-runtime-node"
+          ],
+          "quota_remaining": 2147483647,
+          "available": 1,
+          "slug": "gpu-ca2490c49eb3385c"
+        }
+      ]
+    }
+  }
+}

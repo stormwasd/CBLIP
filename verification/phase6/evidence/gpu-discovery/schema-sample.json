@@ -1,0 +1,67 @@
+{
+  "status": "ok",
+  "observed_at": "2026-12-07T10:19:38.278013+00:00",
+  "cache_age_seconds": 0.0,
+  "resource_unit": "kubernetes_scheduler_slot",
+  "limitations": [
+    "availability_is_not_a_reservation",
+    "not_vram_or_gpu_utilization",
+    "final_scheduling_includes_other_resources_and_constraints"
+  ],
+  "resources": {
+    "nvidia.com/gpu": {
+      "capacity": 1,
+      "allocatable": 1,
+      "requested": 1,
+      "free": 0
+    }
+  },
+  "nodes": [
+    {
+      "name": "cblip-runtime-node",
+      "model": "NVIDIA-GeForce-RTX-5060-Ti",
+      "memory_mib_hint": null,
+      "sharing_strategy": "unspecified",
+      "resource": "nvidia.com/gpu",
+      "capacity": 1,
+      "allocatable": 1,
+      "requested": 1,
+      "free": 0,
+      "supported": true,
+      "eligible": true,
+      "excluded_reasons": []
+    }
+  ],
+  "namespace_quota": [
+    {
+      "hard": {
+        "nvidia.com/gpu": 2147483647
+      },
+      "used": {
+        "nvidia.com/gpu": 1
+      }
+    }
+  ],
+  "pending_requested": {},
+  "allocation": {
+    "allowed": true,
+    "mode": "auto",
+    "blocked_reasons": [],
+    "available": 0,
+    "profiles": [
+      {
+        "resource": "nvidia.com/gpu",
+        "model": "NVIDIA-GeForce-RTX-5060-Ti",
+        "selector": {},
+        "eligible_free": 0,
+        "eligible_allocatable": 1,
+        "nodes": [
+          "cblip-runtime-node"
+        ],
+        "quota_remaining": 2147483646,
+        "available": 0,
+        "slug": "gpu-ca2490c49eb3385c"
+      }
+    ]
+  }
+}

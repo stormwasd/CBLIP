@@ -1,0 +1,45 @@
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+Live GPU discovery and current-identity allocation
+
+Root Anonymous GPU inventory is denied
+
+  GET http://192.168.0.24:18769/hub/api/resources/gpus [403 Forbidden, 423 B, 31 ms]
+  Pass  Anonymous denied
+
+Root Live GPU scheduling inventory
+
+  GET http://192.168.0.24:18769/hub/api/resources/gpus [200 OK, 1.55 KB, 146 ms]
+  Pass  Authenticated inventory is complete
+  Pass  Scheduling units are explicit
+  Pass  Fresh snapshot, no HTTP caching
+  Pass  Resource arithmetic and no tenant workload identity leaks
+
+Root Ordinary user cannot request another identity view
+
+  GET http://192.168.0.24:18769/hub/api/resources/gpus?user=research-b [400 Bad Request, 445 B, 73 ms]
+  Pass  Identity override rejected
+
+-----------------------------------------------------------------------
+|                         |            executed |              failed |
+--------------------------+---------------------+----------------------
+|              iterations |                   1 |                   0 |
+--------------------------+---------------------+----------------------
+|                requests |                   3 |                   0 |
+--------------------------+---------------------+----------------------
+|            test-scripts |                   3 |                   0 |
+--------------------------+---------------------+----------------------
+|      prerequest-scripts |                   0 |                   0 |
+--------------------------+---------------------+----------------------
+|              assertions |                   6 |                   0 |
+-----------------------------------------------------------------------
+| total run duration: 910 ms                                          |
+-----------------------------------------------------------------------
+| total data received: 1.25 KB (approx)                               |
+-----------------------------------------------------------------------
+| average response time: 83 ms [min: 31 ms, max: 146 ms, s.d.: 47 ms] |
+-----------------------------------------------------------------------

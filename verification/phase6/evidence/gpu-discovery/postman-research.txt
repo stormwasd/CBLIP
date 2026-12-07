@@ -1,0 +1,60 @@
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+Live research private-space read and authorization
+
+Root Anonymous Hub API access is denied
+
+  GET http://192.168.0.24:18769/hub/api/user [403 Forbidden, 393 B, 24 ms]
+  Pass  No anonymous Hub identity
+
+Root Read own persisted research result
+
+  GET http://192.168.0.24:18769/user/research-a/api/contents/phase6-1796638707081/result.txt [200 OK, 679 B, 102 ms]
+  Pass  Own file readable
+  Pass  Actual private result persists
+
+Root Read own saved editable Notebook
+
+  GET http://192.168.0.24:18769/user/research-a/api/contents/phase6-1796638707081/research.ipynb [200 OK, 1.65 KB, 21 ms]
+  Pass  Own Notebook readable
+  Pass  Research Notebook remains writable
+
+Root Read own Kernel list
+
+  GET http://192.168.0.24:18769/user/research-a/api/kernels [200 OK, 494 B, 28 ms]
+  Pass  Personal Kernel inventory is bounded
+
+Root Own running profile is explicitly reported
+
+  GET http://192.168.0.24:18769/hub/api/user [200 OK, 1.54 KB, 314 ms]
+  Pass  Own Hub identity is readable
+  Pass  Running server uses the requested configured profile
+
+Root Normal identity cannot inspect another Hub user
+
+  GET http://192.168.0.24:18769/hub/api/users/research-b [404 Not Found, 436 B, 56 ms]
+  Pass  Other user administrative model is denied or hidden
+
+------------------------------------------------------------------------
+|                         |             executed |              failed |
+--------------------------+----------------------+----------------------
+|              iterations |                    1 |                   0 |
+--------------------------+----------------------+----------------------
+|                requests |                    6 |                   0 |
+--------------------------+----------------------+----------------------
+|            test-scripts |                    6 |                   0 |
+--------------------------+----------------------+----------------------
+|      prerequest-scripts |                    0 |                   0 |
+--------------------------+----------------------+----------------------
+|              assertions |                    9 |                   0 |
+------------------------------------------------------------------------
+| total run duration: 1257 ms                                          |
+------------------------------------------------------------------------
+| total data received: 2.98 KB (approx)                                |
+------------------------------------------------------------------------
+| average response time: 91 ms [min: 21 ms, max: 314 ms, s.d.: 103 ms] |
+------------------------------------------------------------------------

@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "personal_servers_stopped": true,
+  "test_namespace_removed": true,
+  "temporary_containers_network_removed": true,
+  "capacity_fillers_remaining": 0,
+  "accounts_and_saved_notebooks_retained": true
+}

@@ -1,0 +1,39 @@
+{
+  "driver_version": "575.57.08",
+  "uuids": [
+    "GPU-302c4685-44fa-0fe4-00cd-f334d6b08fae"
+  ],
+  "models": [
+    "NVIDIA GeForce RTX 5060 Ti"
+  ],
+  "registered_capacity": 1,
+  "allocatable_slots": 1,
+  "libraries": [
+    {
+      "name": "libcuda.so.575.57.08",
+      "sha256": "f2470aa637fa72422534edeaeb9de19afe3d0646388baf7ffb5337b2edafc59e",
+      "bytes": 92316728
+    },
+    {
+      "name": "libnvidia-gpucomp.so.575.57.08",
+      "sha256": "cc87a74f9cacb2a648bbf2431531fd73b395ea31e20521dc2e8e7859cb412abc",
+      "bytes": 68567840
+    },
+    {
+      "name": "libnvidia-ml.so.575.57.08",
+      "sha256": "ba4159cd8797a30e275e46a17b174b3d9a4a7768f82da9ca7263832da3f6d816",
+      "bytes": 2291800
+    },
+    {
+      "name": "libnvidia-nvvm.so.575.57.08",
+      "sha256": "91e7d3da2cbd0732d2975137ee8f74391fe2bdb4228feddc1425017d7758ead0",
+      "bytes": 78079592
+    },
+    {
+      "name": "libnvidia-ptxjitcompiler.so.575.57.08",
+      "sha256": "8a8fb428bcc5623f31016424741fc6dcb080a9df507b24e7230189e2c0b73fb3",
+      "bytes": 40562320
+    }
+  ],
+  "cdi_kind": "k8s.device-plugin.nvidia.com/gpu"
+}

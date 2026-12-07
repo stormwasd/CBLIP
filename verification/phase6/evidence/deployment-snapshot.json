@@ -1,16 +1,24 @@
 {
   "status": "PASS_SINGLE_NODE_DEVELOPMENT_SNAPSHOT",
-  "captured_at": "2026-12-07T09:08:23.992767+00:00",
-  "source_checkout": "c8d51dd602e60e22e7d429f9fecffc12032a5e2c",
+  "captured_at": "2026-12-07T10:21:52.827551+00:00",
+  "source_checkout": "5b2ce50c08dab637d64092b012e994c4f77bf92e",
   "branch": "dev",
   "scope": "Actual single-node research development deployment and separate read-only viewer. GPU computation and home hard-capacity evidence are separate. No production SSO or multi-node HA claim.",
   "research_deployments": [
+    {
+      "name": "gpu-inventory",
+      "replicas": 2,
+      "ready": 2,
+      "images": [
+        "cblip-research:5b2ce50c08da"
+      ]
+    },
     {
       "name": "hub",
       "replicas": 1,
       "ready": 1,
       "images": [
-        "cblip-research:351fe4bd857c"
+        "cblip-research:5b2ce50c08da"
       ]
     },
     {
@@ -18,7 +26,7 @@
       "replicas": 1,
       "ready": 1,
       "images": [
-        "cblip-research-proxy:351fe4bd857c"
+        "cblip-research-proxy:5b2ce50c08da"
       ]
     }
   ],
@@ -53,17 +61,73 @@
       "pvc_mounts": []
     },
     {
-      "name": "hub-64747d8fb8-q2xs7",
-      "uid": "b383efed-e661-4121-800b-acd0dca50ae0",
+      "name": "gpu-inventory-c75dc747-7swfx",
+      "uid": "268c61ed-133f-42ae-9962-5e17aeb734f4",
+      "phase": "Running",
+      "ready": true,
+      "labels": {
+        "app": "cblip-research",
+        "component": "gpu-inventory",
+        "pod-template-hash": "c75dc747"
+      },
+      "image_ids": [
+        "sha256:1e5dc556c0f678920eea70634cfd760f9afd79ec3db0db156631dfaf56a76130"
+      ],
+      "resources": [
+        {
+          "limits": {
+            "cpu": "500m",
+            "memory": "256Mi"
+          },
+          "requests": {
+            "cpu": "25m",
+            "memory": "64Mi"
+          }
+        }
+      ],
+      "automount_service_account_token": true,
+      "pvc_mounts": []
+    },
+    {
+      "name": "gpu-inventory-c75dc747-dq8gt",
+      "uid": "d2ee8523-daa4-4cc7-bbd3-2f829f25fb00",
+      "phase": "Running",
+      "ready": true,
+      "labels": {
+        "app": "cblip-research",
+        "component": "gpu-inventory",
+        "pod-template-hash": "c75dc747"
+      },
+      "image_ids": [
+        "sha256:1e5dc556c0f678920eea70634cfd760f9afd79ec3db0db156631dfaf56a76130"
+      ],
+      "resources": [
+        {
+          "limits": {
+            "cpu": "500m",
+            "memory": "256Mi"
+          },
+          "requests": {
+            "cpu": "25m",
+            "memory": "64Mi"
+          }
+        }
+      ],
+      "automount_service_account_token": true,
+      "pvc_mounts": []
+    },
+    {
+      "name": "hub-5c77c9bc94-4v87r",
+      "uid": "bfee77be-ee98-4140-9d55-5b9bcd7c3591",
       "phase": "Running",
       "ready": true,
       "labels": {
         "app": "cblip-research",
         "component": "hub",
-        "pod-template-hash": "64747d8fb8"
+        "pod-template-hash": "5c77c9bc94"
       },
       "image_ids": [
-        "sha256:d918328e703a1bc6472960e1ad52374ea508bb0fe55a34762be9c5ee1c49041b"
+        "sha256:1e5dc556c0f678920eea70634cfd760f9afd79ec3db0db156631dfaf56a76130"
       ],
       "resources": [
         {
@@ -83,14 +147,14 @@
       ]
     },
     {
-      "name": "proxy-5f9c7564df-7v7lg",
-      "uid": "55ef05e9-ca04-43c7-be45-545370f416e2",
+      "name": "proxy-6d5b8ff875-x2dwm",
+      "uid": "a2245add-e230-4911-8f92-194a8fabd598",
       "phase": "Running",
       "ready": true,
       "labels": {
         "app": "cblip-research",
         "component": "proxy",
-        "pod-template-hash": "5f9c7564df"
+        "pod-template-hash": "6d5b8ff875"
       },
       "image_ids": [
         "sha256:35099720fb3c795a4f1c3daa24507f5a1a3a4e648160c239953ce1f7dcc685aa"
@@ -184,15 +248,46 @@
     }
   ],
   "research_config": {
-    "image": "cblip-research:351fe4bd857c",
+    "image": "cblip-research:5b2ce50c08da",
     "max_servers": 2,
     "cpu_request": 0.1,
     "cpu_limit": 1,
     "memory_request": "128M",
     "memory_limit": "768M",
     "max_kernels_per_user": 2,
+    "gpu_mode": "auto",
     "gpu_enabled": true,
+    "gpu_quota_limit": 2147483647,
+    "home_node_selector": {
+      "kubernetes.io/hostname": "cblip-runtime-node"
+    },
+    "gpu_tolerations": [
+      {
+        "key": "nvidia.com/gpu",
+        "operator": "Exists",
+        "effect": "NoSchedule"
+      }
+    ],
+    "image_pull_policy": "Never",
+    "storage_mode": "local",
+    "home_claims": {},
+    "hub_claim": "hub-state",
+    "runtime_node_selector": {
+      "kubernetes.io/os": "linux",
+      "kubernetes.io/arch": "amd64"
+    },
+    "known_gpu_resources": [
+      "nvidia.com/gpu"
+    ],
     "storage_hard_quota_enforced": true,
+    "api_cidrs": [
+      "10.43.0.1/32",
+      "172.27.0.2/32"
+    ],
+    "api_ports": [
+      443,
+      6443
+    ],
     "home_claim_prefix": "quota-home-",
     "home_capacity_bytes": 2147483648
   },
@@ -202,7 +297,7 @@
       "kind": "ResourceQuota",
       "metadata": {
         "annotations": {
-          "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"v1\",\"kind\":\"ResourceQuota\",\"metadata\":{\"annotations\":{},\"labels\":{\"app\":\"cblip-research\"},\"name\":\"gpu-slots\",\"namespace\":\"cblip-research\"},\"spec\":{\"hard\":{\"requests.nvidia.com/gpu\":\"1\"}}}\n"
+          "kubectl.kubernetes.io/last-applied-configuration": "{\"apiVersion\":\"v1\",\"kind\":\"ResourceQuota\",\"metadata\":{\"annotations\":{},\"labels\":{\"app\":\"cblip-research\"},\"name\":\"gpu-slots\",\"namespace\":\"cblip-research\"},\"spec\":{\"hard\":{\"requests.nvidia.com/gpu\":\"2147483647\"}}}\n"
         },
         "creationTimestamp": "2026-12-07T08:55:15Z",
         "labels": {
@@ -210,17 +305,17 @@
         },
         "name": "gpu-slots",
         "namespace": "cblip-research",
-        "resourceVersion": "90931",
+        "resourceVersion": "94759",
         "uid": "9d11cdca-1cdf-4db3-85e8-10b5a5e199fc"
       },
       "spec": {
         "hard": {
-          "requests.nvidia.com/gpu": "1"
+          "requests.nvidia.com/gpu": "2147483647"
         }
       },
       "status": {
         "hard": {
-          "requests.nvidia.com/gpu": "1"
+          "requests.nvidia.com/gpu": "2147483647"
         },
         "used": {
           "requests.nvidia.com/gpu": "0"
@@ -230,7 +325,14 @@
   ],
   "gpu_driver": {
     "driver_version": "575.57.08",
-    "uuid": "GPU-302c4685-44fa-0fe4-00cd-f334d6b08fae",
+    "uuids": [
+      "GPU-302c4685-44fa-0fe4-00cd-f334d6b08fae"
+    ],
+    "models": [
+      "NVIDIA GeForce RTX 5060 Ti"
+    ],
+    "registered_capacity": 1,
+    "allocatable_slots": 1,
     "libraries": [
       {
         "name": "libcuda.so.575.57.08",
@@ -313,7 +415,7 @@
           "device": "NVIDIA GeForce RTX 5060 Ti",
           "elements": 16384,
           "max_absolute_error": 0.0,
-          "elapsed_ms": 14.71,
+          "elapsed_ms": 15.86,
           "backend": "CUDA Driver API, compiled PTX, no CPU fallback"
         }
       },
@@ -323,7 +425,7 @@
         "http_status": 409
       },
       {
-        "name": "Kubernetes ResourceQuota atomically rejects an additional GPU allocation",
+        "name": "An explicit temporary Kubernetes ResourceQuota atomically rejects an additional GPU allocation",
         "status": "PASS"
       },
       {
@@ -335,7 +437,7 @@
         "status": "PASS",
         "capacity": {
           "errno": 28,
-          "written_bytes": 2023350272,
+          "written_bytes": 2023329792,
           "filesystem_bytes": 2040373248
         }
       },
@@ -346,7 +448,7 @@
           "device": "NVIDIA GeForce RTX 5060 Ti",
           "elements": 4096,
           "max_absolute_error": 0.0,
-          "elapsed_ms": 4.01,
+          "elapsed_ms": 4.18,
           "backend": "CUDA Driver API, compiled PTX, no CPU fallback"
         }
       },
@@ -360,7 +462,7 @@
       }
     ],
     "scope": "Real single-node development GPU, fixed-capacity homes and resource admission; customer SSO and production HA excluded.",
-    "owned_filler_name": "phase6-capacity-1796634403648411904"
+    "owned_filler_name": "phase6-capacity-1796638256906501409"
   },
   "task_deployments": [
     {
@@ -439,7 +541,7 @@
     "18769": 200
   },
   "disk_free_bytes": {
-    "/": 6166511616,
-    "/data/cubelet": 250635800576
+    "/": 5840015360,
+    "/data/cubelet": 250605170688
   }
 }

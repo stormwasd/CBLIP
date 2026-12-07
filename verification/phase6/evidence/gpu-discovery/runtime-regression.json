@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "Two actual non-root Pods have distinct home PVCs, no host/secret mounts or cluster tokens, and enforced CPU/memory limits",
+      "status": "PASS"
+    },
+    {
+      "name": "Hub cannot list Secrets or engineering Pods; single-user service account has no Pod enumeration permission",
+      "status": "PASS"
+    },
+    {
+      "name": "Real TCP rejects another user, Kubernetes API and engineering service while the required Hub connection succeeds",
+      "status": "PASS",
+      "connections": {
+        "peer_user": false,
+        "kubernetes_api": false,
+        "engineering_api": false,
+        "research_hub": true
+      }
+    },
+    {
+      "name": "Hub replacement reads its persistent database and reconstructs both running user servers without replacing their Pods",
+      "status": "PASS",
+      "user_pod_uids": {
+        "research-a": "6bf183ef-5a3f-47fa-8be8-a26c4e82cce4",
+        "research-b": "2b592d2c-f721-43db-be95-30a60f17991e"
+      }
+    }
+  ],
+  "captured_at": "2026-12-07T10:20:15.922243+00:00",
+  "scope": "Two owned CPU development users on one real K3s node. Separate home PVCs, live network policy, Hub restart and Pod resources. GPU/capacity separately tested; no multi-node/SSO claim."
+}
