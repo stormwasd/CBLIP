@@ -54,6 +54,8 @@ const { chromium } = require('playwright');
     assert(csv.status() === 200 && (await csv.json()).content === 'value\n126\n', 'Shared result CSV differs');
     await csvItem.dblclick();
     await page.locator('.jp-CSVViewer:visible').waitFor({ timeout: 30000 });
+    await page.waitForFunction(() => [...document.querySelectorAll('.jp-CSVViewer canvas')].some(c => c.width > 200 && c.height > 100), null, { timeout: 15000 });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await page.screenshot({ path: path.join(evidence, 'linux-task-viewer-csv.png') });
     passed('The same remote result file is visible in the native CSV viewer');
     const escapePath = notebookPath.slice(0, notebookPath.lastIndexOf('/') + 1) + 'escape';
