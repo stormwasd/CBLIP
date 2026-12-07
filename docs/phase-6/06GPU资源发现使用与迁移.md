@@ -24,6 +24,7 @@ GPU调度名额可能代表整卡、MIG或集群共享副本。当前可申请�
 | home_node_selector | 个人存储必须运行的节点标签；本机目录/容量卷必须固定，单节点部署从真实hostname标签推导 |
 | gpu_tolerations | GPU规格允许的Kubernetes taint tolerations；默认仅容忍nvidia.com/gpu的NoSchedule污点 |
 | image_pull_policy | 本地开发Never；多节点使用已分发的镜像或镜像仓库，并按需配置IfNotPresent |
+| runtime_node_selector | 固定镜像兼容的节点系统/架构，当前默认Linux/amd64；其他系统或架构的GPU会被排除，换架构须先构建并验证对应镜像 |
 
 本机CDI适配器只处理本项目单节点Docker K3s，按UUID生成所有本机NVIDIA设备的规格并记录真实型号，不再要求恰好一张卡。没有nvidia-smi或检测无设备时跳过，CPU部署继续；工具/驱动错误明确报错。现有托管集群应设置gpu_local_setup=false，复用其GPU Operator或设备插件，不能把本机驱动目录复制到其他节点。
 

@@ -1,4 +1,5 @@
 """Least-privilege manifests for an independently replicated inventory reader."""
+from gpu_inventory import runtime_selector
 
 
 def inventory_resources(image, namespace, settings):
@@ -26,6 +27,7 @@ def inventory_resources(image, namespace, settings):
             'replicas': 2, 'strategy': {'type': 'RollingUpdate', 'rollingUpdate': {'maxSurge': 1, 'maxUnavailable': 0}},
             'selector': {'matchLabels': labels}, 'template': {'metadata': {'labels': labels}, 'spec': {
                 'serviceAccountName': 'gpu-inventory', 'automountServiceAccountToken': True,
+                'nodeSelector':runtime_selector(settings),
                 'enableServiceLinks': False, 'securityContext': {'runAsUser': 1000, 'runAsGroup': 1000, 'runAsNonRoot': True},
                 'affinity': {'podAntiAffinity': {'preferredDuringSchedulingIgnoredDuringExecution': [
                     {'weight': 100, 'podAffinityTerm': {'topologyKey': 'kubernetes.io/hostname', 'labelSelector': {'matchLabels': labels}}}]}},

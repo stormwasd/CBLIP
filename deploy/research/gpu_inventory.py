@@ -8,6 +8,14 @@ NVIDIA = re.compile(r'nvidia\.com/(gpu|mig-[a-z0-9.-]+)\Z')
 OTHER_GPUS = {'amd.com/gpu', 'gpu.intel.com/i915', 'gpu.intel.com/xe'}
 
 
+def runtime_selector(settings):
+    return settings.get('runtime_node_selector',{'kubernetes.io/os':'linux','kubernetes.io/arch':'amd64'})
+
+
+def server_selector(settings):
+    return {**runtime_selector(settings),**settings.get('home_node_selector',{})}
+
+
 def gpu_resource(name):
     return bool(NVIDIA.fullmatch(name)) or name in OTHER_GPUS
 
@@ -159,6 +167,8 @@ def allocation(snapshot, settings, claim, allowed):
             reasons.append('node_cordoned')
         if any(node['labels'].get(k) != v for k, v in selector.items()):
             reasons.append('personal_storage_node_selector')
+        if any(node['labels'].get(k) != v for k,v in runtime_selector(settings).items()):
+            reasons.append('runtime_image_node_selector')
         if volume and not affinity_matches(node, volume.get('node_affinity', {})):
             reasons.append('personal_volume_node_affinity')
         if any(t['effect'] in {'NoSchedule', 'NoExecute'} and not tolerates(t, settings.get('gpu_tolerations', []))

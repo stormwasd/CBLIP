@@ -9,7 +9,7 @@ import ipaddress
 from pathlib import Path
 
 from inventory_resources import inventory_resources
-from gpu_inventory import gpu_resource
+from gpu_inventory import gpu_resource, runtime_selector, server_selector
 
 
 NAMESPACE='cblip-research'
@@ -49,7 +49,7 @@ def resources(image,proxy_image,users,settings=None):
         pod={'securityContext':{'runAsUser':1000,'runAsGroup':1000,'runAsNonRoot':True,'fsGroup':1000},'containers':[container],
              'volumes':volumes,'automountServiceAccountToken':name=='hub','enableServiceLinks':False,'terminationGracePeriodSeconds':30}
         if name=='hub':pod['serviceAccountName']='hub'
-        if name=='hub' and settings.get('home_node_selector'):pod['nodeSelector']=settings['home_node_selector']
+        pod['nodeSelector']=server_selector(settings) if name=='hub' else runtime_selector(settings)
         add('Deployment',name,{'replicas':1,'strategy':{'type':'Recreate'},'selector':{'matchLabels':labels},
              'template':{'metadata':{'labels':labels,'annotations':{'cblip.io/source':os.environ.get('RESEARCH_COMMIT','development')}},'spec':pod}})
     deployment('hub',image,[8081],[{'name':'state','persistentVolumeClaim':{'claimName':settings.get('hub_claim','hub-state')}},
@@ -96,7 +96,7 @@ def kubectl(*args):
 
 def configured_settings(values,previous,nodes):
     allowed={'gpu_enabled','gpu_mode','gpu_local_setup','gpu_quota_limit','storage_hard_quota_enforced',
-             'home_node_selector','gpu_tolerations','image_pull_policy','storage_mode','home_claims','hub_claim'}
+             'home_node_selector','gpu_tolerations','image_pull_policy','storage_mode','home_claims','hub_claim','runtime_node_selector'}
     if set(values)-allowed:raise ValueError('Unknown research override')
     for key in ('gpu_enabled','gpu_local_setup','storage_hard_quota_enforced'):
         if key in values and type(values[key]) is not bool:raise ValueError(key+' must be boolean')
@@ -116,6 +116,10 @@ def configured_settings(values,previous,nodes):
     if not isinstance(selector,dict) or not all(isinstance(k,str) and isinstance(v,str) for k,v in selector.items()):
         raise ValueError('home_node_selector must be a label map')
     if storage_mode=='local' and not selector:raise ValueError('Local directory/capacity storage must be pinned to its node')
+    runtime_nodes=values.get('runtime_node_selector',{'kubernetes.io/os':'linux','kubernetes.io/arch':'amd64'})
+    if not isinstance(runtime_nodes,dict) or not runtime_nodes or not all(isinstance(k,str) and isinstance(v,str) for k,v in runtime_nodes.items()):
+        raise ValueError('runtime_node_selector must describe the fixed image OS/architecture')
+    if any(k in selector and selector[k]!=v for k,v in runtime_nodes.items()):raise ValueError('Storage and runtime node constraints conflict')
     claims=values.get('home_claims',{})
     if not isinstance(claims,dict) or any(not isinstance(k,str) or not isinstance(v,str) or not re.fullmatch('[a-z0-9][a-z0-9.-]{0,251}[a-z0-9]|[a-z0-9]',v) for k,v in claims.items()):
         raise ValueError('home_claims must map users to valid existing PVC names')
@@ -131,6 +135,7 @@ def configured_settings(values,previous,nodes):
     return {'gpu_mode':mode,'gpu_enabled':mode!='disabled','gpu_quota_limit':limit,
         'home_node_selector':selector,'gpu_tolerations':tolerations,'image_pull_policy':policy,
         'storage_mode':storage_mode,'home_claims':claims,'hub_claim':hub_claim,
+        'runtime_node_selector':runtime_nodes,
         'known_gpu_resources':sorted(known),'storage_hard_quota_enforced':values.get('storage_hard_quota_enforced',False)}
 
 

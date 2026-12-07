@@ -6,7 +6,7 @@ from tornado import httpclient, web
 from jupyterhub import orm
 from jupyterhub.apihandlers.base import APIHandler
 
-from gpu_inventory import allocation
+from gpu_inventory import allocation, server_selector
 
 
 class InventoryUnavailable(Exception):
@@ -55,7 +55,7 @@ def cpu_profile(settings):
             # KubeSpawner recursively merges dict overrides: explicitly clear all
             # previously chosen resources/affinity when changing back to CPU.
             **{resource: None for resource in settings.get('known_gpu_resources', ['nvidia.com/gpu'])}},
-            'tolerations': [], 'node_selector': settings.get('home_node_selector', {}),
+            'tolerations': [], 'node_selector': server_selector(settings),
             'extra_pod_config': {'enableServiceLinks': False, 'affinity': None}}}
 
 
@@ -66,7 +66,7 @@ def gpu_profile(group, settings, slug=None):
         'slug': slug or group['slug'],
         'description': '申请1个GPU调度名额；实际分配以调度结果为准，显存及算力共享策略由集群管理。',
         'kubespawner_override': {'extra_resource_limits': {'ephemeral-storage': '1Gi', **resources},
-            'node_selector': settings.get('home_node_selector', {}),
+            'node_selector': server_selector(settings),
             'tolerations': settings.get('gpu_tolerations', []),
             'extra_pod_config': {'enableServiceLinks': False, 'affinity': {'nodeAffinity': {
                 'requiredDuringSchedulingIgnoredDuringExecution': {'nodeSelectorTerms': [

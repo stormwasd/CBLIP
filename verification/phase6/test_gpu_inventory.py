@@ -13,7 +13,7 @@ from gpu_setup import registered_capacity
 
 
 def node(name, count=1, model='Model-A', ready=True, **spec):
-    return {'metadata': {'name': name, 'labels': {'kubernetes.io/hostname': name, 'nvidia.com/gpu.product': model}},
+    return {'metadata': {'name': name, 'labels': {'kubernetes.io/hostname': name, 'nvidia.com/gpu.product': model,'kubernetes.io/os':'linux','kubernetes.io/arch':'amd64'}},
         'spec': spec, 'status': {'capacity': {'nvidia.com/gpu': str(count)}, 'allocatable': {'nvidia.com/gpu': str(count)},
         'conditions': [{'type': 'Ready', 'status': 'True' if ready else 'False'}]}}
 
@@ -31,6 +31,12 @@ def snapshot(nodes, pods=(), **extra):
 
 
 class InventoryTests(unittest.TestCase):
+    def test_incompatible_os_or_arch_is_not_offered(self):
+        a=node('windows');a['metadata']['labels']['kubernetes.io/os']='windows'
+        b=node('arm');b['metadata']['labels']['kubernetes.io/arch']='arm64'
+        r=allocation(snapshot([a,b,node('compatible')]),{},'home-a',True)
+        self.assertEqual(r['allocation']['available'],1)
+        self.assertEqual(r['allocation']['profiles'][0]['nodes'],['compatible'])
     def test_partial_gpu_health_does_not_require_all_cards_healthy(self):
         n=node('two-cards',2);n['status']['allocatable']['nvidia.com/gpu']='1'
         self.assertEqual(registered_capacity([n],'two-cards',2),(2,1))
