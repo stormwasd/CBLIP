@@ -1,0 +1,12 @@
+$kind: http-request
+name: Anonymous Kernel inventory rejected
+order: 1000
+method: GET
+url: '{{base_url}}/api/v1/kernels'
+auth: {type: noauth}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Anonymous management access is 401', () => pm.response.to.have.status(401));
+      pm.test('Error correlation is preserved', () => pm.expect(pm.response.json().request_id).to.eql(pm.response.headers.get('X-Request-ID')));

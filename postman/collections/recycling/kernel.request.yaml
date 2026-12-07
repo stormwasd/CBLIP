@@ -1,0 +1,12 @@
+$kind: http-request
+name: Read the retained task Kernel binding and context
+order: 2000
+method: GET
+url: '{{base_url}}/api/v1/tasks/{{task_id}}/kernel'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Binding remains linked to the owned task', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().task_id).to.eql(pm.variables.get('task_id')); });
+      pm.test('Completed task has a closed Kernel', () => { pm.expect(pm.response.json().task_state).to.eql('COMPLETED'); pm.expect(pm.response.json().kernel_state).to.eql('CLOSED'); });
+      pm.test('Observation freshness and context are explicit', () => { pm.expect(pm.response.json()).to.have.property('observation_stale'); pm.expect(pm.response.json().runtime_context).to.have.property('last_activity_at'); });

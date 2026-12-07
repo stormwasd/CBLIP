@@ -1,0 +1,15 @@
+$kind: http-request
+name: Invalid task scope is rejected
+order: 9000
+method: POST
+url: '{{base_url}}/api/v1/projects/project-a/recycle-rule'
+headers:
+  Idempotency-Key: 'invalid-rule-{{run_key}}'
+body:
+  type: json
+  content: '{"expected_version":0,"enabled":true,"idle_seconds":3,"included_task_ids":["arbitrary-path"],"reason":"must reject"}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Scope accepts only platform task IDs', () => pm.response.to.have.status(422));

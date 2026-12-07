@@ -1,0 +1,14 @@
+$kind: http-request
+name: Foreign project cannot inspect a task Kernel
+order: 5000
+method: GET
+url: '{{base_url}}/api/v1/tasks/{{task_id}}/kernel'
+auth:
+  type: bearer
+  credentials:
+    token: '{{project_b_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Cross-project task binding is hidden', () => pm.response.to.have.status(404));

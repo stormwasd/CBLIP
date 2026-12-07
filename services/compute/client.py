@@ -16,6 +16,7 @@ def main():
     commands=parser.add_subparsers(dest='command',required=True)
     commands.add_parser('demo')
     commands.add_parser('checkpoint-demo')
+    commands.add_parser('recycle-demo')
     kernels=commands.add_parser('kernels');kernels.add_argument('--project');kernels.add_argument('--query');kernels.add_argument('--include-closed',action='store_true')
     kernel=commands.add_parser('kernel');kernel.add_argument('task_id')
     context=commands.add_parser('runtime-context');context.add_argument('task_id');context.add_argument('--state',choices=['ACTIVE','WAITING_RECLAIMABLE','WAITING_PROTECTED','DEBUG'])
@@ -112,13 +113,16 @@ def main():
                   'side_effect_policy':'MANUAL_REVIEW'},args.execution_key)
     else:
         key=uuid.uuid4().hex
+        recycle_demo=args.command=='recycle-demo'
+        old_rule=call('GET','/projects/project-a/recycle-rule') if recycle_demo else None
+        if old_rule and old_rule['enabled']:raise RuntimeError('An enabled project rule exists; use a separate acceptance window')
         environment=call('GET','/resource-policies/default-v1')['environment']['id']
         notebook=call('POST','/notebooks',{'workspace_id':'workspace-a','display_name':'Compute service demo','purpose':'ORDER_EXECUTION'},key+'-nb')
         task=call('POST','/tasks',{'notebook_id':notebook['id'],'business_task_key':'demo-'+key,
                   'environment_id':environment,'resource_policy_id':'default-v1'},key+'-task')
         print('任务已持久化：'+task['id'],flush=True)
         print('只读Notebook：'+str(task['viewer_url']),flush=True)
-        checkpoint_demo=args.command=='checkpoint-demo'
+        checkpoint_demo=args.command in {'checkpoint-demo','recycle-demo'}
         if checkpoint_demo:
             call('POST','/tasks/'+task['id']+'/checkpoint-policies',{'expected_version':call('GET','/tasks/'+task['id'])['row_version'],
                  'policy':{'python_names':['a','double'],'business_name':'progress','file_paths':['result.csv'],'connections':[]}},key+'-policy')
@@ -131,7 +135,29 @@ def main():
         checkpoint_a=wait_checkpoint(task['id'],a['id']) if checkpoint_demo else None
         task=call('GET','/tasks/'+task['id']);kernel_a=task['kernel_id']
         if checkpoint_demo:
-            released=wait_operation(call('POST','/tasks/'+task['id']+'/releases',{'expected_version':task['row_version'],'reason':'Checkpoint demo release'},key+'-release'))
+            if recycle_demo:
+                current=call('POST','/projects/project-a/recycle-rule',{'expected_version':old_rule['version'],'enabled':True,
+                  'idle_seconds':5,'max_kernel_seconds':None,'included_task_ids':[task['id']],'excluded_task_ids':[],
+                  'reason':'CLI owned auto-recycle demo'},key+'-rule')
+                try:
+                    ctx=call('GET','/tasks/'+task['id']+'/runtime-context')
+                    call('POST','/tasks/'+task['id']+'/runtime-context',{'expected_version':ctx['version'],
+                         'business_state':'WAITING_RECLAIMABLE','reason':'CLI demo business permits suspension'},key+'-waiting')
+                    print('已声明业务允许回收，等待规则自动保存并释放。',flush=True)
+                    released=None
+                    for _ in range(240):
+                        rows=call('GET','/recycle-records?task_id='+task['id'])['items']
+                        released=next((r for r in rows if r['state']=='SUCCEEDED'),None)
+                        if released:break
+                        failure=next((r for r in rows if r['state'] in {'FAILED','NEEDS_REVIEW','WITHDRAWN'}),None)
+                        if failure:raise RuntimeError('Automatic recycling did not succeed: '+json.dumps(failure))
+                        time.sleep(.5)
+                    if released is None:raise RuntimeError('Automatic recycle pending; inspect the same task and record')
+                finally:
+                    restore={k:old_rule.get(k,v) for k,v in [('enabled',False),('idle_seconds',3600),('max_kernel_seconds',None),('included_task_ids',[]),('excluded_task_ids',[])]}
+                    restore.update(expected_version=current['version'],reason='Restore project rule after CLI demo')
+                    call('POST','/projects/project-a/recycle-rule',restore,key+'-restore-rule')
+            else:released=wait_operation(call('POST','/tasks/'+task['id']+'/releases',{'expected_version':task['row_version'],'reason':'Checkpoint demo release'},key+'-release'))
             task=call('GET','/tasks/'+task['id'])
             print('已保存检查点并释放旧Kernel；下一片段将恢复到新Kernel。',flush=True)
         b_code="from pathlib import Path\nresult=double(a)+42\nprint(result)\nPath('result.csv').write_text('value\\n'+str(result)+'\\n')"

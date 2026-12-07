@@ -1,0 +1,19 @@
+$kind: http-request
+name: Reader cannot enable project recycling
+order: 6000
+method: POST
+url: '{{base_url}}/api/v1/projects/project-a/recycle-rule'
+auth:
+  type: bearer
+  credentials:
+    token: '{{reader_token}}'
+headers:
+  Idempotency-Key: 'reader-rule-{{run_key}}'
+body:
+  type: json
+  content: '{"expected_version":0,"enabled":true,"idle_seconds":3,"reason":"must refuse"}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Rules require management permission', () => pm.response.to.have.status(403));

@@ -1,0 +1,15 @@
+$kind: http-request
+name: Stale writer cannot change the live rule
+order: 8000
+method: POST
+url: '{{base_url}}/api/v1/projects/project-a/recycle-rule'
+headers:
+  Idempotency-Key: 'stale-rule-{{run_key}}'
+body:
+  type: json
+  content: '{"expected_version":0,"enabled":true,"idle_seconds":3,"reason":"stale request must not mutate the rule"}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Version conflict is explicit', () => { pm.response.to.have.status(412); pm.expect(pm.response.json().code).to.eql('REVISION_MISMATCH'); });

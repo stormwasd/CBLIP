@@ -1,0 +1,13 @@
+$kind: http-request
+name: Read the actual successful automatic release record
+order: 4000
+method: GET
+url: '{{base_url}}/api/v1/recycle-records?task_id={{task_id}}'
+queryParams:
+  task_id: '{{task_id}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Owned recycle record is retained', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().items.map(r => r.id)).to.include(pm.variables.get('record_id')); });
+      pm.test('Successful release references a checkpoint and original Kernel', () => { const r=pm.response.json().items.find(r => r.id===pm.variables.get('record_id')); pm.expect(r.state).to.eql('SUCCEEDED'); pm.expect(r.checkpoint_id).to.match(/^cp_/); pm.expect(r.kernel_id).to.be.a('string'); pm.expect(r).not.to.have.property('storage_path'); });

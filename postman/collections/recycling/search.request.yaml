@@ -1,0 +1,14 @@
+$kind: http-request
+name: Search the task binding including closed records
+order: 3000
+method: GET
+url: '{{base_url}}/api/v1/kernels?q={{task_id}}&include_closed=true'
+queryParams:
+  q: '{{task_id}}'
+  include_closed: 'true'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Exact owned task search returns one binding', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().items.length).to.eql(1); pm.expect(pm.response.json().items[0].task_id).to.eql(pm.variables.get('task_id')); });
+      pm.test('Inventory identifies persisted observation mode', () => pm.expect(pm.response.json().observation_mode).to.eql('persisted-worker-observation'));

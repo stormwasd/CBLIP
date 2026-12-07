@@ -1,0 +1,10 @@
+$kind: http-request
+name: Acceptance restores the project rule to disabled
+order: 7000
+method: GET
+url: '{{base_url}}/api/v1/projects/project-a/recycle-rule'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Live rule is versioned and disabled after cleanup', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().version).to.be.above(0); pm.expect(pm.response.json().enabled).to.eql(false); });

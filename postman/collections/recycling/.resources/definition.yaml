@@ -1,0 +1,9 @@
+$kind: collection
+name: Live Kernel management and recycle record acceptance
+description: Real owned completed fixture from verify_recycling_live.py; policy/state/fault execution separately tested on Linux. No cloud reporting.
+variables:
+  base_url: http://192.168.0.24:18767
+auth:
+  type: bearer
+  credentials:
+    token: '{{service_token}}'
