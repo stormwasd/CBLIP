@@ -83,6 +83,24 @@ docker cp .deploy/compute/resources.json cblip-runtime-k3s:/tmp/tasks-resources.
 for name in gateway-a gateway-b jupyter-a jupyter-b viewer-a api worker; do
   "${kubectl[@]}" -n cblip-tasks rollout status "deployment/$name" --timeout=120s
 done
+# Pod readiness may precede NodePort propagation. Probe reads only; do not
+# start task submission or a fault injector until the actual entries respond.
+python3 - <<'PY'
+import time
+import urllib.request
+opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+for url in ('http://192.168.0.24:18767/readyz','http://192.168.0.24:18768/tasks/login'):
+    deadline=time.monotonic()+60
+    while True:
+        try:
+            with opener.open(url,timeout=3) as response:
+                if response.status!=200:raise RuntimeError('Entry not ready')
+            break
+        except Exception:
+            if time.monotonic()>=deadline:raise RuntimeError('Public project entry did not become ready: '+url) from None
+            time.sleep(1)
+print('External task API and viewer entries ready')
+PY
 printf 'TASK_API_IMAGE=%s\nTASK_JUPYTER_IMAGE=%s\nCBLIP_MYSQL_IMAGE=%s\nCBLIP_TASK_ROOT=%s\n' "$TASK_API_IMAGE" "$TASK_JUPYTER_IMAGE" "$CBLIP_MYSQL_IMAGE" "$CBLIP_TASK_ROOT" > .deploy/compute/release.env
 git rev-parse HEAD > .deploy/compute/evidence/source-commit
 echo 'Compute API: http://192.168.0.24:18767 ; read-only project-A viewer: http://192.168.0.24:18768/tasks/lab'

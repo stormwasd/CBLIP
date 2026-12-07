@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "cleanup_errors": [],
+  "scope": "Real single-node CLI automatic save/release/new Kernel restore/continue; tiny fixture, no production SLA.",
+  "sample_task_id": "task_d0333ef2ad1c435b95cc3af49e1d53b7",
+  "sample_notebook_url": "http://192.168.0.24:18768/tasks/lab/tree/tasks/nb_152de43c599944fbaf1c87625343daca/task.ipynb",
+  "old_kernel_id": "54b5454b-0153-479c-90c6-6dfcf0a29f45",
+  "restored_kernel_id": "5180ad24-982b-419f-a2bb-f301657aeac0",
+  "generation": 2,
+  "recycle_record_id": "rc_4a505c7044dc41fca716c60e0eb6745b",
+  "checkpoint_A": "cp_47ebea2b4c4441b99e7a5fe2993eb28e",
+  "checkpoint_B": "cp_14d05ea4eb0245c3a95c418dbacb2a72",
+  "A_output": 84,
+  "B_output": 126,
+  "final_state": "COMPLETED",
+  "final_kernel_state": "CLOSED",
+  "project_rule_restored_disabled": true
+}

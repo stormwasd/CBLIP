@@ -1,0 +1,40 @@
+{
+  "status": "FAIL",
+  "checks": [
+    {
+      "name": "Anonymous rejected; service identity project scope and read-only action grants enforced",
+      "status": "PASS"
+    },
+    {
+      "name": "Execution-key and concurrent request-key deduplication preserve one A execution; payload conflict and stale revision refused",
+      "status": "PASS"
+    },
+    {
+      "name": "A/B fragments reuse one real remote Kernel; code/output and result file match durable Notebook records",
+      "status": "PASS"
+    },
+    {
+      "name": "Python failure is durably distinguishable from transport uncertainty and visible in Notebook",
+      "status": "PASS"
+    },
+    {
+      "name": "Two worker threads serialize accepted executions by task sequence",
+      "status": "PASS"
+    },
+    {
+      "name": "API and idle Worker replacement retain MySQL task records and reconnect the same live Kernel",
+      "status": "PASS"
+    },
+    {
+      "name": "Projects use separate mounts; cross-project API access and symlink file download are rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "Worker SIGKILL after dispatch produces UNKNOWN/NEEDS_REVIEW and no automatic replay or next-node dispatch",
+      "status": "PASS"
+    }
+  ],
+  "cleanup_errors": [],
+  "scope": "Live MySQL 8.4, native Jupyter/EG/Kubernetes, single-node task service. Development token grants; no SSO, checkpoint automation, cross-node HA or capacity SLA.",
+  "error": "AssertionError: ('/tasks', 429, '{\"code\":\"QUOTA_EXCEEDED\",\"message\":\"Active task limit reached\",\"request_id\":\"a576547d9d68477d9a60ea7f8a4abc02\",\"retryable\":false,\"details\":[]}')"
+}

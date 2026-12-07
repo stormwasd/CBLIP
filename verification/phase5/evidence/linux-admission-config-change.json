@@ -1,0 +1,5 @@
+{
+  "max_tasks_per_project_before": 8,
+  "max_tasks_per_project_after": 32,
+  "reason": "Preserve accumulated closed UNKNOWN fixture history while permitting repeated single-node acceptance. No active-kernel limit or performance SLA change."
+}

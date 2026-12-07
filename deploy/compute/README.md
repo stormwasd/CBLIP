@@ -1,5 +1,7 @@
 # 阶段2任务服务部署
 
+阶段5后台回收已接入同一部署，增加0003业务上下文、规则和记录表，沿用runtime-stage3-v2，不更新Kernel环境。扫描器在Worker内生成持久化RELEASE意图，实际保存和退出确认仍由持有任务锁的Worker完成。项目规则默认关闭，业务默认ACTIVE保护；使用见`docs/phase-5/02后台管理与回收使用指南.md`。`.deploy/compute/overrides.json`支持`recycling`扫描参数。当前测试环境将`policy.max_tasks_per_project`从8调至32以容纳反复故障验收留下的待核对历史；`max_active_kernels`仍为4，增加准入配额不代表测出了32任务的容量。正式业务接入和跨节点HA仍待后续验收。
+
 开发继续使用Windows dev；Linux只检出已提交源码。此部署独立于18764标准实验室和18766阶段1验证入口，使用cblip-tasks命名空间、独立MySQL及data/managed存储。不要停止或清理其他项目。
 
 2026年12月7日已接入阶段3节点检查点。阶段2证据保留，最新使用步骤和边界见docs/phase-3/02检查点使用与支持范围.md，验收见03实现与验收记录.md。部署途中网络中断时，先核对服务器实际进程、Pod、Job和日志，不能因为SSH断开就推断远程命令没有继续运行。

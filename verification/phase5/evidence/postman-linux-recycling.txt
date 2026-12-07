@@ -1,0 +1,77 @@
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+Live Kernel management and recycle record acceptance
+
+Root Anonymous Kernel inventory rejected
+
+  GET http://192.168.0.24:18767/api/v1/kernels [401 Unauthorized, 391 B, 302 ms]
+  Pass  Anonymous management access is 401
+  Pass  Error correlation is preserved
+
+Root Read the retained task Kernel binding and context
+
+  GET http://192.168.0.24:18767/api/v1/tasks/task_95942b6c81ba4f29bef0f3a90e232623/kernel [200 OK, 1.54 KB, 29 ms]
+  Pass  Binding remains linked to the owned task
+  Pass  Completed task has a closed Kernel
+  Pass  Observation freshness and context are explicit
+
+Root Search the task binding including closed records
+
+  GET http://192.168.0.24:18767/api/v1/kernels?q=task_95942b6c81ba4f29bef0f3a90e232623&include_closed=true [200 OK, 1.65 KB, 48 ms]
+  Pass  Exact owned task search returns one binding
+  Pass  Inventory identifies persisted observation mode
+
+Root Read the actual successful automatic release record
+
+  GET http://192.168.0.24:18767/api/v1/recycle-records?task_id=task_95942b6c81ba4f29bef0f3a90e232623 [200 OK, 1.59 KB, 44 ms]
+  Pass  Owned recycle record is retained
+  Pass  Successful release references a checkpoint and original Kernel
+
+Root Foreign project cannot inspect a task Kernel
+
+  GET http://192.168.0.24:18767/api/v1/tasks/task_95942b6c81ba4f29bef0f3a90e232623/kernel [404 Not Found, 356 B, 25 ms]
+  Pass  Cross-project task binding is hidden
+
+Root Reader cannot enable project recycling
+
+  POST http://192.168.0.24:18767/api/v1/projects/project-a/recycle-rule [403 Forbidden, 369 B, 80 ms]
+  Pass  Rules require management permission
+
+Root Acceptance restores the project rule to disabled
+
+  GET http://192.168.0.24:18767/api/v1/projects/project-a/recycle-rule [200 OK, 517 B, 57 ms]
+  Pass  Live rule is versioned and disabled after cleanup
+
+Root Stale writer cannot change the live rule
+
+  POST http://192.168.0.24:18767/api/v1/projects/project-a/recycle-rule [412 Precondition Failed, 363 B, 47 ms]
+  Pass  Version conflict is explicit
+
+Root Invalid task scope is rejected
+
+  POST http://192.168.0.24:18767/api/v1/projects/project-a/recycle-rule [422 Unprocessable Entity, 504 B, 27 ms]
+  Pass  Scope accepts only platform task IDs
+
+-----------------------------------------------------------------------
+|                         |            executed |              failed |
+--------------------------+---------------------+----------------------
+|              iterations |                   1 |                   0 |
+--------------------------+---------------------+----------------------
+|                requests |                   9 |                   0 |
+--------------------------+---------------------+----------------------
+|            test-scripts |                   9 |                   0 |
+--------------------------+---------------------+----------------------
+|      prerequest-scripts |                   0 |                   0 |
+--------------------------+---------------------+----------------------
+|              assertions |                  14 |                   0 |
+-----------------------------------------------------------------------
+| total run duration: 2.7 s                                           |
+-----------------------------------------------------------------------
+| total data received: 5.33 KB (approx)                               |
+-----------------------------------------------------------------------
+| average response time: 73 ms [min: 25 ms, max: 302 ms, s.d.: 82 ms] |
+-----------------------------------------------------------------------

@@ -20,3 +20,5 @@ CLI1.74.0的init已登记本地资源但未创建云工作区，生成的workspa
 2026年12月7日真实Linux验收：compute-api为8请求/16断言通过；task-viewer为8请求/9断言通过，报告位于verification/phase2/evidence/postman-linux-api.txt和postman-linux-viewer.txt。查看器集合使用verify_viewer.cjs通过CBLIP_VIEWER_ENV_FILE导出的私有cookie环境，覆盖同一Notebook、CSV原始下载、两种符号链接拒绝、有效CSRF下写入/Kernel/会话拒绝和动态导出拒绝。Cookie环境放忽略目录，不上传云端。Postman检查与真实Worker崩溃、执行超时及Kernel关闭确认的完整验收分别记录，不能互相替代。
 
 阶段3合同已扩展保存/策略/释放/重启/恢复，集合checkpoints针对真实已完成任务验证元数据及授权、历史和路径边界，8请求/13断言通过；compute-api新增当前环境发现，9请求/18断言通过。最终报告在verification/phase3/evidence；完整运行/故障、文件回退和双副本检查单独保存。每次运行compute-api必须使用新run_key，不能沿用旧发布测试的幂等key却改变环境请求内容；幂等冲突是预期保护。
+
+阶段5扩展Kernel列表/详情、runtime-context、项目recycle-rule和recycle-records；集合`recycling`使用`verify_recycling_live.py`留下的已完成样例，9请求/14断言通过。私有environment需要base_url、service_token、project_b_token、reader_token、run_key、task_id、record_id；task_id和record_id来自真实回收报告，所有Token只从忽略目录读取。命令为`postman collection run postman/collections/recycling -e 私有environment路径 --no-report-events`。该集合验证匿名/项目/动作边界、版本冲突和真实记录；完整自动回收、规则撤销、保存失败和SIGKILL由独立Linux故障脚本验证，不能只凭HTTP状态推定释放成功。证据在`verification/phase5/evidence`，未上传云报告。

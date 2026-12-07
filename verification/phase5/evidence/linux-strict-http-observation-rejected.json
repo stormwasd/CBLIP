@@ -1,0 +1,8 @@
+{
+  "status": "FAIL",
+  "captured_at": "2026-12-07T06:53:19.532797+00:00",
+  "checks": [],
+  "cleanup_errors": [],
+  "scope": "Real single-node MySQL, native Jupyter/EG/Kubernetes and live scheduler. Short thresholds compress waiting only; no customer business integration, multi-day soak or production capacity/HA claim.",
+  "error": "AssertionError: {'id': 'task_0ddcf7d4e2ba4338937ce457c3ca3803', 'project_id': 'project-a', 'source_system': 'AUTOMATION', 'notebook_id': 'nb_ef95a1f4bcce46bbb4f0a94dc1c03b89', 'business_task_key': 'recycle-accept-514d52d84ee34d1a9dd127b8ba638342', 'state': 'NEEDS_REVIEW', 'kernel_state': 'ACTIVE', 'generation': 1, 'environment_id': 'runtime-stage3-v2', 'resource_policy_id': 'default-v1', 'row_version': 11, 'notebook_sync_state': 'PENDING', 'notebook_revision': 'rev-1', 'kernel_id': 'c0462821-bef8-4b19-844a-d9960d72cdd5', 'gateway_id': 'tasks-gateway-a', 'last_error_code': 'CHECKPOINT_RUNTIME_UNCONFIRMED', 'created_at': '2026-12-07T06:53:19.618416Z', 'checkpoint': {'configured': True, 'required': False, 'latest_id': None, 'last_error_code': 'CHECKPOINT_RUNTIME_UNCONFIRMED'}, 'updated_at': '2026-12-07T06:53:25.698589Z', 'viewer_url': 'http://192.168.0.24:18768/tasks/lab/tree/tasks/nb_ef95a1f4bcce46bbb4f0a94dc1c03b89/task.ipynb'}"
+}

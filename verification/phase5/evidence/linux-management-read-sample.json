@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "requests": 100,
+  "clients": 8,
+  "errors": 0,
+  "elapsed_seconds": 3.919,
+  "p50_ms": 201.18,
+  "p95_ms": 1718.43,
+  "max_ms": 1807.97,
+  "endpoint": "GET /api/v1/kernels?include_closed=true&limit=20",
+  "scope": "Short read-only sample on one development server during owned acceptance; not a sustained load test, capacity or SLA."
+}

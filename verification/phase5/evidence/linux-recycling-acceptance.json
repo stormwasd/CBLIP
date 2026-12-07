@@ -1,0 +1,56 @@
+{
+  "status": "PASS",
+  "captured_at": "2026-12-07T07:06:13.531329+00:00",
+  "checks": [
+    {
+      "name": "Kernel query links project/task/Notebook/session/Pod; reads preserve activity, scope/action authorization enforced, and ACTIVE business state is not recycled",
+      "status": "PASS"
+    },
+    {
+      "name": "Protected equipment waiting and debug state prevent automatic and manual release",
+      "status": "PASS"
+    },
+    {
+      "name": "Rule waits for explicit business permission, saves a valid checkpoint, confirms old Pod exit, records completion and restores before B; new submission clears the old waiting permission",
+      "status": "PASS"
+    },
+    {
+      "name": "Maximum Kernel lifetime emits one attention record without forcibly stopping a protected business wait",
+      "status": "PASS"
+    },
+    {
+      "name": "Excluded task remains running even when it declares recyclable waiting",
+      "status": "PASS"
+    },
+    {
+      "name": "Executing or queued business code cannot be declared idle for collection; no automatic release is created",
+      "status": "PASS"
+    },
+    {
+      "name": "Eight same-key submissions racing the recycle threshold are accepted once or explicitly deferred; resumed execution has one effect and no misclosed new Kernel",
+      "status": "PASS"
+    },
+    {
+      "name": "Failed recycle capture retains the source Kernel, records failure once and never reports resources released",
+      "status": "PASS"
+    },
+    {
+      "name": "Rule revocation during saving is rechecked before the stop decision; valid saved checkpoint is retained but the source Kernel stays running",
+      "status": "PASS"
+    },
+    {
+      "name": "Worker SIGKILL during automatic saving leaves an uncertain recycle record and a retained Kernel; replacement Worker does not repeat capture or close an unsaved task",
+      "status": "PASS"
+    },
+    {
+      "name": "Two same-node Worker/scheduler replicas create one recycle record and one release for a single idle generation",
+      "status": "PASS"
+    }
+  ],
+  "cleanup_errors": [],
+  "scope": "Real single-node MySQL, native Jupyter/EG/Kubernetes and live scheduler. Short thresholds compress waiting only; no customer business integration, multi-day soak or production capacity/HA claim.",
+  "automatic_release_observed_ms": 8087.88,
+  "sample_task_id": "task_95942b6c81ba4f29bef0f3a90e232623",
+  "sample_recycle_record_id": "rc_e4f8432ce2544d23a503daf082950149",
+  "sample_notebook_url": "http://192.168.0.24:18768/tasks/lab/tree/tasks/nb_f02a071b42b94593bd05b55e2101c047/task.ipynb"
+}
