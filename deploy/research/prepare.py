@@ -55,7 +55,7 @@ def resources(image,proxy_image,users):
     # Do not expose the proxy control API as another NodePort.
     proxy_service=items[-1];proxy_service['spec']['ports']=[proxy_service['spec']['ports'][0]]
     add('Service','proxy-api',{'selector':{'app':NAMESPACE,'component':'proxy'},'ports':[{'port':8001,'targetPort':8001}]})
-    def peer(component):return {'podSelector':{'matchLabels':{'app':NAMESPACE,'component':component}}}
+    def peer(component):return {'podSelector':{'matchLabels':{'app':NAMESPACE,'component':'singleuser-server' if component=='singleuser' else component}}}
     dns={'to':[{'namespaceSelector':{'matchLabels':{'kubernetes.io/metadata.name':'kube-system'}},'podSelector':{'matchLabels':{'k8s-app':'kube-dns'}}}],
          'ports':[{'protocol':'UDP','port':53},{'protocol':'TCP','port':53}]}
     add('NetworkPolicy','default-deny',{'podSelector':{},'policyTypes':['Ingress','Egress']})
