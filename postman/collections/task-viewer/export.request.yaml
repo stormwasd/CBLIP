@@ -1,0 +1,13 @@
+$kind: http-request
+name: Viewer refuses dynamic Notebook export
+order: 8000
+method: GET
+url: '{{viewer_base}}/nbconvert/html/{{notebook_path}}'
+headers:
+  Cookie: '{{viewer_cookie}}'
+  X-XSRFToken: '{{viewer_xsrf}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Dynamic export is denied', () => pm.response.to.have.status(403));

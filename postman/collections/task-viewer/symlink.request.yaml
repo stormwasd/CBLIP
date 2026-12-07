@@ -1,0 +1,12 @@
+$kind: http-request
+name: Contents refuses task-created escaping symlink
+order: 2000
+method: GET
+url: '{{viewer_base}}/api/contents/{{escape_path}}'
+headers:
+  Cookie: '{{viewer_cookie}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Escaping Contents path is hidden', () => pm.response.to.have.status(404));

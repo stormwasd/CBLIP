@@ -1,0 +1,17 @@
+$kind: http-request
+name: Viewer cannot save a Notebook even with a valid CSRF token
+order: 5000
+method: PUT
+url: '{{viewer_base}}/api/contents/{{notebook_path}}'
+headers:
+  Cookie: '{{viewer_cookie}}'
+  X-XSRFToken: '{{viewer_xsrf}}'
+body:
+  type: json
+  content: |
+    {"type":"notebook","format":"json","content":{"nbformat":4,"nbformat_minor":5,"metadata":{},"cells":[]}}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Notebook write is denied', () => pm.response.to.have.status(403));

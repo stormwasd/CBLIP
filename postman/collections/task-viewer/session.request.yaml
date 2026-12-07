@@ -1,0 +1,16 @@
+$kind: http-request
+name: Viewer cannot create an execution session
+order: 7000
+method: POST
+url: '{{viewer_base}}/api/sessions'
+headers:
+  Cookie: '{{viewer_cookie}}'
+  X-XSRFToken: '{{viewer_xsrf}}'
+body:
+  type: json
+  content: '{"path":"{{notebook_path}}","type":"notebook","kernel":{"name":"python3"}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Session creation is denied', () => pm.response.to.have.status(403));

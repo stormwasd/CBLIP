@@ -1,0 +1,5 @@
+$kind: collection
+name: Live read-only task viewer boundary
+description: Uses a private password-authenticated browser cookie exported by verify_viewer.cjs; no service token, mock or cloud reporting.
+variables:
+  viewer_base: http://192.168.0.24:18768/tasks

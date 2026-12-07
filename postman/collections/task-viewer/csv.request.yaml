@@ -1,0 +1,12 @@
+$kind: http-request
+name: Read raw remote result file
+order: 4000
+method: GET
+url: '{{viewer_base}}/files/{{file_path}}'
+headers:
+  Cookie: '{{viewer_cookie}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('CSV bytes match remote computation', () => { pm.response.to.have.status(200); pm.expect(pm.response.text()).to.eql('value\n126\n'); });

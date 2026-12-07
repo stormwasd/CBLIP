@@ -53,6 +53,10 @@ const { chromium } = require('playwright');
     const escapePath = notebookPath.slice(0, notebookPath.lastIndexOf('/') + 1) + 'escape';
     const escape = await context.request.get(base + '/api/contents/' + escapePath);
     assert(escape.status() === 404 || escape.status() === 403, 'Viewer follows task symlink outside project root');
+    const rawEscape = await context.request.get(base + '/files/' + escapePath);
+    assert(rawEscape.status() === 404 || rawEscape.status() === 403, 'Raw download follows task symlink');
+    const rawCsv = await context.request.get(base + '/files/' + filePath);
+    assert(rawCsv.status() === 200 && (await rawCsv.text()) === 'value\n126\n', 'Raw CSV download differs');
     passed('Viewer cannot follow a task-created symlink outside the project root');
     const denials = await page.evaluate(async ({ base, notebookPath, model }) => {
       const cookie = document.cookie.split('; ').find(c => c.startsWith('_xsrf='));
@@ -73,6 +77,9 @@ const { chromium } = require('playwright');
     assert(denials.every(r => r.status === 403 || (r.name === 'terminal-create' && r.status === 404)), JSON.stringify(denials));
     report.denied_requests = denials;
     passed('Authenticated save, Kernel creation, session creation and terminal creation cannot bypass the task service');
+    const exported = await context.request.get(base + '/nbconvert/html/' + notebookPath);
+    assert(exported.status() === 403, 'Dynamic Notebook exporter unexpectedly accessible');
+    passed('Dynamic Notebook export is denied rather than invoking server-side exporters');
     const channels = await context.request.get(base + '/api/kernels/00000000-0000-4000-8000-000000000000/channels');
     assert(channels.status() === 403, 'Kernel channel authorization did not reject before lookup');
     const wsResult = await page.evaluate(base => new Promise(resolve => {
@@ -86,6 +93,16 @@ const { chromium } = require('playwright');
     assert(!wsResult.opened && !wsResult.timeout, 'Kernel WebSocket unexpectedly opened or did not reject promptly');
     report.websocket = wsResult;
     passed('Authenticated viewer cannot open a Kernel execution WebSocket');
+    if (process.env.CBLIP_VIEWER_ENV_FILE) {
+      const cookies = await context.cookies(base);
+      const xsrf = cookies.find(c => c.name === '_xsrf');
+      await fs.writeFile(process.env.CBLIP_VIEWER_ENV_FILE, JSON.stringify({ name: 'Private live viewer acceptance', values: [
+        { key: 'viewer_base', value: base }, { key: 'notebook_path', value: notebookPath },
+        { key: 'escape_path', value: escapePath }, { key: 'file_path', value: filePath },
+        { key: 'viewer_cookie', value: cookies.map(c => c.name + '=' + c.value).join('; ') },
+        { key: 'viewer_xsrf', value: xsrf?.value || '' }
+      ] }, null, 2));
+    }
     report.status = 'PASS';
   } catch (error) {
     report.error = error.message;

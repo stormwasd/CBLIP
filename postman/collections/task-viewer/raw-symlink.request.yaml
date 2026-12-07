@@ -1,0 +1,12 @@
+$kind: http-request
+name: Raw download refuses task-created escaping symlink
+order: 3000
+method: GET
+url: '{{viewer_base}}/files/{{escape_path}}'
+headers:
+  Cookie: '{{viewer_cookie}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Escaping raw path is hidden', () => pm.response.to.have.status(404));

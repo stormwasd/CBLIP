@@ -1,0 +1,13 @@
+$kind: http-request
+name: Authenticated viewer reads the retained task Notebook
+order: 1000
+method: GET
+url: '{{viewer_base}}/api/contents/{{notebook_path}}'
+headers:
+  Cookie: '{{viewer_cookie}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Retained Notebook is readable and read-only', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().writable).to.eql(false); });
+      pm.test('Persisted remote result is visible', () => pm.expect(JSON.stringify(pm.response.json().content.cells)).to.include('126'));
