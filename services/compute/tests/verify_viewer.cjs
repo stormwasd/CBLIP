@@ -55,7 +55,7 @@ const { chromium } = require('playwright');
     assert(await page.locator('.jp-NotebookPanel-toolbar [data-command="notebook:run-cell-and-select-next"]:visible').count() === 0, 'Run toolbar still visible');
     const notice = await page.locator('.jp-NotebookPanel-toolbar').evaluate(e => getComputedStyle(e, '::before').content);
     assert(notice.includes('任务结果查看'), 'Result viewer notice missing');
-    await page.locator('.jp-Notebook:visible').click({ position: { x: 20, y: 20 } });
+    await page.locator('.jp-CodeCell:visible').first().click({ position: { x: 20, y: 20 } });
     await page.keyboard.press('Shift+Enter');
     await page.reload();
     await page.locator('.jp-Notebook:visible .jp-CodeCell').first().waitFor({ timeout: 60000 });

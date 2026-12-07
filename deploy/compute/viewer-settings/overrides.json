@@ -1,7 +1,6 @@
 {
   "@jupyterlab/notebook-extension:tracker": {
-    "autoStartDefaultKernel": false,
-    "showEditorForReadOnlyMarkdown": false
+    "autoStartDefaultKernel": false
   },
   "@jupyterlab/notebook-extension:panel": {
     "toolbar": [

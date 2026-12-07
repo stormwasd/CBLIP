@@ -4,7 +4,8 @@
   color: var(--jp-ui-font-color1);
   padding: 6px 12px;
   font-size: var(--jp-ui-font-size1);
-  white-space: normal;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .jp-NotebookPanel-toolbar { min-height: 34px; }
 .jp-Cell .jp-Cell-Header, .jp-Cell .jp-Cell-Footer,
