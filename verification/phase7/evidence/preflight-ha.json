@@ -1,0 +1,62 @@
+{
+  "status": "FAIL",
+  "findings": [
+    {
+      "level": "WARN",
+      "code": "HOST_DISK_LOW",
+      "message": "/ has less than 5% space; resolve before expansion"
+    },
+    {
+      "level": "WARN",
+      "code": "INOTIFY_BUDGET",
+      "message": "Host inotify instance ceiling is low; additional kubelets may fail. Do not modify global sysctl automatically."
+    },
+    {
+      "level": "FATAL",
+      "code": "SINGLE_NODE",
+      "message": "Fewer than two Ready nodes; no node-failure HA evidence"
+    },
+    {
+      "level": "FATAL",
+      "code": "LOCAL_STORAGE",
+      "message": "Project PVs use local/node-bound storage; cross-node recovery not established"
+    },
+    {
+      "level": "FATAL",
+      "code": "CONTROL_PLANE_QUORUM",
+      "message": "At least three control-plane members are required for a quorum-based HA target"
+    },
+    {
+      "level": "FATAL",
+      "code": "FAILURE_DOMAINS_UNPROVEN",
+      "message": "Independent physical failure domains are not demonstrated"
+    },
+    {
+      "level": "FATAL",
+      "code": "EXTERNAL_FAILOVER_EVIDENCE_REQUIRED",
+      "message": "Database/storage failover and target capacity must be tested; static configuration is not acceptance evidence"
+    }
+  ],
+  "ready_nodes": 1,
+  "local_project_volumes": 12,
+  "ha_acceptance": false,
+  "captured_at": "2026-12-07T11:11:16.143200+00:00",
+  "source": "real Kubernetes API and host filesystem",
+  "disk": {
+    "/": {
+      "total": 315927355392,
+      "free": 5065289728
+    },
+    "/data/cubelet": {
+      "total": 404203003904,
+      "free": 248049086464
+    }
+  },
+  "inotify_max_user_instances": 128,
+  "active_research_pods": [
+    {
+      "name": "research-research-a",
+      "uid": "8f17d163-9871-4735-92e4-6d4477144194"
+    }
+  ]
+}

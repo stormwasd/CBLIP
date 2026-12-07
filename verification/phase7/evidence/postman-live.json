@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "target": "http://192.168.0.24:18770",
+  "evidence_type": "actual HTTP against deployment",
+  "command": "postman collection run postman/collections/operations -e <private environment file> --no-report-events",
+  "requests": 3,
+  "assertions": 4,
+  "failed": 0,
+  "exit_code": 0,
+  "cloud_upload": false,
+  "mock": false
+}

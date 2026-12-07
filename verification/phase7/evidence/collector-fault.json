@@ -1,0 +1,62 @@
+{
+  "status": "PASS",
+  "started_at": "2026-12-07T11:05:21.716449+00:00",
+  "checks": [
+    {
+      "name": "All configured real sources have recent successful collections",
+      "status": "PASS",
+      "sources": [
+        "business",
+        "gpu",
+        "host",
+        "kubelet",
+        "kubernetes"
+      ]
+    },
+    {
+      "name": "Prometheus stores real host, container, business and configured GPU measurements",
+      "status": "PASS"
+    },
+    {
+      "name": "Promtool validates deployed configuration and alert rules",
+      "status": "PASS"
+    },
+    {
+      "name": "Operational service account cannot enumerate secrets, exec or delete research Pods",
+      "status": "PASS"
+    },
+    {
+      "name": "Live read-only SQL observer rejects even a zero-row DELETE",
+      "status": "PASS"
+    },
+    {
+      "name": "Authenticated Grafana dashboard and server-side Prometheus datasource return live data",
+      "status": "PASS",
+      "panels": 15
+    },
+    {
+      "name": "Stopped owned collector is unavailable, with stale host usage absent rather than false zero",
+      "status": "PASS"
+    },
+    {
+      "name": "Real collector outage reaches Alertmanager local-only receiver",
+      "status": "PASS",
+      "elapsed_seconds": 88.48
+    },
+    {
+      "name": "Collector restarted, real telemetry returns and its specific outage alert resolves",
+      "status": "PASS"
+    },
+    {
+      "name": "Previously active research Pod identities preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "Existing five platform entries still respond without restarting user services",
+      "status": "PASS"
+    }
+  ],
+  "scope": "Actual single-node local deployment; no multi-node or database/storage HA claim.",
+  "finished_at": "2026-12-07T11:07:11.478902+00:00",
+  "source_checkout": "2de3de58ec5471b4bf25ac6760b6f6260ad33f5f"
+}

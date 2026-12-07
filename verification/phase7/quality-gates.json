@@ -1,0 +1,80 @@
+{
+  "status": "PHASE7_IN_PROGRESS",
+  "delivered_scope": "Monitoring Helm deployment, initial read-only preflight and real single-node monitoring/alert recovery",
+  "production_ha_accepted": false,
+  "checks": [
+    {
+      "name": "Local unit and Helm rendering/configuration checks",
+      "status": "PASS",
+      "tests": 12,
+      "evidence_type": "local tests with simulated inputs"
+    },
+    {
+      "name": "Real collector fault, stale sample removal and Alertmanager recovery",
+      "status": "PASS",
+      "evidence": "evidence/collector-fault.json",
+      "evidence_type": "actual single-node fault injection"
+    },
+    {
+      "name": "Live deployment, real telemetry, RBAC/SQL boundaries and original entries",
+      "status": "PASS",
+      "evidence": "evidence/live.json",
+      "evidence_type": "actual single-node deployment"
+    },
+    {
+      "name": "Grafana native browser and datasource queries",
+      "status": "PASS",
+      "evidence": "evidence/browser/browser-acceptance.json",
+      "evidence_type": "actual Windows Chrome to Linux"
+    },
+    {
+      "name": "Postman operational HTTP access boundary",
+      "status": "PASS",
+      "requests": 3,
+      "assertions": 4,
+      "evidence": "evidence/postman-live.json",
+      "evidence_type": "real HTTP, no mock or cloud upload"
+    },
+    {
+      "name": "Single-node deployment preflight",
+      "status": "PASS_WITH_WARNINGS",
+      "evidence": "evidence/preflight-local.json"
+    },
+    {
+      "name": "Production HA gate refuses insufficient environment",
+      "status": "EXPECTED_REJECTION",
+      "evidence": "evidence/preflight-ha.json",
+      "ha_accepted": false
+    }
+  ],
+  "remaining": [
+    {
+      "scope": "Whole-platform Helm migration and portable install",
+      "status": "NOT_COMPLETE"
+    },
+    {
+      "scope": "New API/Worker multi-instance acceptance and EG ownership/routing failover",
+      "status": "NOT_COMPLETE"
+    },
+    {
+      "scope": "Real multi-node scheduling, scale and resource-limit isolation",
+      "status": "PENDING_ENVIRONMENT"
+    },
+    {
+      "scope": "Database, queue, shared-storage and node fault/recovery exercises",
+      "status": "PENDING_ISOLATED_ENVIRONMENT"
+    },
+    {
+      "scope": "Capacity, load and long-running acceptance against confirmed targets",
+      "status": "PENDING_BASELINE_AND_ENVIRONMENT"
+    },
+    {
+      "scope": "External business integration",
+      "status": "PHASE4_PENDING_CUSTOMER_DEPENDENCIES"
+    },
+    {
+      "scope": "SSO",
+      "status": "DEFERRED_BY_USER"
+    }
+  ]
+}
