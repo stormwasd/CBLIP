@@ -12,6 +12,8 @@ from .models import (Binding, Checkpoint, CheckpointControl, Execution, Notebook
                      Operation, RecoveryAction, Task, now, uid)
 from .recovery_api import pending_action
 from .runtime import ExecutionUnknown, MutationUnknown, RuntimeMissing, RuntimeUnavailable
+from .recycling import begin_or_stop_guard,complete_record
+from .lifecycle import observe
 
 
 def enqueue_auto(session,task,execution):
@@ -64,6 +66,8 @@ def _finish(settings,ctx,operation_id,state):
             control.policy=checkpoint.manifest['policy'];control.latest_id=checkpoint.id
         audit(session,'worker','RECOVERY_OPERATION_FINISHED',ctx.owner,task.id,operation_id=operation_id,
               kind=operation.kind,checkpoint_id=action.checkpoint_id,state=state,generation=task.generation)
+        complete_record(session,operation_id,'SUCCEEDED',checkpoint_id=action.checkpoint_id)
+        if state=='SUSPENDED':observe(session,task,'CLOSED')
 
 
 def _fail(settings,ctx,operation_id,code,uncertain=False):
@@ -80,6 +84,7 @@ def _fail(settings,ctx,operation_id,code,uncertain=False):
                 checkpoint.state='FAILED';checkpoint.error_code=code;checkpoint.completed_at=now()
         task.state='NEEDS_REVIEW';task.last_error_code=code;task.row_version+=1;task.notebook_sync_state='PENDING';task.updated_at=now()
         control=session.get(CheckpointControl,task.id);control.required=False;control.last_error_code=code
+        complete_record(session,operation_id,'NEEDS_REVIEW' if uncertain else 'FAILED',code,action.checkpoint_id)
         audit(session,'worker','RECOVERY_OPERATION_FAILED',ctx.owner,task.id,operation_id=operation_id,code=code,uncertain=uncertain)
 
 
@@ -119,6 +124,8 @@ def process_control(settings,ctx,runtime,cluster):
             # A previous lease could still be executing these calls. No repeat.
             _fail(settings,ctx,operation_id,'CHECKPOINT_SAVE_INTERRUPTED' if action.phase=='CAPTURE_SENT' else 'CHECKPOINT_RESTORE_INTERRUPTED',True)
             return True
+        if action.phase=='PENDING' and not begin_or_stop_guard(settings,ctx,operation_id,'BEGIN'):
+            sync_notebook(settings,ctx,runtime);return True
         if action.phase=='PENDING' and operation.kind!='RECOVER':
             binding=ensure_kernel(settings,ctx,runtime,cluster)
             if not binding:raise CheckpointFailure('KERNEL_NOT_ACTIVE')
@@ -157,6 +164,13 @@ def process_control(settings,ctx,runtime,cluster):
             action=session.get(RecoveryAction,operation_id);checkpoint=session.get(Checkpoint,action.checkpoint_id)
         # Always validate before deleting a healthy source Kernel.
         store.verified(checkpoint,settings.config['environment'])
+        if action.phase=='SAVED' and operation.kind=='RELEASE' and action.payload.get('recycle_record_id'):
+            # A fresh Jupyter + Pod/node check immediately before the serialized
+            # stop decision, rather than trusting the scheduler's old sample.
+            ensure_kernel(settings,ctx,runtime,cluster)
+            if not begin_or_stop_guard(settings,ctx,operation_id,'STOP'):
+                sync_notebook(settings,ctx,runtime);return True
+            action.phase='STOPPING'
         if action.phase in {'PENDING','SAVED','STOPPING'}:
             with settings.session() as session,session.begin():
                 task=ctx.row(session);action=session.get(RecoveryAction,operation_id);action.phase='STOPPING';action.updated_at=now()

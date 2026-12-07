@@ -31,12 +31,15 @@ def main():
     spec['components']['schemas']['RecoveryOperation']=operation_schema
     spec['components']['schemas']['CheckpointView']=checkpoint_schema
     for route,definition in generated['paths'].items():
-        if 'checkpoint' not in route and not route.endswith(('/releases','/restarts','/recoveries')):continue
+        management=route in {'/api/v1/kernels','/api/v1/recycle-records'} or route.endswith(('/kernel','/runtime-context','/recycle-rule'))
+        if not management and 'checkpoint' not in route and not route.endswith(('/releases','/restarts','/recoveries')):continue
         definition=copy.deepcopy(definition)
         for method,operation in definition.items():
             if method not in {'get','post'}:continue
             operation['security']=[{'ServiceBearer':[]}]
-            operation['description']='Project/action scoped. POST records a durable intent only; query the operation for completion. A failed/unknown result never authorizes automatic code replay.'
+            operation['description']=('Project/action scoped management. Kernel state is a timestamped Worker observation, not a fresh API-side cluster query. '
+                 'Rule/context writes require tasks:manage, Idempotency-Key and expected_version. Default ACTIVE and protected waiting/debug cannot be recycled. '
+                 'New execution withdraws only unstarted automatic recycling; already started controls return 409. Idle RELEASE saves first and confirms the old Pod gone; maximum age only records attention when safety conditions fail.') if management else 'Project/action scoped. POST records a durable intent only; query the operation for completion. A failed/unknown result never authorizes automatic code replay.'
             for parameter in operation.get('parameters',[]):
                 if parameter['name'].lower()=='idempotency-key':parameter['required']=True
             operation['parameters']=[p for p in operation.get('parameters',[]) if p['name'].lower()!='authorization']
@@ -44,7 +47,10 @@ def main():
                 operation['responses'][status]={'description':'Explicit failure; inspect code and current task state before retrying',
                     'content':{'application/json':{'schema':{'$ref':'#/components/schemas/Error'}}}}
             success='202' if '202' in operation['responses'] else '200'
-            if success=='202':schema={'$ref':'#/components/schemas/RecoveryOperation'}
+            if management:
+                required=['items','next_cursor'] if route in {'/api/v1/kernels','/api/v1/recycle-records'} else ['version','business_state'] if route.endswith('/runtime-context') else ['version','enabled'] if route.endswith('/recycle-rule') else ['task_id','generation','runtime_context','observation_stale']
+                schema={'type':'object','required':required}
+            elif success=='202':schema={'$ref':'#/components/schemas/RecoveryOperation'}
             elif route=='/api/v1/checkpoints/{checkpoint_id}':schema={'$ref':'#/components/schemas/CheckpointView'}
             elif route.endswith('/checkpoints'):schema={'type':'object','required':['items','next_cursor'],'properties':{
                 'items':{'type':'array','items':{'$ref':'#/components/schemas/CheckpointView'}},'next_cursor':{'type':['string','null']}}}

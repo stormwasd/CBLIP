@@ -13,6 +13,8 @@ from .domain import (ACTIVE_EXECUTIONS, TERMINAL_TASKS, audit, document_for_task
 from .models import (Binding, CheckpointControl, Execution, ExecutionReconciliation, Migration,
                      Notebook, Operation, RecoveryAction, SystemState, Task, now)
 from .recovery_worker import enqueue_auto, process_control
+from .lifecycle import activity,observe
+from .recycling import loop as recycle_loop
 from .runtime import ExecutionUnknown, Jupyter, Kubernetes, MutationUnknown, RuntimeMissing, RuntimeUnavailable
 from .settings import Settings
 
@@ -101,6 +103,7 @@ def review(settings,ctx,code):
         task=ctx.row(session)
         task.state='NEEDS_REVIEW';task.last_error_code=code;task.row_version+=1
         task.updated_at=now();task.notebook_sync_state='PENDING'
+        observe(session,task,'UNKNOWN',code)
         for execution in session.scalars(select(Execution).where(Execution.task_id==task.id,
                                             Execution.state.in_(ACTIVE_EXECUTIONS))):
             execution.state='UNKNOWN' if execution.state in {'DISPATCHING','RUNNING'} else 'FAILED'
@@ -152,6 +155,7 @@ def ensure_kernel(settings,ctx,runtime,cluster,allow_new=False):
             raise RuntimeMissing('UNTRACKED_KERNEL_BUSY')
         observation=cluster.observe(binding.kernel_id,project)
         if observation['pod_uid']!=binding.pod_uid:raise RuntimeMissing('POD_GENERATION_MISMATCH')
+        with settings.session() as session,session.begin():observe(session,ctx.row(session),'IDLE')
         return binding
     if not binding or (binding.state=='CLOSED' and allow_new):
         with settings.session() as session,session.begin():
@@ -168,6 +172,7 @@ def ensure_kernel(settings,ctx,runtime,cluster,allow_new=False):
                 binding=session.get(Binding,task.id)
                 binding.generation=task.generation;binding.state='RESERVED';binding.gateway_id=project['gateway_id']
                 binding.session_id=None;binding.kernel_id=None;binding.pod_uid=None;binding.node_name=None;binding.checked_at=None
+                binding.created_at=now()
             session.flush()
     if binding.state not in {'RESERVED','CREATING'}:
         raise RuntimeMissing('KERNEL_BINDING_NOT_ACTIVE')
@@ -197,6 +202,7 @@ def ensure_kernel(settings,ctx,runtime,cluster,allow_new=False):
         task=ctx.row(session);binding=session.get(Binding,task.id)
         binding.state='ACTIVE';binding.pod_uid=observation['pod_uid'];binding.node_name=observation['node_name']
         binding.checked_at=now();task.kernel_state='ACTIVE';task.row_version+=1
+        observe(session,task,'IDLE',new_generation=True)
         task.notebook_sync_state='PENDING'
         audit(session,'worker','KERNEL_BOUND',ctx.owner,task.id,kernel_id=binding.kernel_id,generation=task.generation)
         session.flush()
@@ -232,6 +238,7 @@ def terminate(settings,ctx,runtime,cluster):
         binding=session.get(Binding,task.id)
         if binding:binding.state='CLOSED'
         task.kernel_state='CLOSED'
+        observe(session,task,'CLOSED')
         reconciled=exists(select(ExecutionReconciliation.id).join(Operation,Operation.id==ExecutionReconciliation.operation_id)
                           .where(ExecutionReconciliation.execution_id==Execution.id,Operation.state=='SUCCEEDED'))
         unknown=session.scalar(select(func.count()).select_from(Execution).where(Execution.task_id==task.id,Execution.state=='UNKNOWN',~reconciled))
@@ -292,6 +299,7 @@ def process(settings,ctx):
             if task.requested_terminal:return
             execution=session.get(Execution,execution.id)
             execution.state='DISPATCHING';execution.started_at=now()
+            observe(session,task,'BUSY')
             task.state='RUNNING';task.row_version+=1;task.updated_at=now();task.notebook_sync_state='PENDING'
         try:
             def on_sent():
@@ -306,6 +314,7 @@ def process(settings,ctx):
                 item.state='UNKNOWN';item.error_code=error.code;item.outputs=error.outputs;item.completed_at=now()
                 task.state='NEEDS_REVIEW';task.last_error_code=error.code
                 task.notebook_sync_state='PENDING';task.row_version+=1;task.updated_at=now()
+                observe(session,task,'UNKNOWN',error.code)
                 audit(session,'worker','EXECUTION_UNKNOWN',item.id,task.id,execution_id=item.id,code=error.code)
         else:
             with settings.session() as session,session.begin():
@@ -315,6 +324,7 @@ def process(settings,ctx):
                             (result.get('interrupted') and result.get('error_name')=='KeyboardInterrupt') else 'FAILED')
                 item.error_code='PYTHON_ERROR' if item.state=='FAILED' else None
                 item.completed_at=now();task.state='READY';task.last_error_code=None
+                activity(session,task);observe(session,task,'IDLE')
                 task.updated_at=now();task.row_version+=1;task.notebook_sync_state='PENDING'
                 if item.state=='SUCCEEDED':enqueue_auto(session,task,item)
                 elif item.state=='FAILED' and session.get(CheckpointControl,task.id):
@@ -333,6 +343,7 @@ def process(settings,ctx):
         with settings.session() as session,session.begin():
             task=ctx.row(session)
             task.last_error_code='RUNTIME_UNAVAILABLE';task.last_checked_at=now();task.updated_at=now()
+            observe(session,task,'UNAVAILABLE','RUNTIME_UNAVAILABLE')
     finally:
         runtime.close();cluster.close()
 
@@ -399,6 +410,7 @@ def main():
     signal.signal(signal.SIGTERM,lambda *_:stopping.set())
     signal.signal(signal.SIGINT,lambda *_:stopping.set())
     threads=[threading.Thread(target=loop,args=(settings,stopping)) for _ in range(settings.worker_threads)]
+    threads.append(threading.Thread(target=recycle_loop,args=(settings,stopping),name='recycle-scheduler'))
     for thread in threads:thread.start()
     for thread in threads:thread.join()
 

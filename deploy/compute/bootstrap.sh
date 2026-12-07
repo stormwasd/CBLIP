@@ -77,9 +77,9 @@ docker exec cblip-runtime-k3s rm /tmp/tasks-checkpoint-key
 "${kubectl[@]}" -n cblip-tasks create secret generic compute-backends --from-file=project-a=/tmp/backend-a --from-file=project-b=/tmp/backend-b --dry-run=client -o yaml | "${kubectl[@]}" apply -f -
 docker exec cblip-runtime-k3s rm /tmp/backend-a /tmp/backend-b /tmp/tasks-viewer-hash /tmp/tasks-grants.json /tmp/tasks-db-password
 docker cp .deploy/compute/resources.json cblip-runtime-k3s:/tmp/tasks-resources.json
-"${kubectl[@]}" -n cblip-tasks delete job/schema-0002 --ignore-not-found --wait=true
+"${kubectl[@]}" -n cblip-tasks delete job/schema-0003 --ignore-not-found --wait=true
 "${kubectl[@]}" apply -f /tmp/tasks-resources.json
-"${kubectl[@]}" -n cblip-tasks wait job/schema-0002 --for=condition=complete --timeout=120s
+"${kubectl[@]}" -n cblip-tasks wait job/schema-0003 --for=condition=complete --timeout=120s
 for name in gateway-a gateway-b jupyter-a jupyter-b viewer-a api worker; do
   "${kubectl[@]}" -n cblip-tasks rollout status "deployment/$name" --timeout=120s
 done

@@ -99,3 +99,28 @@ class RecoveryRequest(CheckpointRequest):
     checkpoint_id: str | None = Field(default=None,pattern=r'^cp_[0-9a-f]{32}$')
     acknowledge_state_rewind: bool = False
     reconciliations: list[Reconciliation] = Field(default_factory=list,max_length=100)
+
+
+class RuntimeContextUpdate(StrictModel):
+    expected_version: int = Field(ge=0)
+    business_state: Literal['ACTIVE','WAITING_RECLAIMABLE','WAITING_PROTECTED','DEBUG']
+    reason: str = Field(min_length=1,max_length=500)
+
+
+class RecycleRuleUpdate(StrictModel):
+    expected_version: int = Field(ge=0)
+    enabled: bool = False
+    idle_seconds: int = Field(ge=2,le=2592000)
+    max_kernel_seconds: int | None = Field(default=None,ge=2,le=2592000)
+    included_task_ids: list[str] = Field(default_factory=list,max_length=128)
+    excluded_task_ids: list[str] = Field(default_factory=list,max_length=128)
+    reason: str = Field(min_length=1,max_length=500)
+
+    @model_validator(mode='after')
+    def validate_scope(self):
+        import re
+        for group in (self.included_task_ids,self.excluded_task_ids):
+            if len(set(group))!=len(group) or any(not re.fullmatch(r'task_[0-9a-f]{32}',v) for v in group):
+                raise ValueError('Task scope must contain unique platform task IDs')
+        if set(self.included_task_ids)&set(self.excluded_task_ids):raise ValueError('Included and excluded tasks overlap')
+        return self

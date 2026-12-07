@@ -5,6 +5,7 @@ from .settings import Settings
 from .models import (Base, Binding, Checkpoint, CheckpointControl, Execution,
                      ExecutionReconciliation, Migration, Project, RecoveryAction, SystemState)
 from .models import SCHEMA_VERSIONS
+from .models import RuntimeContext,RecycleRule,RecycleRecord
 
 VERSIONS=SCHEMA_VERSIONS
 
@@ -22,12 +23,12 @@ def main():
             if not inspect(connection).has_table('schema_migrations'):
                 Base.metadata.create_all(connection)
             else:
-                for model in (CheckpointControl,Checkpoint,RecoveryAction,ExecutionReconciliation):
+                for model in (CheckpointControl,Checkpoint,RecoveryAction,ExecutionReconciliation,RuntimeContext,RecycleRule,RecycleRecord):
                     model.__table__.create(connection,checkfirst=True)
             connection.commit()
             with settings.session() as session,session.begin():
                 versions=set(session.scalars(select(Migration.version)))
-                if versions and versions not in ({'0001'},VERSIONS):
+                if versions and versions not in ({'0001'},{'0001','0002'},VERSIONS):
                     raise RuntimeError('Unsupported schema version')
                 for version in sorted(VERSIONS-versions):session.add(Migration(version=version))
                 env=settings.config['environment']
@@ -46,7 +47,7 @@ def main():
                         raise RuntimeError('Workspace mapping changed without migration')
                     if not existing:
                         session.add(Project(id=project['id'],workspace_id=project['workspace_id'],display_name=project['display_name']))
-            print('Schema 0001+0002 ready; immutable runtime and project mappings checked')
+            print('Schema 0001+0002+0003 ready; immutable runtime and project mappings checked')
         finally:
             connection.execute(text("SELECT RELEASE_LOCK('cblip:compute:migrate')"))
             connection.commit()

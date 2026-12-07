@@ -7,6 +7,7 @@ from .domain import ACTIVE_EXECUTIONS, TERMINAL_TASKS, DomainError, audit, diges
 from .models import (Checkpoint, CheckpointControl, Execution, ExecutionReconciliation,
                      Operation, RecoveryAction, now, uid)
 from .schemas import CheckpointRequest, PolicyUpdate, RecoveryRequest
+from .models import RuntimeContext
 
 
 def pending_action(session,task_id):
@@ -103,6 +104,9 @@ def register(app,settings,identity,task_for,project_lock,write,cached,remember):
                 if active or pending_action(session,task.id) or task.requested_terminal:
                     raise DomainError(409,'TASK_BUSY','Wait for running execution and control operations')
             else:idle(session,task)
+            protection=session.get(RuntimeContext,task.id)
+            if kind in {'RELEASE','RESTART'} and protection and protection.business_state in {'WAITING_PROTECTED','DEBUG'}:
+                raise DomainError(409,'BUSINESS_PROTECTED','Explicitly remove protected waiting/debug status before stopping the Kernel')
             control=session.get(CheckpointControl,task.id)
             if not control:raise DomainError(409,'CHECKPOINT_POLICY_REQUIRED','Configure explicit recoverable state first')
             cp=None

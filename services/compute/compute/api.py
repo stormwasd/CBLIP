@@ -25,6 +25,9 @@ from .schemas import CancellationCreate, ExecutionSubmit, NotebookCreate, TaskCr
 from .settings import Settings
 from .recovery_api import pending_action, register as register_recovery
 from .models import Binding, Checkpoint, CheckpointControl, RecoveryAction
+from .lifecycle import activity,context_for
+from .management_api import register as register_management
+from .recycling import cancel_pending
 
 
 def create_app(settings=None):
@@ -36,7 +39,7 @@ def create_app(settings=None):
             settings.assert_registration(session)
         yield
 
-    app=FastAPI(title='CBLIP managed compute task service',version='0.3.0',
+    app=FastAPI(title='CBLIP managed compute task service',version='0.5.0',
                 description='Durable execution and explicit node checkpoints. Development identities; no production SSO or multi-node HA claim.',
                 docs_url=None,redoc_url=None,lifespan=lifespan)
     # Serve the reviewed implementation contract, including common error and
@@ -156,7 +159,7 @@ def create_app(settings=None):
 
     @app.get('/healthz',tags=['health'])
     def health():
-        return {'status':'ok','service':'cblip-compute','version':'0.3.0'}
+        return {'status':'ok','service':'cblip-compute','version':'0.5.0'}
 
     @app.get('/readyz',tags=['health'])
     def ready():
@@ -229,7 +232,7 @@ def create_app(settings=None):
             task=Task(id=uid('task'),project_id=notebook.project_id,source_system=actor['source_system'],
                        notebook_id=notebook.id,business_task_key=body.business_task_key,
                        environment_id=body.environment_id,resource_policy_id=body.resource_policy_id)
-            session.add(task);session.flush()
+            session.add(task);session.flush();context_for(session,task)
             audit(session,actor['subject'],'TASK_CREATED',request.state.request_id,task.id)
             return remember(session,actor,'task:create',idempotency_key,payload,201,task_view(settings,session,task))
         return write(mutate)
@@ -269,6 +272,7 @@ def create_app(settings=None):
             if existing:
                 if existing.payload_hash!=digest(payload):raise DomainError(409,'IDEMPOTENCY_CONFLICT','Execution key has different content')
                 return remember(session,actor,'execution:'+task.id,idempotency_key,payload,202,execution_view(existing))
+            cancel_pending(session,task,'NEW_EXECUTION_ARRIVED')
             if task.state in TERMINAL_TASKS or task.state=='NEEDS_REVIEW' or task.requested_terminal:
                 raise DomainError(409,'INVALID_TRANSITION','Task cannot accept a new execution in its current state')
             if task.environment_id!=settings.config['environment']['id']:
@@ -303,6 +307,7 @@ def create_app(settings=None):
                 task.state='RECOVERING'
                 audit(session,actor['subject'],'SUSPENDED_TASK_RESUME_REQUESTED',request.state.request_id,task.id,operation_id=operation.id)
             session.add(execution);session.flush()
+            activity(session,task,submitted=True)
             audit(session,actor['subject'],'EXECUTION_QUEUED',request.state.request_id,task.id,execution_id=execution.id,code_hash=execution.code_hash)
             result=remember(session,actor,'execution:'+task.id,idempotency_key,payload,202,execution_view(execution))
             result.headers['Location']='/api/v1/executions/'+execution.id
@@ -336,6 +341,7 @@ def create_app(settings=None):
             operation_name=terminal.lower()+':'+task.id
             old=cached(session,actor,operation_name,key,payload)
             if old is not None:return old
+            cancel_pending(session,task,'TERMINAL_REQUEST_ARRIVED')
             if pending_action(session,task.id):raise DomainError(409,'TASK_CONTROL_BUSY','Wait for the in-flight control operation')
             if task.state in TERMINAL_TASKS or task.requested_terminal:
                 raise DomainError(409,'INVALID_TRANSITION','Task is terminal or already stopping')
@@ -412,6 +418,7 @@ def create_app(settings=None):
             for descriptor in reversed(descriptors):os.close(descriptor)
 
     register_recovery(app,settings,identity,task_for,project_lock,write,cached,remember)
+    register_management(app,settings,identity,allowed,task_for,project_lock,write,cached,remember)
     return app
 
 

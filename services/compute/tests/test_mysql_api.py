@@ -29,9 +29,9 @@ def settings():
             'policy':{'id':'default-v1','max_tasks_per_project':100,'max_pending_per_task':8,'max_pending_per_project':200,
              'max_code_bytes':65536,'max_executions_per_task':100,'max_notebook_bytes':33554432,'lease_seconds':20,'heartbeat_seconds':3}}
     grants={'principals':[{'subject':'test-a','source_system':'TEST','token_sha256':hashlib.sha256(token.encode()).hexdigest(),
-              'projects':{'project-a':['tasks:read','tasks:create','tasks:execute','tasks:cancel','tasks:complete','tasks:checkpoint','tasks:recover']}},
+              'projects':{'project-a':['tasks:read','tasks:create','tasks:execute','tasks:cancel','tasks:complete','tasks:checkpoint','tasks:recover','tasks:manage']}},
              {'subject':'test-b','source_system':'TEST','token_sha256':hashlib.sha256(b'local-project-b').hexdigest(),
-              'projects':{'project-b':['tasks:read','tasks:create','tasks:execute','tasks:cancel','tasks:complete','tasks:checkpoint','tasks:recover']}},
+              'projects':{'project-b':['tasks:read','tasks:create','tasks:execute','tasks:cancel','tasks:complete','tasks:checkpoint','tasks:recover','tasks:manage']}},
              {'subject':'reader-a','source_system':'TEST','token_sha256':hashlib.sha256(b'local-reader').hexdigest(),
               'projects':{'project-a':['tasks:read']}}]}
     (root/'runtime.json').write_text(json.dumps(config));(root/'grants.json').write_text(json.dumps(grants))
@@ -39,7 +39,7 @@ def settings():
                 db_host=os.getenv('LOCAL_MYSQL_HOST','127.0.0.1'),db_port=int(os.getenv('LOCAL_MYSQL_PORT','18869')),db_password_path=str(root/'password'))
     Base.metadata.create_all(instance.engine)
     with instance.session() as s,s.begin():
-        for version in ('0001','0002'):
+        for version in ('0001','0002','0003'):
             if not s.get(Migration,version):s.add(Migration(version=version))
         if not s.get(SystemState,1):s.add(SystemState(id=1,environment_id='runtime-stage2-v1',image_digest='local-test-image'))
         for p in config['projects']:

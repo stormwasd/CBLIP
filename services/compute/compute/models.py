@@ -7,7 +7,7 @@ from sqlalchemy.dialects.mysql import DATETIME, LONGTEXT
 from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
-SCHEMA_VERSIONS=frozenset({'0001','0002'})
+SCHEMA_VERSIONS=frozenset({'0001','0002','0003'})
 
 
 def now():
@@ -211,3 +211,59 @@ class ExecutionReconciliation(Base):
     evidence_ref=Column(String(500), nullable=False)
     actor=Column(String(100), nullable=False)
     created_at=Column(DATETIME(fsp=6), nullable=False, default=now)
+
+
+class RuntimeContext(Base):
+    __tablename__='runtime_contexts'
+    task_id=Column(String(40),primary_key=True)
+    project_id=Column(String(64),nullable=False)
+    business_state=Column(String(32),nullable=False,default='ACTIVE')
+    version=Column(Integer,nullable=False,default=0)
+    reason=Column(String(500),nullable=False,default='Default protected active task')
+    changed_by=Column(String(100),nullable=False,default='system')
+    changed_at=Column(DATETIME(fsp=6),nullable=False,default=now)
+    last_activity_at=Column(DATETIME(fsp=6),nullable=False,default=now)
+    kernel_started_at=Column(DATETIME(fsp=6))
+    observed_at=Column(DATETIME(fsp=6))
+    observed_generation=Column(Integer)
+    observed_state=Column(String(32),nullable=False,default='NOT_OBSERVED')
+    observation_error=Column(String(64))
+    next_scan_at=Column(DATETIME(fsp=6),nullable=False,default=now)
+    __table_args__=(Index('ix_runtime_project_scan','project_id','next_scan_at','task_id'),)
+
+
+class RecycleRule(Base):
+    __tablename__='recycle_rules'
+    project_id=Column(String(64),primary_key=True)
+    id=Column(String(40),nullable=False,unique=True)
+    version=Column(Integer,nullable=False)
+    enabled=Column(Boolean,nullable=False,default=False)
+    idle_seconds=Column(Integer,nullable=False)
+    max_kernel_seconds=Column(Integer)
+    included_task_ids=Column(JSON,nullable=False,default=list)
+    excluded_task_ids=Column(JSON,nullable=False,default=list)
+    reason=Column(String(500),nullable=False)
+    changed_by=Column(String(100),nullable=False)
+    updated_at=Column(DATETIME(fsp=6),nullable=False,default=now)
+
+
+class RecycleRecord(Base):
+    __tablename__='recycle_records'
+    id=Column(String(40),primary_key=True)
+    task_id=Column(String(40),nullable=False)
+    project_id=Column(String(64),nullable=False)
+    rule_id=Column(String(40),nullable=False)
+    rule_version=Column(Integer,nullable=False)
+    context_version=Column(Integer,nullable=False)
+    kernel_id=Column(String(64))
+    generation=Column(Integer,nullable=False)
+    trigger=Column(String(32),nullable=False)
+    attempt_hash=Column(String(64),nullable=False,unique=True)
+    state=Column(String(32),nullable=False,default='PENDING')
+    operation_id=Column(String(40),unique=True)
+    checkpoint_id=Column(String(40))
+    error_code=Column(String(64))
+    decision=Column(JSON,nullable=False,default=dict)
+    created_at=Column(DATETIME(fsp=6),nullable=False,default=now)
+    completed_at=Column(DATETIME(fsp=6))
+    __table_args__=(Index('ix_recycle_project_id','project_id','id'),Index('ix_recycle_task_id','task_id','id'))

@@ -18,8 +18,9 @@ def apply_overrides(config,overrides):
       'checkpoint_limits':{'max_archive_bytes':(1048576,134217728),'max_file_bytes':(1,67108864),
         'max_business_bytes':(1,16384),'max_checkpoints_per_task':(1,10000),
         'max_control_operations_per_task':(1,100000),
-        'max_operation_seconds':(1,600),'min_free_bytes':(0,10737418240)}}
-    if not isinstance(overrides,dict) or set(overrides)-set(ranges):raise ValueError('Only policy/checkpoint_limits overrides are supported')
+        'max_operation_seconds':(1,600),'min_free_bytes':(0,10737418240)},
+      'recycling':{'scan_seconds':(1,3600),'batch_size':(1,256),'observation_max_age_seconds':(15,600)}}
+    if not isinstance(overrides,dict) or set(overrides)-set(ranges):raise ValueError('Only policy/checkpoint_limits/recycling overrides are supported')
     for group,values in overrides.items():
         if not isinstance(values,dict) or set(values)-set(ranges[group]):raise ValueError('Unknown operational limit')
         for name,value in values.items():
@@ -43,7 +44,7 @@ def main():
     secret('secrets/db/password');secret('secrets/db/root_password')
     secret('secrets/checkpoint/key')
     for p in ('project-a','project-b'):secret('secrets/backend/'+p)
-    actions=['tasks:read','tasks:create','tasks:execute','tasks:cancel','tasks:complete','tasks:checkpoint','tasks:recover']
+    actions=['tasks:read','tasks:create','tasks:execute','tasks:cancel','tasks:complete','tasks:checkpoint','tasks:recover','tasks:manage']
     principals=[]
     for name,project,grants in (('service-a','project-a',actions),('service-b','project-b',actions),('reader-a','project-a',['tasks:read'])):
         token=secret('secrets/'+name+'.token')
@@ -58,6 +59,7 @@ def main():
                          'viewer_url':'http://192.168.0.24:18768/tasks/lab/tree/' if suffix=='a' else None})
     config={'projects':projects,'environment':{'id':'runtime-stage3-v2','image_digest':os.environ['TASK_RUNTIME_ID'],
              'kernel_image':'cblip-tasks-runtime:stage3-v2'},
+            'recycling':{'scan_seconds':5,'batch_size':32,'observation_max_age_seconds':60},
             'checkpoint_limits':{'max_archive_bytes':33554432,'max_file_bytes':8388608,'max_business_bytes':16384,
              'max_checkpoints_per_task':128,'max_control_operations_per_task':256,'max_operation_seconds':45,'min_free_bytes':268435456},
             'policy':{'id':'default-v1','max_tasks_per_project':8,'max_active_kernels':4,
@@ -156,7 +158,7 @@ def main():
     pod['restartPolicy']='Never';pod['containers']=[dict(pod['containers'][0],name='migrate',command=['python','-m','compute.migrate','--upgrade-environment'],volumeMounts=common_mounts)]
     pod['volumes']=common_volumes
     pod['automountServiceAccountToken']=False;pod.pop('serviceAccountName',None)
-    resources.append({'apiVersion':'batch/v1','kind':'Job','metadata':{'name':'schema-0002','namespace':namespace},
+    resources.append({'apiVersion':'batch/v1','kind':'Job','metadata':{'name':'schema-0003','namespace':namespace},
                      'spec':{'backoffLimit':1,'activeDeadlineSeconds':120,'template':{'spec':pod}}})
     for suffix in ('a','b'):
         resources.append({'apiVersion':'networking.k8s.io/v1','kind':'NetworkPolicy',

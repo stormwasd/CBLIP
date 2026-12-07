@@ -16,6 +16,12 @@ def main():
     commands=parser.add_subparsers(dest='command',required=True)
     commands.add_parser('demo')
     commands.add_parser('checkpoint-demo')
+    kernels=commands.add_parser('kernels');kernels.add_argument('--project');kernels.add_argument('--query');kernels.add_argument('--include-closed',action='store_true')
+    kernel=commands.add_parser('kernel');kernel.add_argument('task_id')
+    context=commands.add_parser('runtime-context');context.add_argument('task_id');context.add_argument('--state',choices=['ACTIVE','WAITING_RECLAIMABLE','WAITING_PROTECTED','DEBUG'])
+    context.add_argument('--version',type=int);context.add_argument('--key');context.add_argument('--reason',default='Explicit runtime context update')
+    rule=commands.add_parser('recycle-rule');rule.add_argument('project_id');rule.add_argument('--file');rule.add_argument('--key')
+    records=commands.add_parser('recycle-records');records.add_argument('--task');records.add_argument('--project');records.add_argument('--state');records.add_argument('--cursor')
     status=commands.add_parser('status');status.add_argument('task_id')
     submit=commands.add_parser('submit');submit.add_argument('task_id');submit.add_argument('--execution-key',required=True)
     submit.add_argument('--node',required=True);submit.add_argument('--file',required=True);submit.add_argument('--revision',required=True)
@@ -66,7 +72,26 @@ def main():
                 if checkpoint['execution_id']==execution_id and checkpoint['state']=='AVAILABLE':return checkpoint
             time.sleep(.5)
         raise RuntimeError('Checkpoint not yet confirmed; inspect task and operation state')
-    if args.command=='status':response=call('GET','/tasks/'+args.task_id)
+    if args.command=='kernels':
+        from urllib.parse import urlencode
+        query={k:v for k,v in {'project_id':args.project,'q':args.query,'include_closed':str(args.include_closed).lower()}.items() if v is not None}
+        response=call('GET','/kernels?'+urlencode(query))
+    elif args.command=='kernel':response=call('GET','/tasks/'+args.task_id+'/kernel')
+    elif args.command=='runtime-context':
+        if args.state:
+            if args.version is None or not args.key:parser.error('Changing runtime context requires --version and --key')
+            response=call('POST','/tasks/'+args.task_id+'/runtime-context',{'expected_version':args.version,'business_state':args.state,'reason':args.reason},args.key)
+        else:response=call('GET','/tasks/'+args.task_id+'/runtime-context')
+    elif args.command=='recycle-rule':
+        if args.file:
+            if not args.key:parser.error('Changing a recycle rule requires --key')
+            response=call('POST','/projects/'+args.project_id+'/recycle-rule',json.loads(Path(args.file).read_text(encoding='utf-8')),args.key)
+        else:response=call('GET','/projects/'+args.project_id+'/recycle-rule')
+    elif args.command=='recycle-records':
+        from urllib.parse import urlencode
+        query={k:v for k,v in {'task_id':args.task,'project_id':args.project,'state':args.state,'cursor':args.cursor}.items() if v is not None}
+        response=call('GET','/recycle-records?'+urlencode(query))
+    elif args.command=='status':response=call('GET','/tasks/'+args.task_id)
     elif args.command=='result':response=call('GET','/executions/'+args.execution_id)
     elif args.command=='cancel':response=call('POST','/tasks/'+args.task_id+'/cancellations',{'reason':'User requested cancellation'},args.key)
     elif args.command=='checkpoints':response=call('GET','/tasks/'+args.task_id+'/checkpoints')
