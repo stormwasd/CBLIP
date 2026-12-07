@@ -9,15 +9,16 @@ from pathlib import Path
 
 def main():
     root=Path('.deploy/compute')
-    for sub in ('config','secrets/auth','secrets/db','secrets/backend','evidence'):
+    for sub in ('config','secrets/auth','secrets/db','secrets/backend','secrets/checkpoint','evidence'):
         (root/sub).mkdir(parents=True,exist_ok=True)
     def secret(relative):
         path=root/relative
         if not path.exists():path.write_text(secrets.token_urlsafe(36)+'\n');path.chmod(0o600)
         return path.read_text().strip()
     secret('secrets/db/password');secret('secrets/db/root_password')
+    secret('secrets/checkpoint/key')
     for p in ('project-a','project-b'):secret('secrets/backend/'+p)
-    actions=['tasks:read','tasks:create','tasks:execute','tasks:cancel','tasks:complete']
+    actions=['tasks:read','tasks:create','tasks:execute','tasks:cancel','tasks:complete','tasks:checkpoint','tasks:recover']
     principals=[]
     for name,project,grants in (('service-a','project-a',actions),('service-b','project-b',actions),('reader-a','project-a',['tasks:read'])):
         token=secret('secrets/'+name+'.token')
@@ -30,8 +31,10 @@ def main():
                          'storage_scope':'projects/'+suffix,'backend_url':'http://jupyter-'+suffix+':8888',
                          'kernel_name':'project_'+suffix,'kernel_project':suffix,'gateway_id':'tasks-gateway-'+suffix,
                          'viewer_url':'http://192.168.0.24:18768/tasks/lab/tree/' if suffix=='a' else None})
-    config={'projects':projects,'environment':{'id':'runtime-stage2-v1','image_digest':os.environ['TASK_RUNTIME_ID'],
-             'kernel_image':'cblip-tasks-runtime:stage2'},
+    config={'projects':projects,'environment':{'id':'runtime-stage3-v1','image_digest':os.environ['TASK_RUNTIME_ID'],
+             'kernel_image':'cblip-tasks-runtime:stage3'},
+            'checkpoint_limits':{'max_archive_bytes':33554432,'max_file_bytes':8388608,'max_business_bytes':16384,
+             'max_checkpoints_per_task':128,'max_operation_seconds':45,'min_free_bytes':268435456},
             'policy':{'id':'default-v1','max_tasks_per_project':8,'max_active_kernels':4,
              'max_pending_per_task':8,'max_pending_per_project':24,'max_executions_per_task':100,
              'max_execution_seconds':60,'max_code_bytes':65536,'max_output_bytes':262144,
@@ -88,7 +91,7 @@ def main():
     for suffix in ('a','b'):
         backend={'name':'backend','secret':{'secretName':'backend-'+suffix}}
         mount=[{'name':'backend','mountPath':'/run/backend','readOnly':True}]
-        gateway=deployment('gateway-'+suffix,'cblip-tasks-runtime:stage2','gateway-'+suffix,mount,[backend],
+        gateway=deployment('gateway-'+suffix,'cblip-tasks-runtime:stage3','gateway-'+suffix,mount,[backend],
              env={'EG_NAMESPACE':namespace,'EG_SHARED_NAMESPACE':'True','EG_KERNEL_LAUNCH_TIMEOUT':'60','TASK_KERNEL_NAME':'project_'+suffix},service_account='gateway',memory='512Mi')
         gateway['readinessProbe']={'tcpSocket':{'port':8888},'initialDelaySeconds':5,'periodSeconds':3}
         service('gateway-'+suffix,8888,8888)
@@ -115,12 +118,18 @@ def main():
     api['livenessProbe']={'httpGet':{'path':'/healthz','port':8080},'initialDelaySeconds':20,'periodSeconds':10}
     service('api',8080,8080,30090)
     # Worker can observe Pod/node state but has no create/delete/exec permission.
-    deployment('worker',os.environ['TASK_API_IMAGE'],'worker',common_mounts,common_volumes,env=common_env,
+    worker_mounts=common_mounts+[{'name':'projects','mountPath':'/projects','subPath':'projects'},
+               {'name':'checkpoint-data','mountPath':'/checkpoints','subPath':'checkpoints'},
+               {'name':'checkpoint-key','mountPath':'/run/secrets/checkpoint','readOnly':True}]
+    worker_volumes=common_volumes+[dict(pvc,name='projects'),dict(pvc,name='checkpoint-data'),
+               {'name':'checkpoint-key','secret':{'secretName':'checkpoint-key'}}]
+    deployment('worker',os.environ['TASK_API_IMAGE'],'worker',worker_mounts,worker_volumes,env=common_env,
                command=['python','-m','compute.worker'],service_account='worker',memory='512Mi')
     pod=resources[-1]['spec']['template']['spec'].copy()
-    pod['restartPolicy']='Never';pod['containers']=[dict(pod['containers'][0],name='migrate',command=['python','-m','compute.migrate'])]
+    pod['restartPolicy']='Never';pod['containers']=[dict(pod['containers'][0],name='migrate',command=['python','-m','compute.migrate','--upgrade-environment'],volumeMounts=common_mounts)]
+    pod['volumes']=common_volumes
     pod['automountServiceAccountToken']=False;pod.pop('serviceAccountName',None)
-    resources.append({'apiVersion':'batch/v1','kind':'Job','metadata':{'name':'schema-0001','namespace':namespace},
+    resources.append({'apiVersion':'batch/v1','kind':'Job','metadata':{'name':'schema-0002','namespace':namespace},
                      'spec':{'backoffLimit':1,'activeDeadlineSeconds':120,'template':{'spec':pod}}})
     for suffix in ('a','b'):
         resources.append({'apiVersion':'networking.k8s.io/v1','kind':'NetworkPolicy',

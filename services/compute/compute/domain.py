@@ -1,7 +1,7 @@
 import hashlib
 import json
 from sqlalchemy import select
-from .models import Audit, Binding, Execution, Notebook, Task, timestamp
+from .models import Audit, Binding, CheckpointControl, Execution, Notebook, Task, timestamp
 
 TERMINAL_EXECUTIONS={'SUCCEEDED','FAILED','UNKNOWN','CANCELLED'}
 ACTIVE_EXECUTIONS={'PREPARING','DISPATCHING','RUNNING'}
@@ -31,9 +31,10 @@ def notebook_view(settings, notebook):
             'viewer_url':viewer+notebook.storage_path if viewer else None}
 
 
-def task_view(settings, session, task):
-    binding=session.get(Binding,task.id)
-    notebook=session.get(Notebook,task.notebook_id)
+def task_view(settings, session, task, related=None):
+    binding=related['bindings'].get(task.id) if related is not None else session.get(Binding,task.id)
+    notebook=related['notebooks'][task.notebook_id] if related is not None else session.get(Notebook,task.notebook_id)
+    control=related['controls'].get(task.id) if related is not None else session.get(CheckpointControl,task.id)
     return {'id':task.id,'project_id':task.project_id,'source_system':task.source_system,
             'notebook_id':task.notebook_id,'business_task_key':task.business_task_key,
             'state':task.state,'kernel_state':task.kernel_state,'generation':task.generation,
@@ -43,6 +44,8 @@ def task_view(settings, session, task):
             'kernel_id':binding.kernel_id if binding else None,
             'gateway_id':binding.gateway_id if binding else None,
             'last_error_code':task.last_error_code,'created_at':timestamp(task.created_at),
+            'checkpoint':{'configured':control is not None,'required':bool(control and control.required),
+                          'latest_id':control.latest_id if control else None,'last_error_code':control.last_error_code if control else None},
             'updated_at':timestamp(task.updated_at),
             'viewer_url':notebook_view(settings,notebook)['viewer_url']}
 

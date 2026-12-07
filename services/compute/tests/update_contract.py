@@ -1,0 +1,58 @@
+"""Extend the reviewed stage-2 spec with the stage-3 contract. No network IO."""
+import copy
+import json
+from pathlib import Path
+
+from fastapi.openapi.utils import get_openapi
+from compute.api import app
+
+
+def main():
+    path=Path('postman/specs/compute.openapi.json')
+    spec=json.loads(path.read_text(encoding='utf-8'))
+    generated=get_openapi(title=app.title,version=app.version,routes=app.routes)
+    spec['info']['version']=app.version
+    spec['info']['description']='Durable task execution and node checkpoints. Evidence-backed reconciliation; no automatic replay of business code. Development service grants, not production SSO or multi-node HA.'
+    spec['components']['schemas'].update(generated['components']['schemas'])
+    operation_schema={'type':'object','required':['id','kind','state','resource_id','request_id'],
+         'properties':{'id':{'type':'string'},'kind':{'type':'string'},'state':{'type':'string','enum':['PENDING','RUNNING','SUCCEEDED','FAILED','NEEDS_REVIEW']},
+             'resource_id':{'type':'string'},'request_id':{'type':'string'},'error_code':{'type':['string','null']},
+             'phase':{'type':'string'},'checkpoint_id':{'type':['string','null']}}}
+    checkpoint_schema={'type':'object','required':['id','task_id','state','sequence','node_key','environment_id','generation'],
+         'properties':{'id':{'type':'string'},'task_id':{'type':'string'},'state':{'type':'string','enum':['CREATING','AVAILABLE','FAILED']},
+           'execution_id':{'type':'string'},'sequence':{'type':'integer'},'node_key':{'type':'string'},'generation':{'type':'integer'},
+           'environment_id':{'type':'string'},'image_digest':{'type':'string'},'archive_hash':{'type':['string','null']},
+           'business_state':{},'files':{'type':'array','items':{'type':'object'}},'error_code':{'type':['string','null']},
+           'created_at':{'type':'string','format':'date-time'},'completed_at':{'type':['string','null'],'format':'date-time'}}}
+    spec['components']['schemas']['RecoveryOperation']=operation_schema
+    spec['components']['schemas']['CheckpointView']=checkpoint_schema
+    for route,definition in generated['paths'].items():
+        if 'checkpoint' not in route and not route.endswith(('/releases','/restarts','/recoveries')):continue
+        definition=copy.deepcopy(definition)
+        for method,operation in definition.items():
+            if method not in {'get','post'}:continue
+            operation['security']=[{'ServiceBearer':[]}]
+            operation['description']='Project/action scoped. POST records a durable intent only; query the operation for completion. A failed/unknown result never authorizes automatic code replay.'
+            for parameter in operation.get('parameters',[]):
+                if parameter['name'].lower()=='idempotency-key':parameter['required']=True
+            operation['parameters']=[p for p in operation.get('parameters',[]) if p['name'].lower()!='authorization']
+            for status in ('400','401','403','404','409','412','413','422','429','503'):
+                operation['responses'][status]={'description':'Explicit failure; inspect code and current task state before retrying',
+                    'content':{'application/json':{'schema':{'$ref':'#/components/schemas/Error'}}}}
+            success='202' if '202' in operation['responses'] else '200'
+            if success=='202':schema={'$ref':'#/components/schemas/RecoveryOperation'}
+            elif route=='/api/v1/checkpoints/{checkpoint_id}':schema={'$ref':'#/components/schemas/CheckpointView'}
+            elif route.endswith('/checkpoints'):schema={'type':'object','required':['items','next_cursor'],'properties':{
+                'items':{'type':'array','items':{'$ref':'#/components/schemas/CheckpointView'}},'next_cursor':{'type':['string','null']}}}
+            else:schema={'type':'object','required':['policy','checkpoint_required','latest_checkpoint_id','last_error_code']}
+            operation['responses'][success]['content']={'application/json':{'schema':schema}}
+            for response in operation['responses'].values():
+                response['headers']={'X-Request-ID':{'schema':{'type':'string'},'description':'Request correlation'}}
+        spec['paths'][route]=definition
+    # The pre-existing name is preserved if the earlier reviewed spec used it.
+    schemes=spec['components'].setdefault('securitySchemes',{})
+    schemes['ServiceBearer']={'type':'http','scheme':'bearer','description':'Configured development service identity and project/action grants'}
+    path.write_text(json.dumps(spec,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+
+
+if __name__=='__main__':main()

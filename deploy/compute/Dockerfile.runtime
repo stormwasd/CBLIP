@@ -3,4 +3,6 @@ FROM ${CBLIP_RUNTIME_BASE}
 USER root
 COPY deploy/compute/kernel-pod.yaml.j2 /opt/kubernetes-launcher/kernel-pod.yaml.j2
 COPY deploy/compute/runtime_config.py /etc/cblip/tasks_gateway.py
+COPY services/compute/kernel/cblip_checkpoint.py /opt/cblip/cblip_checkpoint.py
+ENV PYTHONPATH=/opt/cblip
 CMD ["jupyter", "enterprisegateway", "--config=/etc/cblip/tasks_gateway.py"]

@@ -23,6 +23,8 @@ from .models import (Execution, Idempotency, Migration, Notebook, Operation, Pro
                      now, uid)
 from .schemas import CancellationCreate, ExecutionSubmit, NotebookCreate, TaskCreate, TaskEvent
 from .settings import Settings
+from .recovery_api import pending_action, register as register_recovery
+from .models import Binding, Checkpoint, CheckpointControl, RecoveryAction
 
 
 def create_app(settings=None):
@@ -31,12 +33,12 @@ def create_app(settings=None):
     @asynccontextmanager
     async def lifespan(app):
         with settings.session() as session:
-            if set(session.scalars(select(Migration.version)))!={'0001'}:
+            if set(session.scalars(select(Migration.version)))!={'0001','0002'}:
                 raise RuntimeError('Run the explicit migration job before starting API')
         yield
 
-    app=FastAPI(title='CBLIP managed compute task service',version='0.2.0',
-                description='Implemented stage-2 subset. Development service identities; no SSO, automatic checkpoint recovery or HA claim.',
+    app=FastAPI(title='CBLIP managed compute task service',version='0.3.0',
+                description='Durable execution and explicit node checkpoints. Development identities; no production SSO or multi-node HA claim.',
                 docs_url=None,redoc_url=None,lifespan=lifespan)
     # Serve the reviewed implementation contract, including common error and
     # authorization responses, rather than FastAPI's generic empty responses.
@@ -155,12 +157,12 @@ def create_app(settings=None):
 
     @app.get('/healthz',tags=['health'])
     def health():
-        return {'status':'ok','service':'cblip-compute','version':'0.2.0'}
+        return {'status':'ok','service':'cblip-compute','version':'0.3.0'}
 
     @app.get('/readyz',tags=['health'])
     def ready():
         with settings.session() as session:
-            assert set(session.scalars(select(Migration.version)))=={'0001'}
+            assert set(session.scalars(select(Migration.version)))=={'0001','0002'}
         return {'status':'ready'}
 
     @app.get('/api/v1/me',tags=['identity'])
@@ -240,7 +242,12 @@ def create_app(settings=None):
             query=select(Task).where(Task.project_id.in_(visible)).order_by(Task.id).limit(limit+1)
             if cursor:query=query.where(Task.id>cursor)
             tasks=session.scalars(query).all()
-            return {'items':[task_view(settings,session,t) for t in tasks[:limit]],
+            visible_tasks=tasks[:limit]
+            ids=[t.id for t in visible_tasks]
+            related={'bindings':{b.task_id:b for b in session.scalars(select(Binding).where(Binding.task_id.in_(ids)))},
+                     'notebooks':{n.id:n for n in session.scalars(select(Notebook).where(Notebook.id.in_([t.notebook_id for t in visible_tasks])))},
+                     'controls':{c.task_id:c for c in session.scalars(select(CheckpointControl).where(CheckpointControl.task_id.in_(ids)))}}
+            return {'items':[task_view(settings,session,t,related) for t in visible_tasks],
                     'next_cursor':tasks[limit-1].id if len(tasks)>limit else None}
 
     @app.get('/api/v1/tasks/{task_id}',tags=['tasks'])
@@ -263,6 +270,10 @@ def create_app(settings=None):
                 return remember(session,actor,'execution:'+task.id,idempotency_key,payload,202,execution_view(existing))
             if task.state in TERMINAL_TASKS or task.state=='NEEDS_REVIEW' or task.requested_terminal:
                 raise DomainError(409,'INVALID_TRANSITION','Task cannot accept a new execution in its current state')
+            if task.environment_id!=settings.config['environment']['id']:
+                raise DomainError(409,'ENVIRONMENT_UNAVAILABLE','Historical task environment is not the active runtime')
+            if pending_action(session,task.id):
+                raise DomainError(409,'TASK_CONTROL_BUSY','Wait for checkpoint or recovery operation to finish')
             notebook=session.get(Notebook,task.notebook_id)
             if body.notebook_revision!='rev-'+str(notebook.revision):
                 raise DomainError(412,'REVISION_MISMATCH','Read the current Notebook revision before submitting new code')
@@ -281,6 +292,15 @@ def create_app(settings=None):
                 code_hash=hashlib.sha256(body.code.encode()).hexdigest(),notebook_revision=notebook.revision,
                 side_effect_policy=body.side_effect_policy)
             task.next_sequence+=1;task.row_version+=1;task.updated_at=now();task.notebook_sync_state='PENDING'
+            if task.state=='SUSPENDED':
+                control=session.get(CheckpointControl,task.id)
+                cp=session.get(Checkpoint,control.latest_id) if control and control.latest_id else None
+                if not cp or cp.state!='AVAILABLE':raise DomainError(409,'CHECKPOINT_NOT_AVAILABLE','Suspended task needs a valid checkpoint')
+                operation=Operation(id=uid('op'),task_id=task.id,kind='RECOVER',reason='Continue suspended task',request_id=request.state.request_id)
+                session.add(operation);session.flush()
+                session.add(RecoveryAction(operation_id=operation.id,task_id=task.id,checkpoint_id=cp.id,payload={'auto':True}))
+                task.state='RECOVERING'
+                audit(session,actor['subject'],'SUSPENDED_TASK_RESUME_REQUESTED',request.state.request_id,task.id,operation_id=operation.id)
             session.add(execution);session.flush()
             audit(session,actor['subject'],'EXECUTION_QUEUED',request.state.request_id,task.id,execution_id=execution.id,code_hash=execution.code_hash)
             result=remember(session,actor,'execution:'+task.id,idempotency_key,payload,202,execution_view(execution))
@@ -315,6 +335,7 @@ def create_app(settings=None):
             operation_name=terminal.lower()+':'+task.id
             old=cached(session,actor,operation_name,key,payload)
             if old is not None:return old
+            if pending_action(session,task.id):raise DomainError(409,'TASK_CONTROL_BUSY','Wait for the in-flight control operation')
             if task.state in TERMINAL_TASKS or task.requested_terminal:
                 raise DomainError(409,'INVALID_TRANSITION','Task is terminal or already stopping')
             if terminal=='COMPLETED':
@@ -344,7 +365,10 @@ def create_app(settings=None):
             operation=session.get(Operation,operation_id)
             if not operation:raise DomainError(404,'RESOURCE_NOT_FOUND','Operation is not visible')
             task_for(session,actor,operation.task_id)
-            return operation_view(operation)
+            result=operation_view(operation)
+            action=session.get(RecoveryAction,operation.id)
+            if action:result.update(phase=action.phase,checkpoint_id=action.checkpoint_id)
+            return result
 
     @app.get('/api/v1/tasks/{task_id}/notebook',tags=['notebooks'])
     def task_notebook(task_id:str,actor=Depends(identity)):
@@ -386,6 +410,7 @@ def create_app(settings=None):
         finally:
             for descriptor in reversed(descriptors):os.close(descriptor)
 
+    register_recovery(app,settings,identity,task_for,project_lock,write,cached,remember)
     return app
 
 

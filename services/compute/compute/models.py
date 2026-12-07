@@ -156,3 +156,57 @@ class Audit(Base):
     request_id=Column(String(64), nullable=False)
     event_data=Column(JSON, nullable=False, default=dict)
     created_at=Column(DATETIME(fsp=6), nullable=False, default=now)
+
+
+class CheckpointControl(Base):
+    __tablename__='checkpoint_controls'
+    task_id=Column(String(40), primary_key=True)
+    policy=Column(JSON, nullable=False)
+    required=Column(Boolean, nullable=False, default=False)
+    latest_id=Column(String(40))
+    last_error_code=Column(String(64))
+    updated_at=Column(DATETIME(fsp=6), nullable=False, default=now)
+
+
+class Checkpoint(Base):
+    __tablename__='checkpoints'
+    id=Column(String(40), primary_key=True)
+    task_id=Column(String(40), nullable=False)
+    project_id=Column(String(64), nullable=False)
+    execution_id=Column(String(40), nullable=False)
+    sequence=Column(Integer, nullable=False)
+    node_key=Column(String(128), nullable=False)
+    generation=Column(Integer, nullable=False)
+    environment_id=Column(String(64), nullable=False)
+    image_digest=Column(String(100), nullable=False)
+    state=Column(String(24), nullable=False, default='CREATING')
+    archive_hash=Column(String(64))
+    manifest=Column(JSON)
+    error_code=Column(String(64))
+    created_at=Column(DATETIME(fsp=6), nullable=False, default=now)
+    completed_at=Column(DATETIME(fsp=6))
+    __table_args__=(Index('ix_checkpoint_task_state_sequence','task_id','state','sequence'),)
+
+
+class RecoveryAction(Base):
+    __tablename__='recovery_actions'
+    operation_id=Column(String(40), primary_key=True)
+    task_id=Column(String(40), nullable=False, index=True)
+    phase=Column(String(24), nullable=False, default='PENDING')
+    checkpoint_id=Column(String(40))
+    payload=Column(JSON, nullable=False, default=dict)
+    dispatch_owner=Column(String(64))
+    updated_at=Column(DATETIME(fsp=6), nullable=False, default=now)
+
+
+class ExecutionReconciliation(Base):
+    __tablename__='execution_reconciliations'
+    id=Column(BigInteger, primary_key=True, autoincrement=True)
+    task_id=Column(String(40), nullable=False, index=True)
+    execution_id=Column(String(40), nullable=False)
+    operation_id=Column(String(40), nullable=False)
+    disposition=Column(String(40), nullable=False)
+    reason=Column(String(500), nullable=False)
+    evidence_ref=Column(String(500), nullable=False)
+    actor=Column(String(100), nullable=False)
+    created_at=Column(DATETIME(fsp=6), nullable=False, default=now)

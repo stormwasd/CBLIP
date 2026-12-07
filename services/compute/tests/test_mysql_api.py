@@ -28,9 +28,9 @@ def settings():
             'policy':{'id':'default-v1','max_tasks_per_project':100,'max_pending_per_task':8,'max_pending_per_project':200,
              'max_code_bytes':65536,'max_executions_per_task':100,'max_notebook_bytes':33554432,'lease_seconds':20,'heartbeat_seconds':3}}
     grants={'principals':[{'subject':'test-a','source_system':'TEST','token_sha256':hashlib.sha256(token.encode()).hexdigest(),
-              'projects':{'project-a':['tasks:read','tasks:create','tasks:execute','tasks:cancel','tasks:complete']}},
+              'projects':{'project-a':['tasks:read','tasks:create','tasks:execute','tasks:cancel','tasks:complete','tasks:checkpoint','tasks:recover']}},
              {'subject':'test-b','source_system':'TEST','token_sha256':hashlib.sha256(b'local-project-b').hexdigest(),
-              'projects':{'project-b':['tasks:read','tasks:create','tasks:execute','tasks:cancel','tasks:complete']}},
+              'projects':{'project-b':['tasks:read','tasks:create','tasks:execute','tasks:cancel','tasks:complete','tasks:checkpoint','tasks:recover']}},
              {'subject':'reader-a','source_system':'TEST','token_sha256':hashlib.sha256(b'local-reader').hexdigest(),
               'projects':{'project-a':['tasks:read']}}]}
     (root/'runtime.json').write_text(json.dumps(config));(root/'grants.json').write_text(json.dumps(grants))
@@ -38,7 +38,8 @@ def settings():
                 db_host=os.getenv('LOCAL_MYSQL_HOST','127.0.0.1'),db_port=int(os.getenv('LOCAL_MYSQL_PORT','18869')),db_password_path=str(root/'password'))
     Base.metadata.create_all(instance.engine)
     with instance.session() as s,s.begin():
-        if not s.get(Migration,'0001'):s.add(Migration(version='0001'))
+        for version in ('0001','0002'):
+            if not s.get(Migration,version):s.add(Migration(version=version))
         if not s.get(SystemState,1):s.add(SystemState(id=1,environment_id='runtime-stage2-v1',image_digest='local-test-image'))
         for p in config['projects']:
             if not s.get(Project,p['id']):s.add(Project(id=p['id'],workspace_id=p['workspace_id'],display_name=p['display_name']))
@@ -50,7 +51,13 @@ def settings():
 def api(settings):
     with TestClient(create_app(settings)) as client:
         client.headers['Authorization']='Bearer local-mysql-test-token'
+        client.owned_tasks=[]
         yield client
+        with settings.session() as session,session.begin():
+            for task_id in client.owned_tasks:
+                session.get(Task,task_id).state='CANCELLED'
+                for execution in session.scalars(select(Execution).where(Execution.task_id==task_id,Execution.state.in_({'QUEUED','PREPARING'}))):
+                    execution.state='CANCELLED'
 
 
 def post(api,path,payload,key=None):
@@ -62,7 +69,8 @@ def task(api):
     assert n.status_code==201,n.text
     r=post(api,'/tasks',{'notebook_id':n.json()['id'],'business_task_key':uuid.uuid4().hex,'environment_id':'runtime-stage2-v1','resource_policy_id':'default-v1'})
     assert r.status_code==201,r.text
-    return r.json()['id']
+    task_id=r.json()['id'];api.owned_tasks.append(task_id)
+    return task_id
 
 
 def payload(key='A',revision='rev-0',code='a=42'):

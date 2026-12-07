@@ -21,6 +21,9 @@ class Settings:
     backend_token_dir: str = os.getenv('COMPUTE_BACKEND_TOKEN_DIR', '/run/secrets/backend')
     storage_root: str = os.getenv('COMPUTE_STORAGE_ROOT', '/data')
     worker_threads: int = int(os.getenv('COMPUTE_WORKER_THREADS', '2'))
+    checkpoint_root: str = os.getenv('COMPUTE_CHECKPOINT_ROOT','/checkpoints')
+    checkpoint_key_path: str = os.getenv('COMPUTE_CHECKPOINT_KEY_FILE','/run/secrets/checkpoint/key')
+    project_storage_root: str = os.getenv('COMPUTE_PROJECT_STORAGE_ROOT','/projects')
 
     @cached_property
     def config(self):

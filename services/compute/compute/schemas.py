@@ -1,5 +1,6 @@
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field
+import keyword
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class StrictModel(BaseModel):
@@ -35,3 +36,66 @@ class TaskEvent(StrictModel):
     event: Literal['COMPLETE']
     expected_version: int = Field(ge=1)
     reason: str = Field(min_length=1,max_length=500)
+
+
+def state_name(value):
+    if (not value.isidentifier() or keyword.iskeyword(value) or value.startswith('_') or
+        value in {'In','Out','get_ipython','exit','quit'}):
+        raise ValueError('Use an explicit application variable name')
+    return value
+
+
+def task_file(value):
+    if (len(value)>200 or '\\' in value or '\x00' in value or
+        any(not p or p.startswith('.') for p in value.split('/')) or value.endswith('.ipynb')):
+        raise ValueError('Use a relative, non-hidden regular task file path')
+    return value
+
+
+class ConnectionSpec(StrictModel):
+    variable: str = Field(min_length=1,max_length=100)
+    adapter: Literal['sqlite-development-v1']
+    path: str = Field(min_length=1,max_length=200)
+    _variable=field_validator('variable')(state_name)
+    _path=field_validator('path')(task_file)
+
+
+class CheckpointPolicy(StrictModel):
+    python_names: list[str] = Field(min_length=1,max_length=128)
+    business_name: str | None = Field(default=None,max_length=100)
+    file_paths: list[str] = Field(default_factory=list,max_length=128)
+    connections: list[ConnectionSpec] = Field(default_factory=list,max_length=8)
+
+    @model_validator(mode='after')
+    def validate_names(self):
+        for name in self.python_names:state_name(name)
+        if self.business_name:state_name(self.business_name)
+        names=self.python_names+([self.business_name] if self.business_name else [])+[c.variable for c in self.connections]
+        if len(set(names))!=len(names):raise ValueError('State and connection names must be distinct')
+        for file in self.file_paths:task_file(file)
+        if len(set(self.file_paths))!=len(self.file_paths):raise ValueError('File paths must be distinct')
+        if set(self.file_paths)&{c.path for c in self.connections}:raise ValueError('Live databases cannot be restored as ordinary file snapshots')
+        return self
+
+
+class PolicyUpdate(StrictModel):
+    expected_version: int = Field(ge=1)
+    policy: CheckpointPolicy
+
+
+class CheckpointRequest(StrictModel):
+    expected_version: int = Field(ge=1)
+    reason: str = Field(min_length=1,max_length=500)
+
+
+class Reconciliation(StrictModel):
+    execution_id: str = Field(pattern=r'^exec_[0-9a-f]{32}$')
+    disposition: Literal['CONFIRMED_NO_EXTERNAL_EFFECT','EXTERNAL_EFFECT_RECONCILED']
+    reason: str = Field(min_length=1,max_length=500)
+    evidence_ref: str = Field(min_length=1,max_length=500)
+
+
+class RecoveryRequest(CheckpointRequest):
+    checkpoint_id: str | None = Field(default=None,pattern=r'^cp_[0-9a-f]{32}$')
+    acknowledge_state_rewind: bool = False
+    reconciliations: list[Reconciliation] = Field(default_factory=list,max_length=100)

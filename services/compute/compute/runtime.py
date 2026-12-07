@@ -76,7 +76,7 @@ class Jupyter:
             try:self.request('DELETE','api/kernels/'+kernel_id,timeout=40)
             except RuntimeMissing:pass
 
-    def execute(self,session_id,kernel_id,message_id,code,timeout,max_output_bytes,lost,cancel,on_sent=None):
+    def execute(self,session_id,kernel_id,message_id,code,timeout,max_output_bytes,lost,cancel,on_sent=None,store_history=True):
         outputs=[]
         try:
             ws=websocket.create_connection(self.base.replace('https://','wss://').replace('http://','ws://')+
@@ -87,7 +87,7 @@ class Jupyter:
             raise ExecutionUnknown('CHANNEL_OPEN_UNCONFIRMED') from None
         message={'header':{'msg_id':message_id,'username':'compute-worker','session':session_id,
                  'msg_type':'execute_request','version':'5.3'},'parent_header':{},'metadata':{},
-                 'channel':'shell','buffers':[],'content':{'code':code,'silent':False,'store_history':True,
+                 'channel':'shell','buffers':[],'content':{'code':code,'silent':False,'store_history':store_history,
                  'user_expressions':{},'allow_stdin':False,'stop_on_error':True}}
         reply,idle,interrupt_sent=None,False,False
         deadline=time.monotonic()+timeout

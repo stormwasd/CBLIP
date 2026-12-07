@@ -10,7 +10,9 @@ from datetime import timedelta
 from sqlalchemy import exists, func, select, text
 
 from .domain import (ACTIVE_EXECUTIONS, TERMINAL_TASKS, audit, document_for_task)
-from .models import Binding, Execution, Migration, Notebook, Operation, SystemState, Task, now
+from .models import (Binding, CheckpointControl, Execution, ExecutionReconciliation, Migration,
+                     Notebook, Operation, RecoveryAction, SystemState, Task, now)
+from .recovery_worker import enqueue_auto, process_control
 from .runtime import ExecutionUnknown, Jupyter, Kubernetes, MutationUnknown, RuntimeMissing, RuntimeUnavailable
 from .settings import Settings
 
@@ -136,7 +138,7 @@ def sync_notebook(settings,ctx,runtime):
     return True
 
 
-def ensure_kernel(settings,ctx,runtime,cluster):
+def ensure_kernel(settings,ctx,runtime,cluster,allow_new=False):
     with settings.session() as session:
         task=session.get(Task,ctx.task_id)
         binding=session.get(Binding,task.id)
@@ -151,7 +153,7 @@ def ensure_kernel(settings,ctx,runtime,cluster):
         observation=cluster.observe(binding.kernel_id,project)
         if observation['pod_uid']!=binding.pod_uid:raise RuntimeMissing('POD_GENERATION_MISMATCH')
         return binding
-    if not binding:
+    if not binding or (binding.state=='CLOSED' and allow_new):
         with settings.session() as session,session.begin():
             # Global slot reservation is serialized, including unknown starts.
             session.scalar(select(SystemState).where(SystemState.id==1).with_for_update())
@@ -159,8 +161,14 @@ def ensure_kernel(settings,ctx,runtime,cluster):
             used=session.scalar(select(func.count()).select_from(Binding).where(Binding.state!='CLOSED'))
             if used>=settings.policy['max_active_kernels']:return None
             task.generation+=1;task.kernel_state='STARTING';task.row_version+=1;task.notebook_sync_state='PENDING'
-            binding=Binding(task_id=task.id,generation=task.generation,state='RESERVED',gateway_id=project['gateway_id'])
-            session.add(binding);session.flush()
+            if not binding:
+                binding=Binding(task_id=task.id,generation=task.generation,state='RESERVED',gateway_id=project['gateway_id'])
+                session.add(binding)
+            else:
+                binding=session.get(Binding,task.id)
+                binding.generation=task.generation;binding.state='RESERVED';binding.gateway_id=project['gateway_id']
+                binding.session_id=None;binding.kernel_id=None;binding.pod_uid=None;binding.node_name=None;binding.checked_at=None
+            session.flush()
     if binding.state not in {'RESERVED','CREATING'}:
         raise RuntimeMissing('KERNEL_BINDING_NOT_ACTIVE')
     matches=runtime.matching_sessions(path)
@@ -200,7 +208,7 @@ def terminate(settings,ctx,runtime,cluster):
         task=ctx.row(session)
         binding=session.get(Binding,task.id)
         operations=session.scalars(select(Operation).where(Operation.task_id==task.id,
-                                  Operation.state.in_({'PENDING','RUNNING','NEEDS_REVIEW'}))).all()
+                                  Operation.kind.in_({'CANCEL','COMPLETE'}),Operation.state.in_({'PENDING','RUNNING','NEEDS_REVIEW'}))).all()
         for operation in operations:operation.state='RUNNING'
         for execution in session.scalars(select(Execution).where(Execution.task_id==task.id,Execution.state.in_({'QUEUED','PREPARING'}))):
             execution.state='CANCELLED';execution.completed_at=now()
@@ -216,7 +224,7 @@ def terminate(settings,ctx,runtime,cluster):
         with settings.session() as session,session.begin():
             task=ctx.row(session)
             task.state='NEEDS_REVIEW';task.last_error_code='TERMINATION_UNCONFIRMED'
-            for operation in session.scalars(select(Operation).where(Operation.task_id==task.id,Operation.state=='RUNNING')):
+            for operation in session.scalars(select(Operation).where(Operation.task_id==task.id,Operation.kind.in_({'CANCEL','COMPLETE'}),Operation.state=='RUNNING')):
                 operation.state='NEEDS_REVIEW';operation.error_code='TERMINATION_UNCONFIRMED'
         return
     with settings.session() as session,session.begin():
@@ -224,11 +232,13 @@ def terminate(settings,ctx,runtime,cluster):
         binding=session.get(Binding,task.id)
         if binding:binding.state='CLOSED'
         task.kernel_state='CLOSED'
-        unknown=session.scalar(select(func.count()).select_from(Execution).where(Execution.task_id==task.id,Execution.state=='UNKNOWN'))
+        reconciled=exists(select(ExecutionReconciliation.id).join(Operation,Operation.id==ExecutionReconciliation.operation_id)
+                          .where(ExecutionReconciliation.execution_id==Execution.id,Operation.state=='SUCCEEDED'))
+        unknown=session.scalar(select(func.count()).select_from(Execution).where(Execution.task_id==task.id,Execution.state=='UNKNOWN',~reconciled))
         task.state='NEEDS_REVIEW' if unknown else task.requested_terminal
         task.requested_terminal=None;task.updated_at=now();task.row_version+=1
         task.notebook_sync_state='PENDING'
-        for operation in session.scalars(select(Operation).where(Operation.task_id==task.id,Operation.state.in_({'RUNNING','NEEDS_REVIEW'}))):
+        for operation in session.scalars(select(Operation).where(Operation.task_id==task.id,Operation.kind.in_({'CANCEL','COMPLETE'}),Operation.state.in_({'RUNNING','NEEDS_REVIEW'}))):
             operation.state='SUCCEEDED';operation.error_code=None
         audit(session,'worker','KERNEL_TERMINATED',ctx.owner,task.id,kernel_id=binding.kernel_id if binding else None)
     sync_notebook(settings,ctx,runtime)
@@ -244,6 +254,7 @@ def process(settings,ctx):
         # One accepted execution per lease gives other tasks a scheduling turn.
         with settings.session() as session,session.begin():
             task=ctx.row(session)
+            task.last_checked_at=now()
             if task.requested_terminal:
                 ctx.cancel.set()
             requested=bool(task.requested_terminal)
@@ -251,9 +262,10 @@ def process(settings,ctx):
             terminate(settings,ctx,runtime,cluster)
             return
         if not sync_notebook(settings,ctx,runtime):return
+        if process_control(settings,ctx,runtime,cluster):return
         with settings.session() as session:
             task=session.get(Task,ctx.task_id)
-            if task.state=='NEEDS_REVIEW':return
+            if task.state in {'NEEDS_REVIEW','SUSPENDED'}:return
             execution=session.scalar(select(Execution).where(Execution.task_id==task.id,
                      Execution.state.in_({'QUEUED','PREPARING'})).order_by(Execution.sequence).limit(1))
             existing=session.get(Binding,task.id)
@@ -304,7 +316,11 @@ def process(settings,ctx):
                 item.error_code='PYTHON_ERROR' if item.state=='FAILED' else None
                 item.completed_at=now();task.state='READY';task.last_error_code=None
                 task.updated_at=now();task.row_version+=1;task.notebook_sync_state='PENDING'
+                if item.state=='SUCCEEDED':enqueue_auto(session,task,item)
+                elif item.state=='FAILED' and session.get(CheckpointControl,task.id):
+                    task.state='NEEDS_REVIEW';task.last_error_code='PYTHON_NODE_FAILED'
                 audit(session,'worker','EXECUTION_FINISHED',item.id,task.id,execution_id=item.id,state=item.state)
+        if process_control(settings,ctx,runtime,cluster):return
         sync_notebook(settings,ctx,runtime)
         with settings.session() as session:
             requested=bool(session.get(Task,ctx.task_id).requested_terminal)
@@ -326,8 +342,12 @@ def candidate_ids(settings):
         cutoff=now()-timedelta(seconds=10)
         pending=exists(select(Execution.id).where(Execution.task_id==Task.id,
                         Execution.state.in_({'QUEUED','PREPARING','DISPATCHING','RUNNING'})))
+        controls=exists(select(RecoveryAction.operation_id).join(Operation,Operation.id==RecoveryAction.operation_id)
+                        .where(RecoveryAction.task_id==Task.id,Operation.state.in_({'PENDING','RUNNING'})))
+        checkpoints=exists(select(CheckpointControl.task_id).where(CheckpointControl.task_id==Task.id,CheckpointControl.required.is_(True)))
         query=select(Task.id).where((Task.notebook_sync_state!='SYNCED') |
                (Task.state.not_in(TERMINAL_TASKS) & ((Task.requested_terminal.is_not(None)) |
+               controls | ((Task.state!='NEEDS_REVIEW') & checkpoints) |
                ((Task.state!='NEEDS_REVIEW') & (pending | (Task.kernel_state=='ACTIVE') &
                 ((Task.last_checked_at.is_(None)) | (Task.last_checked_at<cutoff))))))).order_by(func.coalesce(Task.last_checked_at,Task.created_at),Task.updated_at).limit(32)
         return list(session.scalars(query))
@@ -374,7 +394,7 @@ def main():
     logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
     settings=Settings()
     with settings.session() as session:
-        if set(session.scalars(select(Migration.version)))!={'0001'}:raise RuntimeError('Schema 0001 required')
+        if set(session.scalars(select(Migration.version)))!={'0001','0002'}:raise RuntimeError('Schema 0001+0002 required')
     stopping=threading.Event()
     signal.signal(signal.SIGTERM,lambda *_:stopping.set())
     signal.signal(signal.SIGINT,lambda *_:stopping.set())
