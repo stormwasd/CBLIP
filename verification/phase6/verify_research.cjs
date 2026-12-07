@@ -71,9 +71,10 @@ const { chromium } = require('playwright');
     }
     passed('Cross-user Notebook/result and Kernel endpoints deny the other identity');
     const info=await execute(a,a.session,"from pathlib import Path\nassert not Path('/home/research-b').exists()\nassert value==42\nprint('PRIVATE_MOUNTS_CONFIRMED')");assert(info.reply.status==='ok','Python isolation assertion failed');
-    const second=await (await request(a,'POST','/api/kernels',{name:'python3'})).json();
     const token=await a.page.evaluate(()=>decodeURIComponent(document.cookie.split('; ').find(c=>c.startsWith('_xsrf='))?.slice(6)||''));
-    const refused=await a.ctx.request.post(a.prefix+'/api/kernels',{data:{name:'python3'},headers:{'X-XSRFToken':token}});assert(refused.status()===429,'Kernel quota not enforced');await request(a,'DELETE','/api/kernels/'+second.id);
+    const racing=await Promise.all([0,1].map(()=>a.ctx.request.post(a.prefix+'/api/kernels',{data:{name:'python3'},headers:{'X-XSRFToken':token}})));
+    assert(racing.map(r=>r.status()).sort().join(',')==='201,429','Concurrent Kernel count limit not enforced');
+    const second=await racing.find(r=>r.status()===201).json();await request(a,'DELETE','/api/kernels/'+second.id);
     passed('Non-root research Python has no business/cluster mounts; personal Kernel count limit rejects an extra Kernel');
     report.samples=clients.map(c=>({user:c.name,folder:c.folder,notebook_url:c.prefix+'/lab/tree/'+c.folder+'/research.ipynb',kernel_id:c.session.kernel.id,session_id:c.session.id}));
     for(const c of clients)await c.ctx.storageState({path:path.resolve('verification/phase1/.runtime/'+c.name+'-browser-state.json')});
