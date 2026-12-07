@@ -17,15 +17,16 @@ def model(*args):return json.loads(k('-n','cblip-research',*args,'-o','json'))
 
 def main():
     report={'status':'FAIL','checks':[],'captured_at':datetime.now(timezone.utc).isoformat(),
-       'scope':'Two owned development users on one real K3s node. Separate home PVCs, live network policy, Hub restart and Pod resources; no multi-node/storage quota/GPU/SSO claim.'}
+       'scope':'Two owned CPU development users on one real K3s node. Separate home PVCs, live network policy, Hub restart and Pod resources. GPU/capacity separately tested; no multi-node/SSO claim.'}
     def passed(name,**values):report['checks'].append({'name':name,'status':'PASS',**values});print('PASS: '+name,flush=True)
     try:
+        settings=json.loads(Path('.deploy/research/research.json').read_text())
         pods=model('get','pods','-l','component=singleuser-server')['items'];assert len(pods)==2
         by_user={p['metadata']['labels']['hub.jupyter.org/username']:p for p in pods}
         for user,pod in by_user.items():
             spec=pod['spec'];assert spec['automountServiceAccountToken'] is False
             assert spec['containers'][0]['securityContext'].get('runAsUser',spec['securityContext'].get('runAsUser'))==1000
-            assert [v['persistentVolumeClaim']['claimName'] for v in spec['volumes'] if 'persistentVolumeClaim' in v]==['home-'+user]
+            assert [v['persistentVolumeClaim']['claimName'] for v in spec['volumes'] if 'persistentVolumeClaim' in v]==[settings.get('home_claim_prefix','home-')+user]
             assert not any('hostPath' in v or 'secret' in v for v in spec['volumes'])
             container=spec['containers'][0];assert container['resources']['limits']['cpu']=='1'
             assert container['resources']['limits']['memory']=='805306368'

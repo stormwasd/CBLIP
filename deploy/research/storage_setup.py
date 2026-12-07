@@ -12,6 +12,31 @@ from pathlib import Path
 CAPACITY=2*1024**3
 
 
+def direct_io(user):
+    """Avoid charging two filesystem caches to a memory-limited user Pod.
+
+    A short-lived infrastructure container touches only the loop device whose
+    backing file exactly matches this project's personal volume.
+    """
+    image=os.environ.get('RESEARCH_IMAGE')
+    if not image:raise RuntimeError('Locked RESEARCH_IMAGE required for volume maintenance')
+    code='''import fcntl,os
+from pathlib import Path
+expected='/cblip-storage/research/volume-images/'+os.environ['VOLUME_USER']+'.ext4'
+matches=[p for p in Path('/sys/block').glob('loop*/loop/backing_file') if p.read_text().strip()==expected]
+if len(matches)!=1:raise RuntimeError('Expected one project loop device')
+device='/dev/'+matches[0].parts[3]
+fd=os.open(device,os.O_RDWR)
+try: fcntl.ioctl(fd,0x4C08,1)
+finally: os.close(fd)
+if matches[0].with_name('dio').read_text().strip()!='1':raise RuntimeError('Direct loop I/O was not enabled')
+print('Project volume direct I/O enabled')
+'''
+    subprocess.run(['docker','run','--rm','-i','--network','none','--privileged','--user','0',
+        '--label','app=cblip-research','--label','component=volume-maintenance',
+        '-e','VOLUME_USER='+user,image,'python','-'],input=code,text=True,check=True)
+
+
 def run(*args,**kwargs):return subprocess.check_output(args,text=True,**kwargs).strip()
 def node(*args,**kwargs):return run('docker','exec','cblip-runtime-k3s',*args,**kwargs)
 
@@ -92,6 +117,7 @@ def main():
             node('mount','-t','ext4','-o','loop,nosuid,nodev','/cblip-storage/research/volume-images/'+user+'.ext4',target)
         actual=node('stat','-f','-c','%T',target)
         if actual not in {'ext2/ext3','ext4'}:raise RuntimeError('Capacity mount is not an ext4 filesystem')
+        direct_io(user)
         # Never overwrite a later migrated home with the old source on rerun.
         marker=subprocess.run(['docker','exec','cblip-runtime-k3s','test','-f',target+'/.cblip-volume.json'],capture_output=True).returncode==0
         before=tree_hash(source)

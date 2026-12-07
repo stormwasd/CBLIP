@@ -32,6 +32,7 @@ def main():
     active = set()
     nonce = str(time.time_ns())
     fixture = 'phase6-capacity-' + nonce
+    guard_pod = 'cblip-capacity-guard-' + nonce
 
     def hub(method, path, body=None):
         request = urllib.request.Request('http://192.168.0.24:18769/hub/api' + path,
@@ -107,6 +108,15 @@ def main():
         pods = json.loads(k('get', 'pods', '-l', 'component=singleuser-server', '-o', 'json'))['items']
         assert not any(p['metadata']['name'] == 'research-research-b' for p in pods)
         passed('Occupied GPU is rejected without a queued or CPU fallback personal Pod', http_status=status)
+        quota_probe = {'apiVersion':'v1','kind':'Pod','metadata':{'name':'cblip-gpu-quota-'+nonce,
+            'labels':{'app':'cblip-research','component':'verification'}},'spec':{
+            'automountServiceAccountToken':False,'restartPolicy':'Never','containers':[{'name':'probe',
+            'image':a['spec']['containers'][0]['image'],'imagePullPolicy':'Never','command':['sleep','30'],
+            'resources':{'limits':{'nvidia.com/gpu':'1'}}}]}}
+        denied = subprocess.run(['docker','exec','-i','cblip-runtime-k3s','kubectl','-n',NS,'create','-f','-'],
+            input=json.dumps(quota_probe),capture_output=True,text=True,timeout=30)
+        assert denied.returncode and 'exceeded quota' in denied.stderr.lower(), denied.stderr
+        passed('Kubernetes ResourceQuota atomically rejects an additional GPU allocation')
 
         b = start('research-b', 'cpu')
         assert 'nvidia.com/gpu' not in b['spec']['containers'][0]['resources']['limits']
@@ -163,10 +173,39 @@ with tempfile.TemporaryDirectory() as d:
 ''')
         assert 'UNMOUNTED_REJECTED' in guard
         passed('Storage guard rejects an ordinary directory even with a matching volume marker')
+        guard_manifest={'apiVersion':'v1','kind':'Pod','metadata':{'name':guard_pod,
+            'labels':{'app':'cblip-research','component':'verification'}},'spec':{
+            'automountServiceAccountToken':False,'restartPolicy':'Never',
+            'securityContext':{'runAsUser':1000,'runAsGroup':1000,'fsGroup':1000,'runAsNonRoot':True},
+            'volumes':[{'name':'home','emptyDir':{}}],
+            'initContainers':[
+                {'name':'fixture','image':a['spec']['containers'][0]['image'],'imagePullPolicy':'Never',
+                 'command':['python','-c',"from pathlib import Path; Path('/storage/.cblip-volume.json').write_text('{\"user\":\"research-a\",\"capacity_bytes\":2147483648}')"],
+                 'volumeMounts':[{'name':'home','mountPath':'/storage'}]},
+                {'name':'verify-home-capacity','image':a['spec']['containers'][0]['image'],'imagePullPolicy':'Never',
+                 'command':['python','/opt/research/storage_guard.py'],
+                 'env':[{'name':'CBLIP_STORAGE_USER','value':'research-a'},{'name':'CBLIP_STORAGE_CAPACITY','value':'2147483648'}],
+                 'volumeMounts':[{'name':'home','mountPath':'/storage','readOnly':True}]}],
+            'containers':[{'name':'must-not-start','image':a['spec']['containers'][0]['image'],
+                'imagePullPolicy':'Never','command':['sleep','30']}]}}
+        k('create','-f','-',code=json.dumps(guard_manifest))
+        for _ in range(50):
+            state=json.loads(k('get','pod',guard_pod,'-o','json'))
+            rejected=next((s for s in state['status'].get('initContainerStatuses',[]) if s['name']=='verify-home-capacity'),{})
+            terminated=rejected.get('state',{}).get('terminated')
+            if terminated:
+                assert terminated['exitCode']!=0
+                assert not any(s.get('state',{}).get('running') for s in state['status'].get('containerStatuses',[]))
+                break
+            time.sleep(1)
+        else:raise TimeoutError('Invalid home init did not fail closed')
+        passed('Actual initContainer blocks server startup on a falsely marked unbounded home')
         report['status'] = 'PASS'
     except Exception as error:
         report['error'] = type(error).__name__ + ': ' + str(error)
     finally:
+        try:k('delete','pod',guard_pod,'--ignore-not-found=true','--wait=true')
+        except Exception as error:report.setdefault('cleanup_errors',[]).append(str(error))
         for name in list(active):
             try:
                 execute(name, "from pathlib import Path\n(Path('/home/lab')/" + repr(fixture) + ").unlink(missing_ok=True)\n")
