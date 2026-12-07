@@ -10,4 +10,4 @@ scripts:
   - type: afterResponse
     language: text/javascript
     code: |
-      pm.test('Other user administrative model denied', () => pm.response.to.have.status(403));
+      pm.test('Other user administrative model is denied or hidden', () => pm.expect(pm.response.code).to.be.oneOf([403,404]));

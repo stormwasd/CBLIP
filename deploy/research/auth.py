@@ -29,6 +29,11 @@ class DevelopmentAuthenticator(Authenticator):
     async def refresh_user(self,user,handler=None):
         return {'name':user.name,'admin':False} if accounts().get(user.name,{}).get('enabled',False) else False
 
+    async def check_allowed(self,username,authentication=None):
+        # Hub removes deleted users from its in-memory allowed_users set.
+        # A later explicit enable must work without restarting the Hub.
+        return accounts().get(username,{}).get('enabled',False)
+
 
 async def enforce_account(spawner):
     # Re-read the allowlist on every spawn, including existing Hub users.
