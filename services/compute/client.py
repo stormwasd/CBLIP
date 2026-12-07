@@ -9,6 +9,18 @@ import uuid
 from pathlib import Path
 
 
+def request_json(opener,request):
+    """Retry bounded read transport failures; never replay a mutation."""
+    for attempt in range(4):
+        try:
+            with opener.open(request,timeout=15) as response:return json.load(response)
+        except urllib.error.HTTPError as error:
+            raise RuntimeError(str(error.code)+' '+error.read().decode()) from None
+        except (urllib.error.URLError,TimeoutError,ConnectionError):
+            if request.get_method()!='GET' or attempt==3:raise
+            time.sleep(.5*(attempt+1))
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--url',default=os.getenv('COMPUTE_URL','http://192.168.0.24:18767'))
@@ -45,10 +57,7 @@ def main():
         if key:headers['Idempotency-Key']=key
         request=urllib.request.Request(args.url+'/api/v1'+path,
               data=json.dumps(payload).encode() if payload is not None else None,headers=headers,method=method)
-        try:
-            with opener.open(request,timeout=15) as response:return json.load(response)
-        except urllib.error.HTTPError as error:
-            raise RuntimeError(str(error.code)+' '+error.read().decode()) from None
+        return request_json(opener,request)
     def wait(execution_id):
         for _ in range(120):
             result=call('GET','/executions/'+execution_id)

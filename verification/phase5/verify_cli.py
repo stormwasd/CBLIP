@@ -1,6 +1,7 @@
 """Run the shipped CLI against live services, then explicitly complete its task."""
 import json
 import subprocess
+import re
 import sys
 from pathlib import Path
 
@@ -16,6 +17,8 @@ def main():
     try:
         run=subprocess.run([sys.executable,'services/compute/client.py','recycle-demo'],cwd=ROOT,
                            capture_output=True,text=True,timeout=240)
+        created=re.search(r'task_[0-9a-f]{32}',run.stdout)
+        if created:tid=created.group()
         if run.returncode:raise AssertionError('CLI failed: '+run.stderr[-1500:]+' '+run.stdout[-1500:])
         result=json.loads('{'+run.stdout.split('\n{',1)[1]);tid=result['task']['id']
         assert result['restored_in_new_kernel'] and result['task']['generation']==2
