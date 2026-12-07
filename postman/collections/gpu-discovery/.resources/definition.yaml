@@ -1,0 +1,5 @@
+$kind: collection
+name: Live GPU discovery and current-identity allocation
+description: Real Hub endpoint; cookies exported privately, never uploaded.
+variables:
+  base_url: http://192.168.0.24:18769

@@ -1,0 +1,13 @@
+$kind: http-request
+name: Ordinary user cannot request another identity view
+order: 3000
+method: GET
+url: '{{base_url}}/hub/api/resources/gpus?user=research-b'
+headers:
+  Cookie: '{{hub_cookie}}'
+  X-XSRFToken: '{{hub_xsrf}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Identity override rejected', () => pm.response.to.have.status(400));

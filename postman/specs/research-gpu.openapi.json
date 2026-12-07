@@ -1,0 +1,340 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CBLIP research GPU discovery",
+    "version": "1.0.0",
+    "description": "Authenticated advisory Kubernetes scheduling slots. No reservation or VRAM/utilization guarantee. Unknown inventory is 503, real zero GPUs is 200."
+  },
+  "servers": [
+    {
+      "url": "http://192.168.0.24:18769/hub"
+    }
+  ],
+  "paths": {
+    "/api/resources/gpus": {
+      "get": {
+        "operationId": "getResearchGpuResources",
+        "summary": "Return current identity GPU inventory and storage/quota-constrained allocation view",
+        "security": [
+          {
+            "hubCookie": []
+          },
+          {
+            "hubToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-XSRFToken",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Required with Hub cookie authentication."
+          },
+          {
+            "name": "user",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only research-operator may select an enabled development identity. Ordinary users get 400 if a query is supplied."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Complete short-lived inventory snapshot; zero resources is a valid result.",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "const": "no-store"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "status",
+                    "observed_at",
+                    "cache_age_seconds",
+                    "resource_unit",
+                    "resources",
+                    "nodes",
+                    "namespace_quota",
+                    "pending_requested",
+                    "allocation",
+                    "limitations"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "ok"
+                    },
+                    "observed_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "cache_age_seconds": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "resource_unit": {
+                      "const": "kubernetes_scheduler_slot"
+                    },
+                    "limitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "resources": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "required": [
+                          "capacity",
+                          "allocatable",
+                          "requested",
+                          "free"
+                        ],
+                        "properties": {
+                          "capacity": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "allocatable": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "requested": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "free": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        }
+                      }
+                    },
+                    "pending_requested": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "nodes": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "capacity",
+                              "allocatable",
+                              "requested",
+                              "free"
+                            ],
+                            "properties": {
+                              "capacity": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "allocatable": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "requested": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "free": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "model",
+                              "resource",
+                              "supported",
+                              "eligible",
+                              "excluded_reasons"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "model": {
+                                "type": "string"
+                              },
+                              "resource": {
+                                "type": "string"
+                              },
+                              "supported": {
+                                "type": "boolean"
+                              },
+                              "eligible": {
+                                "type": "boolean"
+                              },
+                              "excluded_reasons": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "namespace_quota": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "hard",
+                          "used"
+                        ],
+                        "properties": {
+                          "hard": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "used": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "allocation": {
+                      "type": "object",
+                      "required": [
+                        "allowed",
+                        "mode",
+                        "available",
+                        "profiles",
+                        "blocked_reasons"
+                      ],
+                      "properties": {
+                        "allowed": {
+                          "type": "boolean"
+                        },
+                        "mode": {
+                          "enum": [
+                            "auto",
+                            "enabled",
+                            "disabled"
+                          ]
+                        },
+                        "available": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "profiles": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "resource",
+                              "model",
+                              "slug",
+                              "available",
+                              "nodes",
+                              "eligible_free",
+                              "eligible_allocatable",
+                              "quota_remaining"
+                            ],
+                            "properties": {
+                              "resource": {
+                                "type": "string"
+                              },
+                              "model": {
+                                "type": "string"
+                              },
+                              "slug": {
+                                "type": "string",
+                                "pattern": "^gpu-[a-f0-9]{16}$"
+                              },
+                              "available": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "eligible_free": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "eligible_allocatable": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "quota_remaining": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 0
+                              },
+                              "nodes": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "blocked_reasons": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid resource-view query"
+          },
+          "403": {
+            "description": "Anonymous, disabled or unauthorized identity"
+          },
+          "503": {
+            "description": "Collector or Kubernetes unavailable, access denied, safety bound exceeded or incomplete snapshot. No stale free-count fallback."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "hubCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "jupyterhub-hub-login"
+      },
+      "hubToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "description": "Existing JupyterHub token scheme: token <private-token>. Only enabled identities or explicitly authorized research-operator."
+      }
+    }
+  }
+}

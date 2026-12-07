@@ -18,7 +18,7 @@ docker build -f deploy/research/Dockerfile -t "$RESEARCH_IMAGE" .
 docker build -f deploy/research/Dockerfile.proxy -t "$RESEARCH_PROXY_IMAGE" .
 if test -f .deploy/research/overrides.json; then
   quota="$(python3 -c 'import json;print(json.load(open(".deploy/research/overrides.json")).get("storage_hard_quota_enforced",False))')"
-  gpu="$(python3 -c 'import json;print(json.load(open(".deploy/research/overrides.json")).get("gpu_enabled",False))')"
+  gpu="$(python3 -c 'import json;v=json.load(open(".deploy/research/overrides.json"));print(v.get("gpu_local_setup",v.get("gpu_enabled",False)))')"
   if test "$quota" = True; then python3 deploy/research/storage_setup.py; fi
   if test "$gpu" = True; then python3 deploy/research/gpu_setup.py; fi
 fi
@@ -40,6 +40,7 @@ for file in users.json proxy-token operator-token; do docker cp ".deploy/researc
 docker exec cblip-runtime-k3s rm /tmp/cblip-research-users.json /tmp/cblip-research-proxy-token /tmp/cblip-research-operator-token
 docker cp .deploy/research/resources.json cblip-runtime-k3s:/tmp/cblip-research-resources.json
 "${k[@]}" apply -f /tmp/cblip-research-resources.json
+"${k[@]}" rollout status deployment/gpu-inventory --timeout=150s
 "${k[@]}" rollout restart deployment/proxy
 "${k[@]}" rollout status deployment/proxy --timeout=150s
 "${k[@]}" rollout restart deployment/hub

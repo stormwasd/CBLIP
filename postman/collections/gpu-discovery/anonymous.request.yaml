@@ -1,0 +1,10 @@
+$kind: http-request
+name: Anonymous GPU inventory is denied
+order: 1000
+method: GET
+url: '{{base_url}}/hub/api/resources/gpus'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Anonymous denied', () => pm.response.to.have.status(403));

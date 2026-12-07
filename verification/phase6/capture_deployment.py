@@ -44,7 +44,7 @@ def main():
     for port,route in [(18764,'/'),(18766,'/runtime/login'),(18767,'/readyz'),(18768,'/tasks/login'),(18769,'/hub/health')]:
         with opener.open('http://192.168.0.24:'+str(port)+route,timeout=5) as response:report['http'][str(port)]=response.status
     report['disk_free_bytes']={p:shutil.disk_usage(p).free for p in ['/','/data/cubelet']}
-    assert all(d['replicas']==d['ready']==1 for d in report['research_deployments'])
+    assert all(d['replicas']==d['ready'] and d['ready']>=1 for d in report['research_deployments'])
     assert all(p['phase']=='Running' and p['ready'] for p in report['research_pods'])
     assert all(p['phase']=='Bound' for p in report['research_pvcs'])
     assert all(d['ready']==1 for d in report['task_deployments'])

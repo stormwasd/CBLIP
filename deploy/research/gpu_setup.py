@@ -14,10 +14,21 @@ def run(*args,**kwargs):return subprocess.check_output(args,text=True,**kwargs).
 def main():
     root=Path(os.environ['CBLIP_RUNTIME_ROOT']).resolve()
     if not root.is_absolute() or root==Path('/'):raise ValueError('Explicit project runtime root required')
-    version=run('nvidia-smi','--query-gpu=driver_version','--format=csv,noheader').splitlines()[0]
+    if not shutil.which('nvidia-smi'):
+        print('No NVIDIA management tool; no local GPU provisioning required')
+        return
+    probe=subprocess.run(['nvidia-smi','--query-gpu=driver_version','--format=csv,noheader'],text=True,capture_output=True,timeout=15)
+    if probe.returncode==6 or (probe.returncode==0 and not probe.stdout.strip()):
+        print('No local NVIDIA GPU detected; CPU deployment continues')
+        return
+    if probe.returncode:raise RuntimeError('NVIDIA driver probe failed; GPU state is unknown')
+    version=probe.stdout.strip().splitlines()[0]
+    nodes=json.loads(run('docker','exec','cblip-runtime-k3s','kubectl','get','nodes','-o','json'))['items']
+    if len(nodes)!=1:raise RuntimeError('Local CDI adapter is only for the owned single-node Docker K3s; managed clusters use their existing GPU Operator/device plugin')
+    node=nodes[0];node_name=node['metadata']['name'];hostname=node['metadata']['labels']['kubernetes.io/hostname']
     spec=json.loads(run('nvidia-ctk','cdi','generate','--format=json',stderr=subprocess.DEVNULL))
     devices=[d for d in spec['devices'] if d['name'].startswith('GPU-')]
-    if len(devices)!=1:raise RuntimeError('This deployment contract requires one identified physical GPU')
+    if not devices:raise RuntimeError('NVIDIA GPU found but Toolkit returned no UUID-scoped CDI devices')
     destination=root/'k3s/cblip-nvidia-driver'/version;destination.mkdir(parents=True,exist_ok=True)
     node_root='/var/lib/rancher/k3s/cblip-nvidia-driver/'+version
     aliases={'libcuda.so.':['libcuda.so','libcuda.so.1'],'libnvidia-ml.so.':['libnvidia-ml.so.1'],
@@ -40,8 +51,9 @@ def main():
     if not any(f['name'].startswith('libcuda.so.') for f in files) or not any(f['name'].startswith('libnvidia-ml.so.') for f in files):
         raise RuntimeError('Compute and NVML libraries are required')
     global_nodes=[n for n in spec['containerEdits'].get('deviceNodes',[]) if n['path'] in {'/dev/nvidiactl','/dev/nvidia-uvm','/dev/nvidia-uvm-tools'}]
-    gpu_nodes=[n for n in devices[0]['containerEdits']['deviceNodes'] if n['path'].startswith('/dev/nvidia')]
-    cdi={'cdiVersion':'0.7.0','kind':'k8s.device-plugin.nvidia.com/gpu','devices':[{'name':devices[0]['name'],'containerEdits':{'deviceNodes':gpu_nodes}}],
+    cdi={'cdiVersion':'0.7.0','kind':'k8s.device-plugin.nvidia.com/gpu','devices':[
+        {'name':device['name'],'containerEdits':{'deviceNodes':[n for n in device['containerEdits']['deviceNodes'] if n['path'].startswith('/dev/nvidia')]}}
+        for device in devices],
         'containerEdits':{'deviceNodes':global_nodes,'mounts':mounts,'env':['LD_LIBRARY_PATH=/opt/cblip/nvidia','NVIDIA_VISIBLE_DEVICES=void']}}
     private=Path('.deploy/research/gpu');private.mkdir(parents=True,exist_ok=True)
     (private/'nvidia.json').write_text(json.dumps(cdi,indent=2)+'\n')
@@ -59,7 +71,7 @@ def main():
     labels={'app':'cblip-research','component':'gpu-device-plugin'}
     manifest={'apiVersion':'apps/v1','kind':'DaemonSet','metadata':{'name':'cblip-research-gpu-plugin','namespace':'cblip-research','labels':labels},
       'spec':{'selector':{'matchLabels':labels},'template':{'metadata':{'labels':labels},'spec':{
-        'automountServiceAccountToken':False,'securityContext':{'fsGroup':31001},'nodeSelector':{'kubernetes.io/hostname':'cblip-runtime-node'},
+        'automountServiceAccountToken':False,'securityContext':{'fsGroup':31001},'nodeSelector':{'kubernetes.io/hostname':hostname},
         'containers':[{'name':'plugin','image':image,'imagePullPolicy':'Never',
           'env':[{'name':'DEVICE_LIST_STRATEGY','value':'cdi-cri'},{'name':'FAIL_ON_INIT_ERROR','value':'true'},
                  {'name':'LD_LIBRARY_PATH','value':'/opt/cblip/nvidia'},{'name':'NVIDIA_DEV_ROOT','value':'/' }],
@@ -79,11 +91,16 @@ def main():
     subprocess.run(['docker','exec','cblip-runtime-k3s','kubectl','-n','cblip-research','rollout','status','daemonset/cblip-research-gpu-plugin','--timeout=90s'],check=True)
     for attempt in range(30):
         nodes=json.loads(run('docker','exec','cblip-runtime-k3s','kubectl','get','nodes','-o','json'))['items']
-        if len(nodes)==1 and nodes[0]['status'].get('allocatable',{}).get('nvidia.com/gpu')=='1':break
+        if any(n['metadata']['name']==node_name and int(n['status'].get('allocatable',{}).get('nvidia.com/gpu','0'))==len(devices) for n in nodes):break
         time.sleep(1)
-    else:raise RuntimeError('Device plugin is not advertising one allocatable GPU')
-    (private/'driver.json').write_text(json.dumps({'driver_version':version,'uuid':devices[0]['name'],'libraries':files,'cdi_kind':cdi['kind']},indent=2)+'\n')
-    print('Project CDI and one UUID-scoped device-plugin prepared; host runtime configuration unchanged')
+    else:raise RuntimeError('Device plugin GPU count does not match detected UUID devices')
+    models=run('nvidia-smi','--query-gpu=name','--format=csv,noheader').splitlines()
+    import re
+    model=re.sub('[^A-Za-z0-9_.-]','-',models[0])[:63].strip('-.') if len(set(models))==1 else 'mixed-NVIDIA'
+    subprocess.run(['docker','exec','cblip-runtime-k3s','kubectl','label','node',node_name,'cblip.io/gpu-model='+model,'--overwrite'],check=True)
+    (private/'driver.json').write_text(json.dumps({'driver_version':version,'uuids':[d['name'] for d in devices],
+        'models':models,'libraries':files,'cdi_kind':cdi['kind']},indent=2)+'\n')
+    print('Project CDI and UUID-scoped device-plugin prepared for '+str(len(devices))+' GPU(s); host runtime configuration unchanged')
 
 
 if __name__=='__main__':main()

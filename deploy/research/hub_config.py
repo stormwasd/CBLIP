@@ -2,10 +2,14 @@ import json
 import os
 from pathlib import Path
 
-from auth import DevelopmentAuthenticator,accounts,enforce_account
+from auth import DevelopmentAuthenticator,accounts
+from gpu_runtime import GPUResourceHandler, InventoryClient, admission_callback, profiles_callback
 
 c=get_config()  # noqa: F821
 settings=json.loads(Path('/run/config/research.json').read_text())
+inventory_client=InventoryClient()
+c.JupyterHub.extra_handlers=[(r'/api/resources/gpus',GPUResourceHandler,{
+    'runtime_config':settings,'inventory_client':inventory_client})]
 c.JupyterHub.bind_url='http://:8000/'
 c.JupyterHub.hub_bind_url='http://:8081/'
 c.JupyterHub.hub_connect_url='http://hub:8081'
@@ -32,7 +36,8 @@ c.ConfigurableHTTPProxy.api_url='http://proxy-api:8001'
 c.ConfigurableHTTPProxy.auth_token=Path('/run/research/proxy-token').read_text().strip()
 c.KubeSpawner.namespace='cblip-research'
 c.KubeSpawner.image=settings['image']
-c.KubeSpawner.image_pull_policy='Never'
+c.KubeSpawner.image_pull_policy=settings.get('image_pull_policy','Never')
+c.KubeSpawner.node_selector=settings.get('home_node_selector',{})
 c.KubeSpawner.pod_name_template='research-{username}'
 c.KubeSpawner.common_labels={'app':'cblip-research','component':'singleuser'}
 c.KubeSpawner.service_account='singleuser'
@@ -54,21 +59,15 @@ c.KubeSpawner.cmd=['jupyterhub-singleuser']
 c.KubeSpawner.args=['--config=/opt/research/singleuser_config.py']
 c.KubeSpawner.start_timeout=120
 c.KubeSpawner.http_timeout=60
-c.KubeSpawner.pre_spawn_hook=enforce_account
+c.KubeSpawner.pre_spawn_hook=admission_callback(settings,inventory_client)
 c.KubeSpawner.environment={'JUPYTER_CONFIG_DIR':'/tmp/jupyter-config','JUPYTER_DATA_DIR':'/tmp/jupyter-data','JUPYTER_RUNTIME_DIR':'/tmp/jupyter-runtime','CBLIP_RESEARCH_KERNEL_LIMIT':str(settings['max_kernels_per_user'])}
 c.KubeSpawner.extra_pod_config={'enableServiceLinks':False}
 c.KubeSpawner.extra_resource_guarantees={'ephemeral-storage':'128Mi'}
 c.KubeSpawner.extra_resource_limits={'ephemeral-storage':'1Gi'}
 if settings.get('storage_hard_quota_enforced'):
-    c.KubeSpawner.init_containers=[{'name':'verify-home-capacity','image':settings['image'],'imagePullPolicy':'Never',
+    c.KubeSpawner.init_containers=[{'name':'verify-home-capacity','image':settings['image'],'imagePullPolicy':settings.get('image_pull_policy','Never'),
         'command':['python','/opt/research/storage_guard.py'],
         'env':[{'name':'CBLIP_STORAGE_USER','value':'{username}'},{'name':'CBLIP_STORAGE_CAPACITY','value':str(settings['home_capacity_bytes'])}],
         'volumeMounts':[{'name':'home','mountPath':'/storage','readOnly':True}],
         'securityContext':{'runAsUser':1000,'runAsNonRoot':True,'allowPrivilegeEscalation':False,'capabilities':{'drop':['ALL']}}}]
-if settings.get('gpu_enabled'):
-    c.KubeSpawner.profile_list=[
-      {'display_name':'CPU · 1核 / 768MiB','slug':'cpu','default':True,
-       'kubespawner_override':{'extra_resource_limits':{'ephemeral-storage':'1Gi','nvidia.com/gpu':None}}},
-      {'display_name':'GPU · RTX 5060 Ti / 768MiB主机内存','slug':'gpu',
-       'description':'申请1个集群GPU名额；宿主已有其他GPU负载，不承诺集群外的显存独占。',
-       'kubespawner_override':{'extra_resource_limits':{'ephemeral-storage':'1Gi','nvidia.com/gpu':'1'}}}]
+c.KubeSpawner.profile_list=profiles_callback(settings,inventory_client)

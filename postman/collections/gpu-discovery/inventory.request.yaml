@@ -1,0 +1,31 @@
+$kind: http-request
+name: Live GPU scheduling inventory
+order: 2000
+method: GET
+url: '{{base_url}}/hub/api/resources/gpus'
+headers:
+  Cookie: '{{hub_cookie}}'
+  X-XSRFToken: '{{hub_xsrf}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Authenticated inventory is complete', () => pm.response.to.have.status(200));
+      const result = pm.response.json();
+      pm.test('Scheduling units are explicit', () => pm.expect(result.resource_unit).to.eql('kubernetes_scheduler_slot'));
+      pm.test('Fresh snapshot, no HTTP caching', () => {
+        pm.expect(result.status).to.eql('ok');
+        pm.expect(result.cache_age_seconds).to.be.within(0,15);
+        pm.expect(Date.parse(result.observed_at)).to.be.a('number');
+        pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');
+      });
+      pm.test('Resource arithmetic and no tenant workload identity leaks', () => {
+        for (const node of result.nodes) {
+          pm.expect(node.free).to.eql(Math.max(node.allocatable-node.requested,0));
+          pm.expect(node).not.to.have.property('pods');
+          pm.expect(node).not.to.have.property('labels');
+        }
+        pm.expect(result).not.to.have.property('claims');
+        pm.expect(result).not.to.have.property('pods');
+        pm.expect(result.allocation.available).to.be.at.least(0);
+      });
