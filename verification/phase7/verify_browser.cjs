@@ -39,6 +39,14 @@ const { chromium } = require('playwright');
     }
     await page.getByText(dashboard.panels[0].title, { exact: true }).first().scrollIntoViewIfNeeded();
     await page.waitForLoadState('networkidle');
+    const renderedQueries = await context.request.post(access.url + '/api/ds/query', {
+      data: { from: String(Date.now() - 300000), to: String(Date.now()), queries: [{ refId: 'A',
+        datasource: { type: 'prometheus', uid: 'cblip-prometheus' }, expr: 'cblip_collection_success', instant: true, range: false }] }
+    });
+    assert(renderedQueries.ok(), 'Native panel query request failed');
+    const nativeResult = (await renderedQueries.json()).results.A;
+    assert(!nativeResult.error && nativeResult.frames.length >= 4, 'Native panel query lacks actual data');
+    assert(nativeResult.frames.every(f => f.data.values[f.data.values.length - 1].every(v => v === 1)), 'Native panel query returned an unhealthy source');
     assert(report.page_errors.length === 0 && report.query_errors.length === 0, 'Browser/query errors detected');
     await page.screenshot({ path: path.join(output, 'dashboard.png'), fullPage: true });
     report.panel_count = dashboard.panels.length;
