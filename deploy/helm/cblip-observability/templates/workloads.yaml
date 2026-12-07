@@ -1,0 +1,120 @@
+{{- range $component := list "ops-exporter" "prometheus" "grafana" "alertmanager" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $component }}
+  labels: {app: cblip-ops, component: {{ $component }}}
+spec:
+  replicas: {{ if eq $component "ops-exporter" }}{{ $.Values.exporterReplicas }}{{ else }}1{{ end }}
+  strategy: {{ if eq $component "ops-exporter" }}{type: RollingUpdate, rollingUpdate: {maxUnavailable: 0, maxSurge: 1}}{{ else }}{type: Recreate}{{ end }}
+  selector:
+    matchLabels: {app: cblip-ops, component: {{ $component }}}
+  template:
+    metadata:
+      labels: {app: cblip-ops, component: {{ $component }}}
+      annotations:
+        cblip.io/config: {{ include (print $.Template.BasePath "/config.yaml") $ | sha256sum }}
+    spec:
+      nodeSelector: {{ $.Values.nodeSelector | toJson }}
+      automountServiceAccountToken: {{ eq $component "ops-exporter" }}
+      {{- if eq $component "ops-exporter" }}
+      serviceAccountName: ops-exporter
+      {{- end }}
+      securityContext: {runAsUser: 1000, runAsGroup: 1000, fsGroup: 1000, runAsNonRoot: true}
+      terminationGracePeriodSeconds: 20
+      containers:
+      - name: {{ $component }}
+        {{- if eq $component "ops-exporter" }}
+        image: {{ $.Values.images.exporter | quote }}
+        {{- else }}
+        image: {{ index $.Values.images $component | quote }}
+        {{- end }}
+        imagePullPolicy: {{ $.Values.imagePullPolicy }}
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}, seccompProfile: {type: RuntimeDefault}}
+        resources:
+          requests: {cpu: 25m, memory: {{ if eq $component "prometheus" }}256Mi{{ else }}64Mi{{ end }}}
+          limits: {cpu: 500m, memory: {{ if eq $component "prometheus" }}768Mi{{ else if eq $component "grafana" }}512Mi{{ else }}256Mi{{ end }}}
+        {{- if eq $component "ops-exporter" }}
+        ports: [{containerPort: 9108}]
+        readinessProbe: {httpGet: {path: /readyz, port: 9108}, periodSeconds: 5}
+        livenessProbe: {httpGet: {path: /healthz, port: 9108}, initialDelaySeconds: 10}
+        volumeMounts:
+        - {name: config, mountPath: /run/ops/config.json, subPath: config.json, readOnly: true}
+        - {name: metrics-auth, mountPath: /run/ops-auth, readOnly: true}
+        - {name: db, mountPath: /run/ops-db, readOnly: true}
+        {{- else if eq $component "prometheus" }}
+        args: [--config.file=/etc/cblip/prometheus.yml, --storage.tsdb.path=/prometheus, --storage.tsdb.retention.time=7d, --storage.tsdb.retention.size=1GB, --web.enable-lifecycle]
+        ports: [{containerPort: 9090}]
+        readinessProbe: {httpGet: {path: /-/ready, port: 9090}, initialDelaySeconds: 3, periodSeconds: 5}
+        volumeMounts:
+        - {name: config, mountPath: /etc/cblip, readOnly: true}
+        - {name: metrics-auth, mountPath: /run/ops-auth, readOnly: true}
+        - {name: data, mountPath: /prometheus}
+        {{- else if eq $component "grafana" }}
+        env:
+        - {name: GF_SECURITY_ADMIN_USER, value: ops-admin}
+        - {name: GF_SECURITY_ADMIN_PASSWORD__FILE, value: /run/grafana-auth/password}
+        - {name: GF_AUTH_ANONYMOUS_ENABLED, value: 'false'}
+        - {name: GF_USERS_ALLOW_SIGN_UP, value: 'false'}
+        - {name: GF_ANALYTICS_REPORTING_ENABLED, value: 'false'}
+        - {name: GF_ANALYTICS_CHECK_FOR_UPDATES, value: 'false'}
+        - {name: GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES, value: 'false'}
+        - {name: GF_SERVER_ROOT_URL, value: {{ $.Values.publicUrl | quote }}}
+        - {name: GF_SECURITY_COOKIE_SAMESITE, value: strict}
+        ports: [{containerPort: 3000}]
+        readinessProbe: {httpGet: {path: /api/health, port: 3000}, initialDelaySeconds: 10, periodSeconds: 5}
+        volumeMounts:
+        - {name: data, mountPath: /var/lib/grafana}
+        - {name: config, mountPath: /etc/grafana/provisioning/datasources/cblip.yaml, subPath: datasource.yaml, readOnly: true}
+        - {name: config, mountPath: /etc/grafana/provisioning/dashboards/cblip.yaml, subPath: dashboards.yaml, readOnly: true}
+        - {name: config, mountPath: /var/lib/grafana/dashboards/cblip.json, subPath: dashboard.json, readOnly: true}
+        - {name: grafana-auth, mountPath: /run/grafana-auth, readOnly: true}
+        {{- else }}
+        args: [--config.file=/etc/cblip/alertmanager.yml, --storage.path=/alertmanager, '--cluster.listen-address=']
+        ports: [{containerPort: 9093}]
+        readinessProbe: {httpGet: {path: /-/ready, port: 9093}, initialDelaySeconds: 3}
+        volumeMounts:
+        - {name: config, mountPath: /etc/cblip, readOnly: true}
+        - {name: data, mountPath: /alertmanager}
+        {{- end }}
+      volumes:
+      - {name: config, configMap: {name: ops-config}}
+      {{- if or (eq $component "ops-exporter") (eq $component "prometheus") }}
+      - {name: metrics-auth, secret: {secretName: {{ $.Values.metricsSecret }}}}
+      {{- end }}
+      {{- if eq $component "ops-exporter" }}
+      - {name: db, secret: {secretName: {{ $.Values.database.existingSecret }}}}
+      {{- else }}
+      - {name: data, persistentVolumeClaim: {claimName: {{ index $.Values.storage.existingClaims $component }}}}
+      {{- end }}
+      {{- if eq $component "grafana" }}
+      - {name: grafana-auth, secret: {secretName: {{ $.Values.grafanaSecret }}}}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $component }}
+  labels: {app: cblip-ops, component: {{ $component }}}
+spec:
+  type: {{ if or (eq $component "grafana") (eq $component "ops-exporter") }}NodePort{{ else }}ClusterIP{{ end }}
+  selector: {app: cblip-ops, component: {{ $component }}}
+  ports:
+  - port: {{ if eq $component "ops-exporter" }}9108{{ else if eq $component "prometheus" }}9090{{ else if eq $component "grafana" }}3000{{ else }}9093{{ end }}
+    {{- if eq $component "grafana" }}
+    nodePort: {{ $.Values.grafanaNodePort }}
+    {{- else if eq $component "ops-exporter" }}
+    nodePort: 30094
+    {{- end }}
+{{- end }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: ops-exporter
+  labels: {app: cblip-ops}
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels: {app: cblip-ops, component: ops-exporter}

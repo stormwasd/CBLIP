@@ -1,0 +1,10 @@
+$kind: http-request
+name: Anonymous metrics denied
+order: 1000
+method: GET
+url: '{{base_url}}/ops/metrics'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Anonymous metrics denied', () => pm.response.to.have.status(403));

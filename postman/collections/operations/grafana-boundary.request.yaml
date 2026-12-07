@@ -1,0 +1,10 @@
+$kind: http-request
+name: Anonymous dashboard search denied
+order: 3000
+method: GET
+url: '{{base_url}}/api/search'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Anonymous operational dashboard access denied', () => pm.expect(pm.response.code).to.be.oneOf([401,403]));

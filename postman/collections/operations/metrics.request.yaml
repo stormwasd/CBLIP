@@ -1,0 +1,19 @@
+$kind: http-request
+name: Authenticated real operational metrics
+order: 2000
+method: GET
+url: '{{base_url}}/ops/metrics'
+headers:
+  Authorization: 'Bearer {{metrics_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Authenticated metrics available', () => pm.response.to.have.status(200));
+      pm.test('Source status explicit and no credentials returned', () => {
+        const body = pm.response.text();
+        pm.expect(body).to.include('cblip_collection_success');
+        pm.expect(body).to.include('cblip_exporter_process_up');
+        pm.expect(body.includes(pm.environment.get('metrics_token'))).to.eql(false);
+        pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store');
+      });

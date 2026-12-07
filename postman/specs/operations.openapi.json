@@ -1,0 +1,48 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CBLIP operational telemetry boundary",
+    "version": "0.1.0",
+    "description": "Read-only Prometheus exposition. No task code, data or identity labels; failed sources emit success=0 and suppress old source metrics."
+  },
+  "servers": [
+    {
+      "url": "http://192.168.0.24:18770"
+    }
+  ],
+  "paths": {
+    "/ops/metrics": {
+      "get": {
+        "operationId": "getOperationalMetrics",
+        "security": [
+          {
+            "metricsBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authenticated metrics; individual source failure is explicit in collection_success, not a false zero",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing or invalid operational metrics token"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "metricsBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

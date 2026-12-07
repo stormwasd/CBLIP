@@ -1,0 +1,58 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ops-exporter
+  labels: {app: cblip-ops, component: exporter}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ .Release.Namespace }}-node-stats
+  labels: {app: cblip-ops}
+rules:
+- apiGroups: [""]
+  resources: [nodes]
+  verbs: [get, list]
+- apiGroups: [""]
+  resources: [nodes/proxy]
+  resourceNames: {{ .Values.nodes | toJson }}
+  verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ .Release.Namespace }}-node-stats
+  labels: {app: cblip-ops}
+subjects:
+- kind: ServiceAccount
+  name: ops-exporter
+  namespace: {{ .Release.Namespace }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: {{ .Release.Namespace }}-node-stats}
+{{- range $namespace := list "cblip-tasks" "cblip-research" "cblip-ops" }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cblip-ops-reader
+  namespace: {{ $namespace }}
+  labels: {app: cblip-ops}
+rules:
+- apiGroups: [""]
+  resources: [pods]
+  verbs: [get, list]
+- apiGroups: [apps]
+  resources: [deployments]
+  verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cblip-ops-reader
+  namespace: {{ $namespace }}
+  labels: {app: cblip-ops}
+subjects:
+- kind: ServiceAccount
+  name: ops-exporter
+  namespace: {{ $.Release.Namespace }}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: cblip-ops-reader}
+{{- end }}

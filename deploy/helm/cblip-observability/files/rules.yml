@@ -1,0 +1,62 @@
+groups:
+- name: cblip.operations
+  rules:
+  - alert: CBLIPTelemetryUnavailable
+    expr: up{job=~"cblip-.*"} == 0
+    for: {{ .Values.thresholds.sourceFailureFor }}
+    labels: {severity: critical}
+    annotations: {summary: "采集目标不可达，当前状态未知"}
+  - alert: CBLIPCollectionFailed
+    expr: cblip_collection_success == 0
+    for: {{ .Values.thresholds.sourceFailureFor }}
+    labels: {severity: warning}
+    annotations: {summary: "采集源失败或数据过期，不能按零使用率解释"}
+  - alert: CBLIPDiskSpaceLow
+    expr: cblip_host_disk_available_bytes / cblip_host_disk_size_bytes < {{ .Values.thresholds.diskAvailableRatio }}
+    for: 2m
+    labels: {severity: critical}
+    annotations: {summary: "宿主磁盘可用空间低于开发阈值"}
+  - alert: CBLIPCPUHigh
+    expr: 1 - sum by(node)(rate(cblip_host_cpu_seconds_total{mode="idle"}[5m])) / sum by(node)(rate(cblip_host_cpu_seconds_total[5m])) > {{ .Values.thresholds.cpuBusyRatio }}
+    for: 5m
+    labels: {severity: warning}
+    annotations: {summary: "宿主CPU持续高于开发阈值"}
+  - alert: CBLIPMemoryAvailableLow
+    expr: cblip_host_memory_available_bytes / cblip_host_memory_total_bytes < {{ .Values.thresholds.memoryAvailableRatio }}
+    for: 2m
+    labels: {severity: warning}
+    annotations: {summary: "宿主可用内存低于开发阈值"}
+  - alert: CBLIPComponentUnavailable
+    expr: cblip_component_available_replicas < cblip_component_desired_replicas
+    for: {{ .Values.thresholds.componentFailureFor }}
+    labels: {severity: critical}
+    annotations: {summary: "项目服务可用副本少于期望副本"}
+  - alert: CBLIPNodeNotReady
+    expr: cblip_node_ready == 0
+    for: 1m
+    labels: {severity: critical}
+    annotations: {summary: "计算节点未就绪"}
+  - alert: CBLIPExpiredLease
+    expr: cblip_expired_active_leases > 0
+    for: 1m
+    labels: {severity: warning}
+    annotations: {summary: "存在活动内核但任务租约过期，需要核对"}
+  - alert: CBLIPCheckpointFailure
+    expr: cblip_checkpoint_failures_recent > 0
+    labels: {severity: warning}
+    annotations: {summary: "最近五分钟有检查点失败，不应当作成功保存"}
+  - alert: CBLIPRecoveryFailure
+    expr: cblip_recovery_failures_recent > 0
+    labels: {severity: warning}
+    annotations: {summary: "最近五分钟有恢复失败"}
+  - alert: CBLIPGPUHot
+    expr: cblip_host_gpu_temperature_celsius > {{ .Values.thresholds.gpuTemperatureCelsius }}
+    for: 2m
+    labels: {severity: warning}
+    annotations: {summary: "GPU温度超过开发阈值"}
+{{ if .Values.acceptanceCanary }}
+  - alert: CBLIPAcceptanceCanary
+    expr: vector(1)
+    labels: {severity: info, scope: acceptance-only}
+    annotations: {summary: "仅用于验证告警路由的专用夹具，验收后应移除"}
+{{ end }}

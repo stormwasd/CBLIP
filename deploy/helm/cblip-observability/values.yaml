@@ -1,0 +1,38 @@
+profile: local
+images:
+  exporter: ""
+  prometheus: ""
+  grafana: ""
+  alertmanager: ""
+imagePullPolicy: Never
+nodeSelector:
+  kubernetes.io/os: linux
+  kubernetes.io/arch: amd64
+nodes: []
+apiCidrs: []
+apiPorts: [443, 6443]
+database:
+  host: ""
+  user: cblip_observer
+  existingSecret: ops-db
+  external: false
+metricsSecret: ops-metrics-auth
+grafanaSecret: ops-grafana-auth
+hostAgent: ""
+storage:
+  existingClaims:
+    prometheus: ops-prometheus
+    grafana: ops-grafana
+    alertmanager: ops-alertmanager
+  shared: false
+exporterReplicas: 2
+grafanaNodePort: 30093
+publicUrl: http://192.168.0.24:18770
+acceptanceCanary: false
+thresholds:
+  sourceFailureFor: 1m
+  componentFailureFor: 2m
+  diskAvailableRatio: 0.05
+  memoryAvailableRatio: 0.10
+  cpuBusyRatio: 0.90
+  gpuTemperatureCelsius: 85

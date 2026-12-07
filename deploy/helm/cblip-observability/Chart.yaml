@@ -1,0 +1,6 @@
+apiVersion: v2
+name: cblip-observability
+version: 0.1.0
+appVersion: "0.1.0"
+description: CBLIP read-only operational monitoring; no full-platform HA claim
+type: application

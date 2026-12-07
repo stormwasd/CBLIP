@@ -1,0 +1,11 @@
+{{- range $name, $image := .Values.images }}
+{{- if not $image }}{{ fail (printf "images.%s is required" $name) }}{{ end }}
+{{- if and (eq $.Values.profile "cluster") (not (contains "@sha256:" $image)) }}{{ fail "cluster images require immutable registry digests" }}{{ end }}
+{{- end }}
+{{- if not .Values.nodes }}{{ fail "explicit project nodes are required for bounded kubelet proxy RBAC" }}{{ end }}
+{{- if not .Values.apiCidrs }}{{ fail "discovered API CIDRs are required" }}{{ end }}
+{{- if not .Values.database.host }}{{ fail "database.host is required" }}{{ end }}
+{{- if not .Values.hostAgent }}{{ fail "authenticated hostAgent address is required" }}{{ end }}
+{{- if eq .Values.profile "cluster" }}
+{{- if or (not .Values.storage.shared) (not .Values.database.external) }}{{ fail "cluster profile requires declared external storage/database; it does not itself prove HA" }}{{ end }}
+{{- end }}

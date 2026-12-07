@@ -1,0 +1,183 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": [
+    "profile",
+    "images",
+    "nodes",
+    "database",
+    "metricsSecret",
+    "grafanaSecret",
+    "hostAgent",
+    "storage"
+  ],
+  "properties": {
+    "profile": {
+      "enum": [
+        "local",
+        "cluster"
+      ]
+    },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exporter",
+        "prometheus",
+        "grafana",
+        "alertmanager"
+      ],
+      "properties": {
+        "exporter": {
+          "type": "string"
+        },
+        "prometheus": {
+          "type": "string"
+        },
+        "grafana": {
+          "type": "string"
+        },
+        "alertmanager": {
+          "type": "string"
+        }
+      }
+    },
+    "imagePullPolicy": {
+      "enum": [
+        "Never",
+        "IfNotPresent",
+        "Always"
+      ]
+    },
+    "nodeSelector": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "apiCidrs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "apiPorts": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 65535
+      }
+    },
+    "metricsSecret": {
+      "type": "string",
+      "minLength": 1
+    },
+    "grafanaSecret": {
+      "type": "string",
+      "minLength": 1
+    },
+    "hostAgent": {
+      "type": "string"
+    },
+    "publicUrl": {
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "grafanaNodePort": {
+      "type": "integer",
+      "minimum": 30000,
+      "maximum": 32767
+    },
+    "exporterReplicas": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 4
+    },
+    "acceptanceCanary": {
+      "type": "boolean"
+    },
+    "database": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "host": {
+          "type": "string"
+        },
+        "user": {
+          "type": "string"
+        },
+        "existingSecret": {
+          "type": "string",
+          "minLength": 1
+        },
+        "external": {
+          "type": "boolean"
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shared": {
+          "type": "boolean"
+        },
+        "existingClaims": {
+          "type": "object",
+          "required": [
+            "prometheus",
+            "grafana",
+            "alertmanager"
+          ],
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sourceFailureFor": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*[smh]$"
+        },
+        "componentFailureFor": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*[smh]$"
+        },
+        "diskAvailableRatio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "memoryAvailableRatio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "cpuBusyRatio": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "gpuTemperatureCelsius": {
+          "type": "number",
+          "minimum": 30,
+          "maximum": 120
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

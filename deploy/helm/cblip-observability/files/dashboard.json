@@ -1,0 +1,440 @@
+{
+  "uid": "cblip-runtime-ops",
+  "title": "CBLIP 运行平台监控",
+  "schemaVersion": 40,
+  "version": 1,
+  "editable": false,
+  "refresh": "15s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "tags": [
+    "CBLIP",
+    "phase7",
+    "development"
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "title": "采集源状态（1成功，0未知/失败）",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cblip_collection_success",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "宿主CPU使用率",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "1 - sum by(node)(rate(cblip_host_cpu_seconds_total{mode=\"idle\"}[5m])) / sum by(node)(rate(cblip_host_cpu_seconds_total[5m]))",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "宿主可用内存比例",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cblip_host_memory_available_bytes / cblip_host_memory_total_bytes",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "title": "宿主磁盘可用比例",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cblip_host_disk_available_bytes / cblip_host_disk_size_bytes",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "title": "项目实际CPU核数（Kubelet）",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cblip_namespace_cpu_usage_cores",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "title": "项目实际内存工作集（Kubelet）",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cblip_namespace_memory_working_set_bytes",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "title": "GPU使用率（整个宿主，非任务归属）",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cblip_host_gpu_utilization_ratio",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "GPU显存占用字节（整个宿主）",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cblip_host_gpu_memory_used_bytes",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "title": "GPU温度",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cblip_host_gpu_temperature_celsius",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 10,
+      "title": "GPU可分配调度名额",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cblip_gpu_allocatable_slots",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "title": "Kernel / 科研 / 服务Pod状态",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cblip_component_ready_pods",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "title": "任务、执行、检查点与回收状态（含历史）",
+      "type": "table",
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cblip_business_records",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "title": "活动租约过期",
+      "type": "stat",
+      "gridPos": {
+        "x": 0,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "cblip_expired_active_leases",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 14,
+      "title": "近期检查点/恢复失败",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 12,
+        "y": 48,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "{__name__=~\"cblip_(checkpoint|recovery)_failures_recent\"}",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 15,
+      "title": "正在触发的告警",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "cblip-prometheus"
+      },
+      "targets": [
+        {
+          "expr": "ALERTS{alertstate=\"firing\"}",
+          "refId": "A",
+          "legendFormat": "{{node}} {{namespace}} {{source}} {{component}} {{kind}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "无样本/采集中，请检查采集状态"
+        },
+        "overrides": []
+      }
+    }
+  ],
+  "description": "真实只读采集；宿主GPU包含其他负载，名额不等于显存独占；当前监控不是全平台HA验收。告警阈值为开发默认值。"
+}
