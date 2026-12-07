@@ -1,0 +1,39 @@
+{
+  "status": "PASS",
+  "volumes": [
+    {
+      "user": "research-a",
+      "capacity_bytes": 2147483648,
+      "filesystem": "ext2/ext3",
+      "old_directory_retained": true,
+      "migration": {
+        "tree_sha256": "736a699e9fe258d203843404890935a0aeb81bea6e2a80f59f4016da0bec2bfe",
+        "regular_files": 13
+      },
+      "mounted": true
+    },
+    {
+      "user": "research-b",
+      "capacity_bytes": 2147483648,
+      "filesystem": "ext2/ext3",
+      "old_directory_retained": true,
+      "migration": {
+        "tree_sha256": "478dd8e531a9e9e66a0ae307e5a7b06593f5e30318878b3488fd19081bd67b6f",
+        "regular_files": 11
+      },
+      "mounted": true
+    },
+    {
+      "user": "research-disabled",
+      "capacity_bytes": 2147483648,
+      "filesystem": "ext2/ext3",
+      "old_directory_retained": true,
+      "migration": {
+        "tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "regular_files": 0
+      },
+      "mounted": true
+    }
+  ],
+  "scope": "Fixed per-user ext4 capacity inside the owned single-node K3s; not a cross-node storage/HA claim."
+}

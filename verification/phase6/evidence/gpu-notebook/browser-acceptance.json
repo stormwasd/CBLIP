@@ -1,0 +1,47 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "Anonymous private-space access and disabled development identity are denied",
+      "status": "PASS"
+    },
+    {
+      "name": "Two independent development identities open their own native editable JupyterLab",
+      "status": "PASS"
+    },
+    {
+      "name": "Native GPU profile executes CUDA through a real Notebook Kernel and persists numerical output",
+      "status": "PASS"
+    },
+    {
+      "name": "Each user creates/saves an editable Notebook, executes real Python with independent variables, and reads their own persisted result",
+      "status": "PASS"
+    },
+    {
+      "name": "Cross-user Notebook/result and Kernel endpoints deny the other identity",
+      "status": "PASS"
+    },
+    {
+      "name": "Non-root research Python has no business/cluster mounts; personal Kernel count limit rejects an extra Kernel",
+      "status": "PASS"
+    }
+  ],
+  "errors": [],
+  "scope": "Real native GPU Notebook and CPU Notebook with two development identities, separate K8s Pods and hard-capacity PVCs. GPU runs CUDA via Notebook Kernel; capacity/admission have separate live evidence. No customer SSO or production HA claim.",
+  "samples": [
+    {
+      "user": "research-a",
+      "folder": "phase6-1796634009099",
+      "notebook_url": "http://192.168.0.24:18769/user/research-a/lab/tree/phase6-1796634009099/research.ipynb",
+      "kernel_id": "0daa171a-dd01-451e-84ab-bd74ed8146e0",
+      "session_id": "74c06067-297a-4b3c-ba7b-82d9d2522fc4"
+    },
+    {
+      "user": "research-b",
+      "folder": "phase6-1796634009099",
+      "notebook_url": "http://192.168.0.24:18769/user/research-b/lab/tree/phase6-1796634009099/research.ipynb",
+      "kernel_id": "642c7814-5592-470d-9910-a30a53ee8a94",
+      "session_id": "35b8599f-ac11-4217-a140-651c565bddd1"
+    }
+  ]
+}

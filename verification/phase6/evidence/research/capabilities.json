@@ -1,0 +1,63 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "Unapproved profiles, caller image overrides and disabled-account GPU starts are rejected",
+      "status": "PASS"
+    },
+    {
+      "name": "GPU profile allocates one Kubernetes GPU and runs real CUDA vector addition",
+      "status": "PASS",
+      "calculation": {
+        "device": "NVIDIA GeForce RTX 5060 Ti",
+        "elements": 16384,
+        "max_absolute_error": 0.0,
+        "elapsed_ms": 14.71,
+        "backend": "CUDA Driver API, compiled PTX, no CPU fallback"
+      }
+    },
+    {
+      "name": "Occupied GPU is rejected without a queued or CPU fallback personal Pod",
+      "status": "PASS",
+      "http_status": 409
+    },
+    {
+      "name": "Kubernetes ResourceQuota atomically rejects an additional GPU allocation",
+      "status": "PASS"
+    },
+    {
+      "name": "CPU profile works during GPU occupancy and receives no NVIDIA device or driver",
+      "status": "PASS"
+    },
+    {
+      "name": "Direct Python writes reach ENOSPC in the private filesystem while the other user remains writable",
+      "status": "PASS",
+      "capacity": {
+        "errno": 28,
+        "written_bytes": 2023350272,
+        "filesystem_bytes": 2040373248
+      }
+    },
+    {
+      "name": "GPU release permits the other user to compute; a new CPU Pod retains the first user file",
+      "status": "PASS",
+      "calculation": {
+        "device": "NVIDIA GeForce RTX 5060 Ti",
+        "elements": 4096,
+        "max_absolute_error": 0.0,
+        "elapsed_ms": 4.01,
+        "backend": "CUDA Driver API, compiled PTX, no CPU fallback"
+      }
+    },
+    {
+      "name": "Storage guard rejects an ordinary directory even with a matching volume marker",
+      "status": "PASS"
+    },
+    {
+      "name": "Actual initContainer blocks server startup on a falsely marked unbounded home",
+      "status": "PASS"
+    }
+  ],
+  "scope": "Real single-node development GPU, fixed-capacity homes and resource admission; customer SSO and production HA excluded.",
+  "owned_filler_name": "phase6-capacity-1796634403648411904"
+}

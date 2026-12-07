@@ -1,12 +1,12 @@
 {
   "stage": 6,
-  "status": "CPU_DEVELOPMENT_VERIFIED_FULL_STAGE_PENDING",
+  "status": "PASS_AGREED_SINGLE_NODE_SCOPE_SSO_DEFERRED",
   "date": "2026-12-07",
-  "scope": "User-authorized original viewer UX repair plus independent research CPU development slice; native Hub/Lab, no approved custom UI claim.",
+  "scope": "User-agreed phase 6 development scope: native multi-user research, CPU/GPU profiles, real GPU Notebook compute, isolation and enforced private home capacity. SSO deferred by user; customer dependencies and production HA excluded.",
   "viewer_release": "a77adfa2d1c6e335c02669990e7841d6d3a9f9c5",
-  "research_runtime_release": "c58442c",
-  "research_hub_auth_release": "d6ad754",
-  "research_proxy_locked_release": "b4c6a81",
+  "research_runtime_release": "351fe4bd857c",
+  "research_hub_auth_release": "351fe4bd857c",
+  "research_proxy_locked_release": "351fe4bd857c",
   "gates": [
     {
       "id": "S6-VIEWER-01",
@@ -53,43 +53,72 @@
     {
       "id": "S6-CPU-05",
       "status": "PASS_LIVE_POSTMAN",
-      "requests": 5,
-      "assertions": 7,
+      "requests": 6,
+      "assertions": 9,
       "evidence": "evidence/research/postman-live.txt"
     },
     {
       "id": "S6-CPU-06",
-      "status": "PASS_CPU_DEVELOPMENT_SNAPSHOT",
+      "status": "PASS_SINGLE_NODE_DEVELOPMENT_SNAPSHOT",
       "evidence": "evidence/deployment-snapshot.json"
     },
     {
       "id": "S6-CPU-07",
       "status": "PASS_OWNED_FIXTURE_CLEANUP",
       "evidence": "evidence/research/cleanup.json"
+    },
+    {
+      "id": "S6-CAP-01",
+      "status": "PASS_REAL_GPU_CAPACITY_ADMISSION_INIT",
+      "passed": 9,
+      "evidence": "evidence/research/capabilities.json"
+    },
+    {
+      "id": "S6-GPU-02",
+      "status": "PASS_REAL_GPU_NOTEBOOK_BROWSER",
+      "passed": 6,
+      "evidence": "evidence/gpu-notebook/browser-acceptance.json"
+    },
+    {
+      "id": "S6-GPU-03",
+      "status": "PASS_LIVE_POSTMAN",
+      "requests": 6,
+      "assertions": 9,
+      "evidence": "evidence/gpu-notebook/postman-live.txt"
+    },
+    {
+      "id": "S6-STORAGE-01",
+      "status": "PASS_MIGRATION_CHECKSUM",
+      "evidence": "evidence/research/storage-migration.json"
+    },
+    {
+      "id": "S6-STORAGE-02",
+      "status": "PASS_CONTROLLED_VOLUME_REMOUNT",
+      "evidence": "evidence/research/mount-restore.json"
+    },
+    {
+      "id": "S6-CLEANUP-01",
+      "status": "PASS_NO_USER_PODS_OR_CAPACITY_FILLERS",
+      "evidence": "evidence/research/capability-cleanup.json"
     }
   ],
   "pending": [
     {
       "requirement": "R10",
       "item": "Customer SSO, Portal menu authorization and upstream revocation protocol",
-      "status": "EXTERNAL_INTEGRATION_PENDING"
+      "status": "DEFERRED_BY_USER_OUT_OF_THIS_ACCEPTANCE"
     },
     {
       "requirement": "R15",
-      "item": "Real allocated GPU compute",
-      "status": "PENDING_GPU_RUNTIME_DEVICE_PLUGIN_AND_VERIFICATION"
+      "item": "Customer representative scientific scripts and fixed dependency images",
+      "status": "CUSTOMER_INPUT_PENDING"
     },
     {
-      "requirement": "R14",
-      "item": "Enforced private disk quota and cross-node storage",
-      "status": "HOSTPATH_DECLARATION_IS_NOT_A_HARD_QUOTA"
-    },
-    {
-      "requirement": "R23",
-      "item": "Multi-node/database/storage HA, capacity and soak",
-      "status": "PHASE7_PENDING"
+      "requirement": "R14/R23",
+      "item": "Cross-node storage, database/cluster HA, production capacity, soak and backup recovery",
+      "status": "PHASE7_8_PENDING"
     }
   ],
-  "evidence_checkout": "d6ad7540abac103d500e12586d091bc1ed9f3b53",
+  "evidence_checkout": "c8d51dd",
   "production_acceptance": false
 }

@@ -34,6 +34,7 @@ def main():
     fixture = 'phase6-capacity-' + nonce
     report['owned_filler_name'] = fixture
     guard_pod = 'cblip-capacity-guard-' + nonce
+    quota_pod = 'cblip-gpu-quota-' + nonce
 
     def hub(method, path, body=None):
         request = urllib.request.Request('http://192.168.0.24:18769/hub/api' + path,
@@ -116,7 +117,7 @@ def main():
         pods = json.loads(k('get', 'pods', '-l', 'component=singleuser-server', '-o', 'json'))['items']
         assert not any(p['metadata']['name'] == 'research-research-b' for p in pods)
         passed('Occupied GPU is rejected without a queued or CPU fallback personal Pod', http_status=status)
-        quota_probe = {'apiVersion':'v1','kind':'Pod','metadata':{'name':'cblip-gpu-quota-'+nonce,
+        quota_probe = {'apiVersion':'v1','kind':'Pod','metadata':{'name':quota_pod,
             'labels':{'app':'cblip-research','component':'verification'}},'spec':{
             'automountServiceAccountToken':False,'restartPolicy':'Never','containers':[{'name':'probe',
             'image':a['spec']['containers'][0]['image'],'imagePullPolicy':'Never','command':['sleep','30'],
@@ -212,7 +213,7 @@ with tempfile.TemporaryDirectory() as d:
     except Exception as error:
         report['error'] = type(error).__name__ + ': ' + str(error)
     finally:
-        try:k('delete','pod',guard_pod,'--ignore-not-found=true','--wait=true')
+        try:k('delete','pod',guard_pod,quota_pod,'--ignore-not-found=true','--wait=true')
         except Exception as error:report.setdefault('cleanup_errors',[]).append(str(error))
         for name in list(active):
             try:

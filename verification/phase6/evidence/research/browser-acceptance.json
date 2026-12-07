@@ -23,21 +23,21 @@
     }
   ],
   "errors": [],
-  "scope": "Real two development identities, native Hub/Lab, separate K8s Pods and PVCs; no customer SSO/GPU/hard storage quota/HA claim.",
+  "scope": "Real two development identities, native Hub/Lab, separate K8s Pods and PVCs. This browser suite covers CPU isolation; GPU/capacity have separate live evidence. No customer SSO or HA claim.",
   "samples": [
     {
       "user": "research-a",
-      "folder": "phase6-1796630616478",
-      "notebook_url": "http://192.168.0.24:18769/user/research-a/lab/tree/phase6-1796630616478/research.ipynb",
-      "kernel_id": "e1693aed-8b08-44f0-93b9-4d195530b91d",
-      "session_id": "ab767b7f-6ca5-43f7-ac31-c68076f9b5ec"
+      "folder": "phase6-1796634313355",
+      "notebook_url": "http://192.168.0.24:18769/user/research-a/lab/tree/phase6-1796634313355/research.ipynb",
+      "kernel_id": "250ddeda-057b-437e-b730-60d72ae39ffa",
+      "session_id": "91c197e8-b63a-4efb-b085-ea3b1e1a6811"
     },
     {
       "user": "research-b",
-      "folder": "phase6-1796630616478",
-      "notebook_url": "http://192.168.0.24:18769/user/research-b/lab/tree/phase6-1796630616478/research.ipynb",
-      "kernel_id": "0bff8874-d82b-43ef-b9e5-47849f112fd4",
-      "session_id": "1a85d505-7d13-4512-a371-6061b167c815"
+      "folder": "phase6-1796634313355",
+      "notebook_url": "http://192.168.0.24:18769/user/research-b/lab/tree/phase6-1796634313355/research.ipynb",
+      "kernel_id": "bdaafdef-0cc2-484c-a420-be63d5846781",
+      "session_id": "b58ddbd4-ef8f-4911-bc69-a659d74a8199"
     }
   ]
 }

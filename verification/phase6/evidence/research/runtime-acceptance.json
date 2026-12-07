@@ -23,11 +23,11 @@
       "name": "Hub replacement reads its persistent database and reconstructs both running user servers without replacing their Pods",
       "status": "PASS",
       "user_pod_uids": {
-        "research-a": "4a6aa313-5722-4ce5-98d1-9b58ade53e87",
-        "research-b": "39b0d774-0512-4580-857f-d96bc9fa156b"
+        "research-a": "5a903294-d8a5-4def-9f64-5ddce999d44b",
+        "research-b": "c2045338-db70-4cfa-ac9c-a0b46cc9e38b"
       }
     }
   ],
-  "captured_at": "2026-12-07T08:05:41.530715+00:00",
-  "scope": "Two owned development users on one real K3s node. Separate home PVCs, live network policy, Hub restart and Pod resources; no multi-node/storage quota/GPU/SSO claim."
+  "captured_at": "2026-12-07T09:03:12.698444+00:00",
+  "scope": "Two owned CPU development users on one real K3s node. Separate home PVCs, live network policy, Hub restart and Pod resources. GPU/capacity separately tested; no multi-node/SSO claim."
 }

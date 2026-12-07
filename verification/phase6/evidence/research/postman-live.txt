@@ -8,29 +8,35 @@ Live research private-space read and authorization
 
 Root Anonymous Hub API access is denied
 
-  GET http://192.168.0.24:18769/hub/api/user [403 Forbidden, 393 B, 54 ms]
+  GET http://192.168.0.24:18769/hub/api/user [403 Forbidden, 393 B, 56 ms]
   Pass  No anonymous Hub identity
 
 Root Read own persisted research result
 
-  GET http://192.168.0.24:18769/user/research-a/api/contents/phase6-1796630616478/result.txt [200 OK, 679 B, 19 ms]
+  GET http://192.168.0.24:18769/user/research-a/api/contents/phase6-1796634313355/result.txt [200 OK, 679 B, 14 ms]
   Pass  Own file readable
   Pass  Actual private result persists
 
 Root Read own saved editable Notebook
 
-  GET http://192.168.0.24:18769/user/research-a/api/contents/phase6-1796630616478/research.ipynb [200 OK, 1.35 KB, 39 ms]
+  GET http://192.168.0.24:18769/user/research-a/api/contents/phase6-1796634313355/research.ipynb [200 OK, 1.35 KB, 26 ms]
   Pass  Own Notebook readable
   Pass  Research Notebook remains writable
 
 Root Read own Kernel list
 
-  GET http://192.168.0.24:18769/user/research-a/api/kernels [200 OK, 494 B, 17 ms]
+  GET http://192.168.0.24:18769/user/research-a/api/kernels [200 OK, 494 B, 18 ms]
   Pass  Personal Kernel inventory is bounded
+
+Root Own running profile is explicitly reported
+
+  GET http://192.168.0.24:18769/hub/api/user [200 OK, 1.54 KB, 33 ms]
+  Pass  Own Hub identity is readable
+  Pass  Running server uses the requested configured profile
 
 Root Normal identity cannot inspect another Hub user
 
-  GET http://192.168.0.24:18769/hub/api/users/research-b [404 Not Found, 436 B, 35 ms]
+  GET http://192.168.0.24:18769/hub/api/users/research-b [404 Not Found, 436 B, 22 ms]
   Pass  Other user administrative model is denied or hidden
 
 ----------------------------------------------------------------------
@@ -38,17 +44,17 @@ Root Normal identity cannot inspect another Hub user
 --------------------------+---------------------+---------------------
 |              iterations |                   1 |                  0 |
 --------------------------+---------------------+---------------------
-|                requests |                   5 |                  0 |
+|                requests |                   6 |                  0 |
 --------------------------+---------------------+---------------------
-|            test-scripts |                   5 |                  0 |
+|            test-scripts |                   6 |                  0 |
 --------------------------+---------------------+---------------------
 |      prerequest-scripts |                   0 |                  0 |
 --------------------------+---------------------+---------------------
-|              assertions |                   7 |                  0 |
+|              assertions |                   9 |                  0 |
 ----------------------------------------------------------------------
-| total run duration: 1056 ms                                        |
+| total run duration: 979 ms                                         |
 ----------------------------------------------------------------------
-| total data received: 1.54 KB (approx)                              |
+| total data received: 2.68 KB (approx)                              |
 ----------------------------------------------------------------------
-| average response time: 33 ms [min: 17 ms, max: 54 ms, s.d.: 13 ms] |
+| average response time: 28 ms [min: 14 ms, max: 56 ms, s.d.: 14 ms] |
 ----------------------------------------------------------------------

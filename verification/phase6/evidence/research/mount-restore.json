@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "user": "research-disabled",
+  "steps": [
+    "unmount only stopped disabled user volume",
+    "filesystem check and remount by storage_setup",
+    "direct loop I/O enabled",
+    "existing migrated files retained"
+  ],
+  "scope": "Owned single-volume controlled mount recovery, not node or storage HA."
+}
