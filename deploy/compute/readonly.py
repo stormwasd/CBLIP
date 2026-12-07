@@ -16,6 +16,16 @@ from tornado import web
 from traitlets import Type
 
 
+def viewer_page_config(handler,config):
+    """Apply after LabConfig defaults and installed-extension page config merge."""
+    config['notebookStartsKernel']=False
+    config['disabledExtensions']=sorted(set(config.get('disabledExtensions',[]))|{
+        '@jupyterlab/notebook-extension:export','@jupyterlab/notebook-extension:code-console',
+        '@jupyterlab/launcher-extension:plugin','@jupyterlab/extensionmanager-extension:plugin',
+        '@jupyterlab/notebook-extension:tools','@jupyterlab/notebook-extension:metadata-editor'})
+    return config
+
+
 class ReadOnly(Authorizer):
     def is_authorized(self,handler,user,action,resource):
         # Read Notebook/files only. Even authenticated browser users cannot

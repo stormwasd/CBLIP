@@ -21,14 +21,8 @@ if viewer:
     c.ServerApp.contents_manager_class='readonly.SafeContentsManager'
     # Native Lab option: opening a recorded Notebook must not create or select
     # a Kernel. Do not apply these settings to internal/research laboratories.
-    c.ServerApp.tornado_settings={'page_config_data':{'notebookStartsKernel':False,
-        'disabledExtensions':[
-            '@jupyterlab/notebook-extension:export',
-            '@jupyterlab/notebook-extension:code-console',
-            '@jupyterlab/launcher-extension:plugin',
-            '@jupyterlab/extensionmanager-extension:plugin',
-            '@jupyterlab/notebook-extension:tools',
-            '@jupyterlab/notebook-extension:metadata-editor']}}
+    from readonly import viewer_page_config
+    c.ServerApp.tornado_settings={'page_config_hook':viewer_page_config}
     c.LabApp.app_settings_dir='/opt/cblip/viewer-settings'
     c.LabApp.custom_css=True
     custom=Path(os.environ.get('JUPYTER_CONFIG_DIR','/state/config'))/'custom'
