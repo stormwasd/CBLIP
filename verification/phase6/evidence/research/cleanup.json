@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "accounts_enabled": {
+    "research-a": true,
+    "research-b": true,
+    "research-disabled": false
+  },
+  "servers": {
+    "research-a": {
+      "delete_accepted": 204,
+      "running": false,
+      "private_pvc_retained": true
+    },
+    "research-b": {
+      "delete_accepted": 204,
+      "running": false,
+      "private_pvc_retained": true
+    }
+  }
+}

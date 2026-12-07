@@ -1,0 +1,233 @@
+{
+  "status": "PASS_CPU_DEVELOPMENT_SNAPSHOT",
+  "captured_at": "2026-12-07T08:21:19.227557+00:00",
+  "source_checkout": "d6ad7540abac103d500e12586d091bc1ed9f3b53",
+  "branch": "dev",
+  "scope": "Actual single-node CPU research development deployment and separate read-only viewer. No production SSO, GPU allocation, hard home storage quota or multi-node HA claim.",
+  "research_deployments": [
+    {
+      "name": "hub",
+      "replicas": 1,
+      "ready": 1,
+      "images": [
+        "cblip-research:d6ad7540abac"
+      ]
+    },
+    {
+      "name": "proxy",
+      "replicas": 1,
+      "ready": 1,
+      "images": [
+        "cblip-research-proxy:b4c6a81688b2"
+      ]
+    }
+  ],
+  "research_pods": [
+    {
+      "name": "hub-66cc8c846-jz6bs",
+      "uid": "bede0a68-65d0-48b3-92d4-e53d7377c718",
+      "phase": "Running",
+      "ready": true,
+      "labels": {
+        "app": "cblip-research",
+        "component": "hub",
+        "pod-template-hash": "66cc8c846"
+      },
+      "image_ids": [
+        "sha256:c6427923509e5770d6c07fa63545a35e77b9e2edc271e3ecfa3b6f84d78a2c6c"
+      ],
+      "resources": [
+        {
+          "limits": {
+            "cpu": "500m",
+            "memory": "512Mi"
+          },
+          "requests": {
+            "cpu": "50m",
+            "memory": "128Mi"
+          }
+        }
+      ],
+      "automount_service_account_token": true,
+      "pvc_mounts": [
+        "hub-state"
+      ]
+    },
+    {
+      "name": "proxy-6776f944cd-wxhqg",
+      "uid": "aa4f4e6a-c897-4019-943e-ff6be6e3aec5",
+      "phase": "Running",
+      "ready": true,
+      "labels": {
+        "app": "cblip-research",
+        "component": "proxy",
+        "pod-template-hash": "6776f944cd"
+      },
+      "image_ids": [
+        "sha256:35099720fb3c795a4f1c3daa24507f5a1a3a4e648160c239953ce1f7dcc685aa"
+      ],
+      "resources": [
+        {
+          "limits": {
+            "cpu": "500m",
+            "memory": "512Mi"
+          },
+          "requests": {
+            "cpu": "50m",
+            "memory": "128Mi"
+          }
+        }
+      ],
+      "automount_service_account_token": false,
+      "pvc_mounts": []
+    }
+  ],
+  "research_pvcs": [
+    {
+      "name": "home-research-a",
+      "phase": "Bound",
+      "declared_capacity": "2Gi"
+    },
+    {
+      "name": "home-research-b",
+      "phase": "Bound",
+      "declared_capacity": "2Gi"
+    },
+    {
+      "name": "home-research-disabled",
+      "phase": "Bound",
+      "declared_capacity": "2Gi"
+    },
+    {
+      "name": "hub-state",
+      "phase": "Bound",
+      "declared_capacity": "1Gi"
+    }
+  ],
+  "account_enabled": {
+    "research-a": true,
+    "research-b": true,
+    "research-disabled": false
+  },
+  "account_operations": [
+    {
+      "action": "disable",
+      "user": "research-b",
+      "reason": "Owned stage6 revoke-login-and-server acceptance",
+      "at": "2026-12-07T08:07:10.431964+00:00",
+      "status": "CONFIRMED"
+    },
+    {
+      "action": "enable",
+      "user": "research-b",
+      "reason": "Restore owned development account after stage6 revocation acceptance",
+      "at": "2026-12-07T08:13:21.328074+00:00",
+      "status": "CONFIRMED"
+    },
+    {
+      "action": "disable",
+      "user": "research-b",
+      "reason": "Verify delete/enable policy without Hub replacement",
+      "at": "2026-12-07T08:18:05.609110+00:00",
+      "status": "CONFIRMED"
+    },
+    {
+      "action": "enable",
+      "user": "research-b",
+      "reason": "Re-enable after same-Hub identity revocation acceptance",
+      "at": "2026-12-07T08:19:07.122597+00:00",
+      "status": "CONFIRMED"
+    }
+  ],
+  "research_config": {
+    "image": "cblip-research:c58442c6ff52",
+    "max_servers": 2,
+    "cpu_request": 0.1,
+    "cpu_limit": 1,
+    "memory_request": "128M",
+    "memory_limit": "768M",
+    "max_kernels_per_user": 2,
+    "gpu_enabled": false,
+    "storage_hard_quota_enforced": false
+  },
+  "task_deployments": [
+    {
+      "name": "api",
+      "ready": 1,
+      "images": [
+        "cblip-compute:78a3c1d44f0b"
+      ],
+      "source_annotation": "78a3c1d44f0b936a39c7c7d987f4d00b516b7dbc"
+    },
+    {
+      "name": "gateway-a",
+      "ready": 1,
+      "images": [
+        "cblip-tasks-runtime:stage3-v2"
+      ],
+      "source_annotation": "78a3c1d44f0b936a39c7c7d987f4d00b516b7dbc"
+    },
+    {
+      "name": "gateway-b",
+      "ready": 1,
+      "images": [
+        "cblip-tasks-runtime:stage3-v2"
+      ],
+      "source_annotation": "78a3c1d44f0b936a39c7c7d987f4d00b516b7dbc"
+    },
+    {
+      "name": "jupyter-a",
+      "ready": 1,
+      "images": [
+        "cblip-tasks-jupyter:78a3c1d44f0b"
+      ],
+      "source_annotation": "78a3c1d44f0b936a39c7c7d987f4d00b516b7dbc"
+    },
+    {
+      "name": "jupyter-b",
+      "ready": 1,
+      "images": [
+        "cblip-tasks-jupyter:78a3c1d44f0b"
+      ],
+      "source_annotation": "78a3c1d44f0b936a39c7c7d987f4d00b516b7dbc"
+    },
+    {
+      "name": "viewer-a",
+      "ready": 1,
+      "images": [
+        "cblip-tasks-viewer:a77adfa2d1c6"
+      ],
+      "source_annotation": "a77adfa2d1c6e335c02669990e7841d6d3a9f9c5"
+    },
+    {
+      "name": "worker",
+      "ready": 1,
+      "images": [
+        "cblip-compute:78a3c1d44f0b"
+      ],
+      "source_annotation": "78a3c1d44f0b936a39c7c7d987f4d00b516b7dbc"
+    }
+  ],
+  "gpu": {
+    "host_device": "NVIDIA GeForce RTX 5060 Ti, 575.57.08, 16311 MiB",
+    "kubernetes_allocatable": [
+      "0"
+    ],
+    "docker_runtime_names": [
+      "io.containerd.runc.v2",
+      "nvidia",
+      "runc"
+    ]
+  },
+  "http": {
+    "18764": 200,
+    "18766": 200,
+    "18767": 200,
+    "18768": 200,
+    "18769": 200
+  },
+  "disk_free_bytes": {
+    "/": 6385930240,
+    "/data/cubelet": 254129913856
+  }
+}

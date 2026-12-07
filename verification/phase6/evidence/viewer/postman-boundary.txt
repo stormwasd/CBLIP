@@ -1,0 +1,68 @@
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+Live read-only task viewer boundary
+
+Root Authenticated viewer reads the retained task Notebook
+
+  GET http://192.168.0.24:18768/tasks/api/contents/tasks/nb_152de43c599944fbaf1c87625343daca/task.ipynb [200 OK, 2.85 KB, 65 ms]
+  Pass  Retained Notebook is readable and read-only
+  Pass  Persisted remote result is visible
+
+Root Contents refuses task-created escaping symlink
+
+  GET http://192.168.0.24:18768/tasks/api/contents/tasks/nb_152de43c599944fbaf1c87625343daca/escape [404 Not Found, 371 B, 54 ms]
+  Pass  Escaping Contents path is hidden
+
+Root Raw download refuses task-created escaping symlink
+
+  GET http://192.168.0.24:18768/tasks/files/tasks/nb_152de43c599944fbaf1c87625343daca/escape [404 Not Found, 3.18 KB, 39 ms]
+  Pass  Escaping raw path is hidden
+
+Root Read raw remote result file
+
+  GET http://192.168.0.24:18768/tasks/files/tasks/nb_152de43c599944fbaf1c87625343daca/result.csv [200 OK, 390 B, 43 ms]
+  Pass  CSV bytes match remote computation
+
+Root Viewer cannot save a Notebook even with a valid CSRF token
+
+  PUT http://192.168.0.24:18768/tasks/api/contents/tasks/nb_152de43c599944fbaf1c87625343daca/task.ipynb [403 Forbidden, 372 B, 14 ms]
+  Pass  Notebook write is denied
+
+Root Viewer cannot start a local Kernel
+
+  POST http://192.168.0.24:18768/tasks/api/kernels [403 Forbidden, 371 B, 63 ms]
+  Pass  Kernel creation is denied
+
+Root Viewer cannot create an execution session
+
+  POST http://192.168.0.24:18768/tasks/api/sessions [403 Forbidden, 372 B, 44 ms]
+  Pass  Session creation is denied
+
+Root Viewer refuses dynamic Notebook export
+
+  GET http://192.168.0.24:18768/tasks/nbconvert/html/tasks/nb_152de43c599944fbaf1c87625343daca/task.ipynb [403 Forbidden, 3.32 KB, 81 ms]
+  Pass  Dynamic export is denied
+
+----------------------------------------------------------------------
+|                         |            executed |             failed |
+--------------------------+---------------------+---------------------
+|              iterations |                   1 |                  0 |
+--------------------------+---------------------+---------------------
+|                requests |                   8 |                  0 |
+--------------------------+---------------------+---------------------
+|            test-scripts |                   8 |                  0 |
+--------------------------+---------------------+---------------------
+|      prerequest-scripts |                   0 |                  0 |
+--------------------------+---------------------+---------------------
+|              assertions |                   9 |                  0 |
+----------------------------------------------------------------------
+| total run duration: 1498 ms                                        |
+----------------------------------------------------------------------
+| total data received: 8.79 KB (approx)                              |
+----------------------------------------------------------------------
+| average response time: 50 ms [min: 14 ms, max: 81 ms, s.d.: 18 ms] |
+----------------------------------------------------------------------

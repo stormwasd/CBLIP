@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "checks": [
+    {
+      "name": "Recreated personal A Pod opens its original Notebook, output and private file through the authenticated browser",
+      "status": "PASS"
+    },
+    {
+      "name": "Disabling B stops its personal server, revokes the old authenticated browser path and rejects password login",
+      "status": "PASS"
+    }
+  ],
+  "scope": "Real recreation/login and revoked-cookie check with development accounts; files persist, Python memory recovery is not claimed.",
+  "sample_notebook_url": "http://192.168.0.24:18769/user/research-a/lab/tree/phase6-1796630616478/research.ipynb"
+}

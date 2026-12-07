@@ -1,5 +1,7 @@
 # 本地API合同与验收
 
+阶段6的`collections/research`保存原生Hub/Lab授权和私人空间读取检查，5请求7断言通过。私有环境只从浏览器验收的Cookie状态生成，包含base_url、folder、user_cookie/user_xsrf和hub_cookie/hub_xsrf，放忽略目录。命令：`postman collection run postman/collections/research -e 私有environment路径 --no-report-events`。匿名身份拒绝、本人文件与Notebook可读可写、本人Kernel数量及他人身份403/404不可见与真实Pod/浏览器/撤权故障分别验证。查看器优化后的task-viewer仍通过8请求9断言。证据在verification/phase6/evidence，不上传云工作区。
+
 阶段2机器合同：specs/compute.openapi.json。阶段0完整接口草案保留在docs/phase-0/contracts，未实现接口不能当作已部署服务。
 
 collections/compute-api由该合同生成初稿后收敛成8个可复跑请求，覆盖身份、项目作用域、Notebook/任务创建、执行接收、重复key、冲突及异步取消。完整的实际执行、重启/崩溃、状态核对由services/compute/tests/verify_live.py补充；仅collection成功不证明Worker或Kernel运行。
