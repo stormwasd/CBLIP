@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 
@@ -48,6 +49,13 @@ def main():
     subprocess.run(['docker','cp',str(private/'nvidia.json'),'cblip-runtime-k3s:/etc/cdi/cblip-nvidia.json'],check=True)
     library=next(f['name'] for f in files if f['name'].startswith('libnvidia-ml.so.'))
     image='nvcr.io/nvidia/k8s-device-plugin:v0.17.4'
+    # Inotify budgets are charged to the host UID even in a container. Give the
+    # project plugin a dedicated UID instead of consuming host root's budget.
+    # Only this project's kubelet registration directory/socket is adjusted.
+    registration='/var/lib/kubelet/device-plugins'
+    for path in (registration,registration+'/kubelet.sock'):
+        subprocess.run(['docker','exec','cblip-runtime-k3s','chgrp','31001',path],check=True)
+        subprocess.run(['docker','exec','cblip-runtime-k3s','chmod','g+w',path],check=True)
     labels={'app':'cblip-research','component':'gpu-device-plugin'}
     manifest={'apiVersion':'apps/v1','kind':'DaemonSet','metadata':{'name':'cblip-research-gpu-plugin','namespace':'cblip-research','labels':labels},
       'spec':{'selector':{'matchLabels':labels},'template':{'metadata':{'labels':labels},'spec':{
@@ -55,7 +63,7 @@ def main():
         'containers':[{'name':'plugin','image':image,'imagePullPolicy':'Never',
           'env':[{'name':'DEVICE_LIST_STRATEGY','value':'cdi-cri'},{'name':'FAIL_ON_INIT_ERROR','value':'true'},
                  {'name':'LD_LIBRARY_PATH','value':'/opt/cblip/nvidia'}],
-          'securityContext':{'privileged':True},
+          'securityContext':{'privileged':True,'runAsUser':31001,'runAsGroup':31001},
           'resources':{'requests':{'cpu':'25m','memory':'32Mi'},'limits':{'cpu':'250m','memory':'128Mi'}},
           'volumeMounts':[{'name':'registration','mountPath':'/var/lib/kubelet/device-plugins'},
                          {'name':'driver','mountPath':'/opt/cblip/nvidia','readOnly':True}]}],
@@ -67,6 +75,11 @@ def main():
     (private/'plugin.json').write_text(json.dumps(manifest,indent=2)+'\n')
     subprocess.run(['docker','exec','-i','cblip-runtime-k3s','kubectl','apply','-f','-'],input=json.dumps(manifest),text=True,check=True)
     subprocess.run(['docker','exec','cblip-runtime-k3s','kubectl','-n','cblip-research','rollout','status','daemonset/cblip-research-gpu-plugin','--timeout=90s'],check=True)
+    for attempt in range(30):
+        nodes=json.loads(run('docker','exec','cblip-runtime-k3s','kubectl','get','nodes','-o','json'))['items']
+        if len(nodes)==1 and nodes[0]['status'].get('allocatable',{}).get('nvidia.com/gpu')=='1':break
+        time.sleep(1)
+    else:raise RuntimeError('Device plugin is not advertising one allocatable GPU')
     (private/'driver.json').write_text(json.dumps({'driver_version':version,'uuid':devices[0]['name'],'libraries':files,'cdi_kind':cdi['kind']},indent=2)+'\n')
     print('Project CDI and one UUID-scoped device-plugin prepared; host runtime configuration unchanged')
 

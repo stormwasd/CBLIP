@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   await fs.mkdir(root,{recursive:true});
   const base=access.url;
   const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
-  const report={status:'FAIL',checks:[],errors:[],scope:'Real two development identities, native Hub/Lab, separate K8s Pods and PVCs; no customer SSO/GPU/hard storage quota/HA claim.'};
+  const report={status:'FAIL',checks:[],errors:[],scope:'Real two development identities, native Hub/Lab, separate K8s Pods and PVCs. This browser suite covers CPU isolation; GPU/capacity have separate live evidence. No customer SSO or HA claim.'};
   const clients=[];const nonce=Date.now().toString();
   const assert=(x,m)=>{if(!x)throw Error(m)};
   const passed=name=>{report.checks.push({name,status:'PASS'});console.log('PASS: '+name)};
@@ -21,6 +21,11 @@ const { chromium } = require('playwright');
     await page.getByRole('button',{name:'Sign in',exact:true}).click();
     await page.waitForURL(u=>!u.pathname.endsWith('/login'),{timeout:30000});
     await page.goto(base+'/hub/spawn');
+    await Promise.race([page.locator('input[name="profile"][value="cpu"]').waitFor({state:'attached',timeout:150000}),page.waitForURL(u=>u.pathname.startsWith('/user/'+name+'/lab'),{timeout:150000})]);
+    if(new URL(page.url()).pathname==='/hub/spawn'){
+      await page.locator('input[name="profile"][value="cpu"]').check();
+      await page.locator('input[type="submit"],button[type="submit"]').click();
+    }
     await page.waitForURL(u=>u.pathname.startsWith('/user/'+name+'/lab'),{timeout:180000});
     await page.locator('#jp-main-dock-panel').waitFor({timeout:60000});
     const client={name,ctx,page,prefix:base+'/user/'+name,folder:'phase6-'+nonce};clients.push(client);
