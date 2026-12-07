@@ -1,0 +1,9 @@
+test_descriptor_remains_bound_when_path_is_replaced (__main__.ViewerStorageTests.test_descriptor_remains_bound_when_path_is_replaced) ... ok
+test_file_and_directory_symlinks_hidden_from_all_readers (__main__.ViewerStorageTests.test_file_and_directory_symlinks_hidden_from_all_readers) ... ok
+test_normal_notebook_file_directory_and_hash (__main__.ViewerStorageTests.test_normal_notebook_file_directory_and_hash) ... ok
+test_special_file_and_size_limits (__main__.ViewerStorageTests.test_special_file_and_size_limits) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.077s
+
+OK

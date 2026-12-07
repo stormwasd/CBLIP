@@ -2,7 +2,7 @@
 
 开发继续使用Windows dev；Linux只检出已提交源码。此部署独立于18764标准实验室和18766阶段1验证入口，使用cblip-tasks命名空间、独立MySQL及data/managed存储。不要停止或清理其他项目。
 
-当前工作状态见docs/phase-2；部署脚本存在不表示真实验收通过。首次部署过程中网络中断时，先核对服务器实际进程、Pod、Job和日志，不能因为SSH断开就推断远程命令没有继续运行。
+2026年12月7日单节点真实验收已通过，证据及边界见docs/phase-2；使用步骤见docs/phase-2/03任务服务验收指南.md。部署途中网络中断时，先核对服务器实际进程、Pod、Job和日志，不能因为SSH断开就推断远程命令没有继续运行。
 
 ## 组成
 
@@ -11,6 +11,7 @@
 - Worker：数据库持久化队列、每任务MySQL GET_LOCK、带代次和期限的租约。发送代码前记录DISPATCHING及message_id，失联后UNKNOWN，不重放。
 - gateway-a/b、jupyter-a/b：独立项目固定环境/Token/挂载；Jupyter后端无对外端口，只允许Worker访问。
 - viewer-a：原生Jupyter只读入口18768/tasks/lab。使用原开发实验室密码，但不允许运行、Kernel连接、文件写入或删除。只能查看测试项目A；不是生产用户授权页面。
+- 查看器的Contents和原始下载逐级使用目录描述符与O_NOFOLLOW，拒绝符号链接及特殊文件；Notebook上限32MiB，其他文件4MiB，目录2000项，超限413。禁用动态导出；首次选择“No Kernel”查看结果，原生菜单仍可见，写入和执行由服务器拒绝。
 - Worker仅有Pod get/list和单个测试节点get权限，没有Pod创建/删除/exec或Secret列表权限。网关按需创建Kernel，NetworkPolicy隔离项目间及到其他组件的访问。
 
 ## 首次部署与更新

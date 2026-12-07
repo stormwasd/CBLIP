@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "task_id": "task_4314ed22b74a4139bd1df136efe23422",
+  "business_task_key": "postman-0a6a96e4a35d42839e5ffaf81ebd9906",
+  "state": "CANCELLED",
+  "kernel_state": "CLOSED",
+  "executions": [
+    {
+      "id": "exec_925f44dc5a42451f8c6d44ac2fe4552c",
+      "task_id": "task_4314ed22b74a4139bd1df136efe23422",
+      "execution_key": "node-a",
+      "node_key": "A",
+      "sequence": 1,
+      "state": "CANCELLED",
+      "notebook_revision": "rev-1",
+      "code_hash": "e7fc2c01378db329a4bacbfbb79d7917a2f581cd4e03264612de3037c4fec714",
+      "kernel_generation": null,
+      "message_id": null,
+      "submitted_at": "2026-12-07T02:41:09.324270Z",
+      "started_at": null,
+      "completed_at": "2026-12-07T02:41:12.783498Z",
+      "error_code": null,
+      "error_name": null,
+      "output_reference": "/api/v1/executions/exec_925f44dc5a42451f8c6d44ac2fe4552c"
+    }
+  ]
+}

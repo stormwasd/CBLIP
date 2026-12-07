@@ -15,4 +15,6 @@ environment需要base_url、service_token、run_key；expected_subject默认serv
 
 CLI1.74.0的init已登记本地资源但未创建云工作区，生成的workspace.id为空会导致其自身workspace lint失败，因此没有保留这个无效云绑定文件。上面命令均直接使用本地路径，不依赖workspace.id。组织搜索、Owner查询、云治理lint及云报告未执行；OpenAPI语法lint和独立openapi-spec-validator校验通过。没有上传凭据或项目材料到Postman工作区。
 
-上游模拟见simulations/compute-upstream：真实Jupyter HTTP适配器请求本地Postman模拟，GET503进入读取不可用，POST502进入变更结果未知，不自动重复创建会话。模拟日志确认两条请求各发送一次。它不证明真实Jupyter在错误前有没有创建资源；Linux真实链路验收仍单独待验。
+上游模拟见simulations/compute-upstream：真实Jupyter HTTP适配器请求本地Postman模拟，GET503进入读取不可用，POST502进入变更结果未知，不自动重复创建会话。模拟日志确认两条请求各发送一次。它不证明真实Jupyter在错误前有没有创建资源。
+
+2026年12月7日真实Linux验收：compute-api为8请求/16断言通过；task-viewer为8请求/9断言通过，报告位于verification/phase2/evidence/postman-linux-api.txt和postman-linux-viewer.txt。查看器集合使用verify_viewer.cjs通过CBLIP_VIEWER_ENV_FILE导出的私有cookie环境，覆盖同一Notebook、CSV原始下载、两种符号链接拒绝、有效CSRF下写入/Kernel/会话拒绝和动态导出拒绝。Cookie环境放忽略目录，不上传云端。Postman检查与真实Worker崩溃、执行超时及Kernel关闭确认的完整验收分别记录，不能互相替代。

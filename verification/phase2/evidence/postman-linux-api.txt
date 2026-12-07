@@ -1,0 +1,75 @@
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+CBLIP durable task API acceptance
+
+Root Anonymous task access is refused
+
+  GET http://192.168.0.24:18767/api/v1/tasks [401 Unauthorized, 391 B, 23 ms]
+  Pass  Anonymous request is 401
+  Pass  Error has a safe structured body and request correlation
+
+Root Service identity has only project A grants
+
+  GET http://192.168.0.24:18767/api/v1/me [200 OK, 404 B, 10 ms]
+  Pass  Identity matches the configured service subject
+  Pass  Project A scope is explicit
+
+Root Register a program-owned Notebook
+
+  POST http://192.168.0.24:18767/api/v1/notebooks [201 Created, 576 B, 25 ms]
+  Pass  Notebook registered
+  Pass  Revision starts at zero in project A
+
+Root Register one durable business task
+
+  POST http://192.168.0.24:18767/api/v1/tasks [201 Created, 909 B, 45 ms]
+  Pass  Task registered
+  Pass  Business task keeps its Notebook binding
+
+Root Accept exactly one code execution
+
+  POST http://192.168.0.24:18767/api/v1/tasks/task_4314ed22b74a4139bd1df136efe23422/executions [202 Accepted, 912 B, 95 ms]
+  Pass  202 means accepted, not necessarily completed
+  Pass  Execution is associated with this task
+
+Root Same execution request returns same record despite old revision
+
+  POST http://192.168.0.24:18767/api/v1/tasks/task_4314ed22b74a4139bd1df136efe23422/executions [202 Accepted, 843 B, 46 ms]
+  Pass  Replay returns original execution ID
+  Pass  Replay header is explicit
+
+Root Reusing key with different code is refused
+
+  POST http://192.168.0.24:18767/api/v1/tasks/task_4314ed22b74a4139bd1df136efe23422/executions [409 Conflict, 386 B, 234 ms]
+  Pass  Payload conflict is 409
+  Pass  Conflict does not grant permission to replay
+
+Root Request owned task cleanup
+
+  POST http://192.168.0.24:18767/api/v1/tasks/task_4314ed22b74a4139bd1df136efe23422/cancellations [202 Accepted, 504 B, 37 ms]
+  Pass  Cancellation is asynchronous
+  Pass  Cancellation refers to the owned task
+
+-----------------------------------------------------------------------
+|                         |            executed |              failed |
+--------------------------+---------------------+----------------------
+|              iterations |                   1 |                   0 |
+--------------------------+---------------------+----------------------
+|                requests |                   8 |                   0 |
+--------------------------+---------------------+----------------------
+|            test-scripts |                   8 |                   0 |
+--------------------------+---------------------+----------------------
+|      prerequest-scripts |                   0 |                   0 |
+--------------------------+---------------------+----------------------
+|              assertions |                  16 |                   0 |
+-----------------------------------------------------------------------
+| total run duration: 1255 ms                                         |
+-----------------------------------------------------------------------
+| total data received: 2.87 KB (approx)                               |
+-----------------------------------------------------------------------
+| average response time: 64 ms [min: 10 ms, max: 234 ms, s.d.: 68 ms] |
+-----------------------------------------------------------------------

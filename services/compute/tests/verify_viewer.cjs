@@ -14,11 +14,14 @@ const { chromium } = require('playwright');
   const browser = await chromium.launch({ executablePath: process.env.CBLIP_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true });
   const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
   const page = await context.newPage();
-  const report = { status: 'FAIL', checks: [], console_errors: [], task_id: live.sample_task_id,
+  const report = { status: 'FAIL', checks: [], console_errors: [], expected_authorization_errors: [], task_id: live.sample_task_id,
     scope: 'Real authenticated project-A read-only Jupyter viewer; development shared password, no SSO or per-user business authorization claim.' };
-  page.on('pageerror', error => report.console_errors.push(error.message));
+  page.on('pageerror', error => {
+    if (/User is not authorized to read on resource: (nbconvert|kernels|sessions)/.test(error.message)) report.expected_authorization_errors.push(error.message);
+    else report.console_errors.push(error.message);
+  });
   const assert = (value, message) => { if (!value) throw Error(message); };
-  const passed = name => report.checks.push({ name, status: 'PASS' });
+  const passed = name => { report.checks.push({ name, status: 'PASS' }); console.log('PASS: ' + name); };
   try {
     await page.goto(base + '/login');
     await page.locator('#password_input').fill(password);
@@ -36,17 +39,20 @@ const { chromium } = require('playwright');
     passed('Viewer reads the same durable task code, outputs 84/126 and expected Python failure');
     await page.goto(live.sample_notebook_url);
     await page.locator('.jp-Notebook:visible .jp-CodeCell').first().waitFor({ timeout: 60000 });
-    const noKernel = page.getByRole('button', { name: 'No Kernel', exact: true });
-    if (await noKernel.isVisible()) await noKernel.click();
+    const noKernel = page.locator('dialog').getByRole('button', { name: 'No Kernel', exact: true });
+    await noKernel.waitFor({ state: 'visible', timeout: 15000 });
+    await noKernel.click();
     const no = page.getByRole('button', { name: 'No', exact: true });
     if (await no.isVisible()) await no.click();
     await page.waitForFunction(() => [...document.querySelectorAll('.jp-OutputArea-output')].some(e => e.textContent.includes('126')), null, { timeout: 30000 });
+    const csvItem = page.getByRole('listitem', { name: /^Name: final\.csv / });
+    await csvItem.waitFor({ timeout: 15000 });
     await page.screenshot({ path: path.join(evidence, 'linux-task-viewer-notebook.png') });
     passed('Native JupyterLab renders the service-generated Notebook and retained output');
     const filePath = notebookPath.slice(0, notebookPath.lastIndexOf('/') + 1) + 'final.csv';
     const csv = await context.request.get(base + '/api/contents/' + filePath);
     assert(csv.status() === 200 && (await csv.json()).content === 'value\n126\n', 'Shared result CSV differs');
-    await page.goto(base + '/lab/tree/' + filePath);
+    await csvItem.dblclick();
     await page.locator('.jp-CSVViewer:visible').waitFor({ timeout: 30000 });
     await page.screenshot({ path: path.join(evidence, 'linux-task-viewer-csv.png') });
     passed('The same remote result file is visible in the native CSV viewer');
@@ -94,8 +100,9 @@ const { chromium } = require('playwright');
     report.websocket = wsResult;
     passed('Authenticated viewer cannot open a Kernel execution WebSocket');
     if (process.env.CBLIP_VIEWER_ENV_FILE) {
-      const cookies = await context.cookies(base);
+      const cookies = await context.cookies(base + '/');
       const xsrf = cookies.find(c => c.name === '_xsrf');
+      assert(xsrf && cookies.some(c => c.name !== '_xsrf'), 'Viewer cookies were not exported');
       await fs.writeFile(process.env.CBLIP_VIEWER_ENV_FILE, JSON.stringify({ name: 'Private live viewer acceptance', values: [
         { key: 'viewer_base', value: base }, { key: 'notebook_path', value: notebookPath },
         { key: 'escape_path', value: escapePath }, { key: 'file_path', value: filePath },
@@ -103,6 +110,7 @@ const { chromium } = require('playwright');
         { key: 'viewer_xsrf', value: xsrf?.value || '' }
       ] }, null, 2));
     }
+    assert(report.console_errors.length === 0, 'Unexpected frontend errors: ' + report.console_errors.join('; '));
     report.status = 'PASS';
   } catch (error) {
     report.error = error.message;

@@ -1,16 +1,23 @@
 {
   "stage": 2,
-  "status": "IN_PROGRESS",
+  "status": "PASS_SINGLE_NODE",
+  "verified_at": "2026-12-07",
+  "application_release": "8e7e487be0a5b39135e26ecf6e4611351cb5ee8f",
   "delivery_focus": "DURABLE_TASK_SERVICE",
   "gates": [
     {"id":"S2-01","name":"Real local MySQL task contract, concurrent deduplication, leases and Notebook repair","status":"PASS_LOCAL_MYSQL","evidence":"evidence/local-mysql-tests.xml","passed":7},
     {"id":"S2-02","name":"Local schema/Notebook invariants and HTTP upstream error simulation","status":"PASS_LOCAL_AND_SIMULATED","evidence":"evidence/local-unit-and-simulation-tests.xml","passed":5},
     {"id":"S2-03","name":"Saved Postman requests against local API plus real MySQL","status":"PASS_LOCAL_API_NO_WORKER","evidence":"evidence/postman-local-mysql-api.txt","requests":8,"assertions":16,"exit_code":0},
-    {"id":"S2-04","name":"Linux durable task service with real Jupyter/EG/Kubernetes execution","status":"NOT_VERIFIED_CONNECTION_INTERRUPTED"},
-    {"id":"S2-05","name":"Linux Worker crash after dispatch, UNKNOWN fencing and no remote replay","status":"NOT_VERIFIED"},
-    {"id":"S2-06","name":"Live project isolation, symlink-safe file access and read-only Jupyter viewer","status":"NOT_VERIFIED"},
-    {"id":"S2-07","name":"Live API and idle Worker restart reconnect existing task Kernel","status":"NOT_VERIFIED"},
-    {"id":"S2-08","name":"Live cancellation and completion confirm old Pod exit","status":"NOT_VERIFIED"}
+    {"id":"S2-04","name":"Linux durable task service with real Jupyter/EG/Kubernetes execution","status":"PASS_LIVE_SINGLE_NODE","evidence":"evidence/linux-live-acceptance.json","passed":11},
+    {"id":"S2-05","name":"Linux Worker crash after dispatch, UNKNOWN fencing and no remote replay","status":"PASS_LIVE_SINGLE_NODE","evidence":"evidence/linux-live-acceptance.json"},
+    {"id":"S2-06","name":"Live project isolation, symlink-safe file access and read-only Jupyter viewer","status":"PASS_LIVE_SINGLE_NODE","evidence":"evidence/linux-task-viewer.json","passed":8},
+    {"id":"S2-07","name":"Live API and idle Worker restart reconnect existing task Kernel","status":"PASS_LIVE_SINGLE_NODE","evidence":"evidence/linux-live-acceptance.json"},
+    {"id":"S2-08","name":"Live cancellation and completion confirm old Pod exit","status":"PASS_LIVE_SINGLE_NODE","evidence":"evidence/linux-live-acceptance.json"},
+    {"id":"S2-09","name":"Saved live task API requests and asynchronous cleanup confirmation","status":"PASS_LIVE_API","evidence":"evidence/postman-linux-api.txt","cleanup_evidence":"evidence/postman-linux-cleanup.json","requests":8,"assertions":16,"exit_code":0},
+    {"id":"S2-10","name":"Linux descriptor reads reject symlink replacement, special files and limits","status":"PASS_LINUX_FILESYSTEM","evidence":"evidence/linux-viewer-storage-tests.txt","passed":4},
+    {"id":"S2-11","name":"Saved authenticated live viewer boundary requests","status":"PASS_LIVE_VIEWER","evidence":"evidence/postman-linux-viewer.txt","requests":8,"assertions":9,"exit_code":0},
+    {"id":"S2-12","name":"Final deployment CLI execution, migration repeat and retained task records","status":"PASS_LIVE_DEPLOYMENT","evidence":"evidence/linux-post-deploy-smoke.json","deployment_evidence":"evidence/linux-deployment-snapshot.json"}
   ],
-  "not_claimed":["production SSO or business integration","automatic checkpoint recovery","multi-node availability","production capacity SLA","live deployment completion"]
+  "not_claimed":["production SSO or business integration","automatic checkpoint recovery","multi-node availability","production capacity SLA","SOP template publication or representative BasicClass business acceptance"],
+  "operational_followup":"Root filesystem about 98% used; expand or clean confirmed project-owned caches before scaling this development deployment. Data partition has about 238 GiB free."
 }

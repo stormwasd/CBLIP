@@ -1,0 +1,188 @@
+{
+  "captured_at": "2026-12-07T02:53:49.984780+00:00",
+  "source_commit": "8e7e487be0a5b39135e26ecf6e4611351cb5ee8f",
+  "branch": "dev",
+  "tracked_changes": "",
+  "scope": "Single-node development deployment; no production HA or capacity claim",
+  "services": [
+    {
+      "name": "api-d7798cb-mt4l6",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "api",
+          "ready": true,
+          "restart_count": 0,
+          "image": "docker.io/library/cblip-compute:14c7431dbb7a",
+          "image_id": "sha256:eaaa15dc899476f857c9cc5058ca2b642465ca27dbd82ed32f3755648108cac2",
+          "requested_image": "cblip-compute:8e7e487be0a5"
+        }
+      ],
+      "source_annotation": "8e7e487be0a5b39135e26ecf6e4611351cb5ee8f"
+    },
+    {
+      "name": "gateway-a-6f845c5cb9-mrvfz",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "gateway-a",
+          "ready": true,
+          "restart_count": 0,
+          "image": "docker.io/library/cblip-tasks-runtime:stage2",
+          "image_id": "sha256:96a28653e83c3b00aa675089c7dcd96fa53ad918f8f5650b64135289da604fad",
+          "requested_image": "cblip-tasks-runtime:stage2"
+        }
+      ],
+      "source_annotation": "8e7e487be0a5b39135e26ecf6e4611351cb5ee8f"
+    },
+    {
+      "name": "gateway-b-696c45d4f6-k24vt",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "gateway-b",
+          "ready": true,
+          "restart_count": 0,
+          "image": "docker.io/library/cblip-tasks-runtime:stage2",
+          "image_id": "sha256:96a28653e83c3b00aa675089c7dcd96fa53ad918f8f5650b64135289da604fad",
+          "requested_image": "cblip-tasks-runtime:stage2"
+        }
+      ],
+      "source_annotation": "8e7e487be0a5b39135e26ecf6e4611351cb5ee8f"
+    },
+    {
+      "name": "jupyter-a-9d8687f7d-lmxvs",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "jupyter-a",
+          "ready": true,
+          "restart_count": 0,
+          "image": "docker.io/library/cblip-tasks-jupyter:8e7e487be0a5",
+          "image_id": "sha256:f8f095700e1d42f4ffeeda3bafbac17f1a79f815d0d468784732e1edb833e94b",
+          "requested_image": "cblip-tasks-jupyter:8e7e487be0a5"
+        }
+      ],
+      "source_annotation": "8e7e487be0a5b39135e26ecf6e4611351cb5ee8f"
+    },
+    {
+      "name": "jupyter-b-5ffcd98d7d-bgtgp",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "jupyter-b",
+          "ready": true,
+          "restart_count": 0,
+          "image": "docker.io/library/cblip-tasks-jupyter:8e7e487be0a5",
+          "image_id": "sha256:f8f095700e1d42f4ffeeda3bafbac17f1a79f815d0d468784732e1edb833e94b",
+          "requested_image": "cblip-tasks-jupyter:8e7e487be0a5"
+        }
+      ],
+      "source_annotation": "8e7e487be0a5b39135e26ecf6e4611351cb5ee8f"
+    },
+    {
+      "name": "schema-0001-qbkj8",
+      "phase": "Succeeded",
+      "containers": [
+        {
+          "name": "migrate",
+          "ready": false,
+          "restart_count": 0,
+          "image": "docker.io/library/cblip-compute:14c7431dbb7a",
+          "image_id": "sha256:eaaa15dc899476f857c9cc5058ca2b642465ca27dbd82ed32f3755648108cac2",
+          "requested_image": "cblip-compute:8e7e487be0a5"
+        }
+      ],
+      "source_annotation": null
+    },
+    {
+      "name": "viewer-a-786d6dd8db-9bnb7",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "viewer-a",
+          "ready": true,
+          "restart_count": 0,
+          "image": "docker.io/library/cblip-tasks-jupyter:8e7e487be0a5",
+          "image_id": "sha256:f8f095700e1d42f4ffeeda3bafbac17f1a79f815d0d468784732e1edb833e94b",
+          "requested_image": "cblip-tasks-jupyter:8e7e487be0a5"
+        }
+      ],
+      "source_annotation": "8e7e487be0a5b39135e26ecf6e4611351cb5ee8f"
+    },
+    {
+      "name": "worker-798c6c594d-7n9rk",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "worker",
+          "ready": true,
+          "restart_count": 0,
+          "image": "docker.io/library/cblip-compute:14c7431dbb7a",
+          "image_id": "sha256:eaaa15dc899476f857c9cc5058ca2b642465ca27dbd82ed32f3755648108cac2",
+          "requested_image": "cblip-compute:8e7e487be0a5"
+        }
+      ],
+      "source_annotation": "8e7e487be0a5b39135e26ecf6e4611351cb5ee8f"
+    }
+  ],
+  "node_conditions": [
+    {
+      "type": "MemoryPressure",
+      "status": "False"
+    },
+    {
+      "type": "DiskPressure",
+      "status": "False"
+    },
+    {
+      "type": "PIDPressure",
+      "status": "False"
+    },
+    {
+      "type": "Ready",
+      "status": "True"
+    }
+  ],
+  "kernel_pods_remaining": 0,
+  "schema_job": [
+    {
+      "name": "schema-0001",
+      "succeeded": 1
+    }
+  ],
+  "schema_check": "Schema 0001 ready; immutable runtime and project mappings checked",
+  "mysql_version": "/usr/sbin/mysqld  Ver 8.4.11 for Linux on x86_64 (MySQL Community Server - GPL)",
+  "runtime_environment": {
+    "id": "runtime-stage2-v1",
+    "image_digest": "sha256:96a28653e83c3b00aa675089c7dcd96fa53ad918f8f5650b64135289da604fad",
+    "kernel_image": "cblip-tasks-runtime:stage2"
+  },
+  "http": {
+    "18764": 200,
+    "18766": 200,
+    "18767": 200,
+    "18768": 200
+  },
+  "original_containers": [
+    "cblip-runtime-k3s Up 2 days",
+    "cblip-tasks-mysql Up 2 days (healthy)",
+    "cblip-runtime-bridge-lab Up 2 days (healthy)",
+    "cblip-web-1 Up 2 days (healthy)",
+    "cblip-lab-1 Up 2 days (healthy)"
+  ],
+  "disk": {
+    "/": {
+      "total": 315927355392,
+      "used": 305458589696,
+      "free": 7230734336
+    },
+    "/data/cubelet": {
+      "total": 404203003904,
+      "used": 148938047488,
+      "free": 255264956416
+    }
+  },
+  "status": "PASS",
+  "image_note": "Status may display the first imported tag for identical cached content; requested_image and immutable image_id are recorded separately."
+}
