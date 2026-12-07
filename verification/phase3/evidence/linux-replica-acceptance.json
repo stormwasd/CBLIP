@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "captured_at": "2026-12-07T04:12:21.055173+00:00",
+  "checks": [
+    {
+      "name": "16 identical submissions through two API and two Worker replicas create one execution, one effect and one valid checkpoint",
+      "status": "PASS"
+    },
+    {
+      "name": "Competing Worker replicas serialize the task and checkpoint before executing the next accepted fragment",
+      "status": "PASS"
+    }
+  ],
+  "cleanup_errors": [],
+  "scope": "Two API and two Worker replicas on the same single-node development cluster; concurrency correctness and 100 read samples only. No cross-node HA, sustained load, resource scaling or capacity SLA.",
+  "read_sample": {
+    "requests": 100,
+    "client_concurrency": 8,
+    "errors": 0,
+    "duration_seconds": 0.7,
+    "observed_requests_per_second": 142.78,
+    "p50_ms": 52.36,
+    "p95_ms": 92.13,
+    "max_ms": 102.25,
+    "note": "Private LAN, tiny fixture, no sustained load and no acceptance threshold; these observations do not establish capacity."
+  }
+}

@@ -1,0 +1,11 @@
+test_corrupt_blob_and_signed_record_are_independently_refused (__main__.CheckpointStoreTests.test_corrupt_blob_and_signed_record_are_independently_refused) ... ok
+test_cross_task_and_environment_mismatch_are_refused (__main__.CheckpointStoreTests.test_cross_task_and_environment_mismatch_are_refused) ... ok
+test_exchange_symlink_is_not_followed_and_cleanup_is_scoped (__main__.CheckpointStoreTests.test_exchange_symlink_is_not_followed_and_cleanup_is_scoped) ... ok
+test_immutable_signed_publication_stage_and_verify_without_deserialization (__main__.CheckpointStoreTests.test_immutable_signed_publication_stage_and_verify_without_deserialization) ... ok
+test_kernel_archive_cannot_change_the_registered_capture_policy (__main__.CheckpointStoreTests.test_kernel_archive_cannot_change_the_registered_capture_policy) ... ok
+test_malformed_record_types_fail_explicitly_instead_of_leaving_worker_retrying (__main__.CheckpointStoreTests.test_malformed_record_types_fail_explicitly_instead_of_leaving_worker_retrying) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.049s
+
+OK

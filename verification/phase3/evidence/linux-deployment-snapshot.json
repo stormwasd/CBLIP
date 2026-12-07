@@ -1,0 +1,289 @@
+{
+  "captured_at": "2026-12-07T04:19:46.609599+00:00",
+  "source_checkout": "3152a8bc09ee5ac1635946e5b858054d0c20d33f",
+  "branch": "dev",
+  "tracked_changes": "",
+  "scope": "Real single-node development deployment; Pod/image/schema/registration and original service health, not production HA or capacity.",
+  "deployments": [
+    {
+      "name": "api",
+      "replicas": 1,
+      "ready_replicas": 1,
+      "source_annotation": "4a8df77b537dc51f74e1ba294a7b509fa249a0df",
+      "containers": [
+        {
+          "name": "api",
+          "requested_image": "cblip-compute:4a8df77b537d"
+        }
+      ]
+    },
+    {
+      "name": "gateway-a",
+      "replicas": 1,
+      "ready_replicas": 1,
+      "source_annotation": "c0d73bb07c152d5380704cf72361302b56f7106c",
+      "containers": [
+        {
+          "name": "gateway-a",
+          "requested_image": "cblip-tasks-runtime:stage3-v2"
+        }
+      ]
+    },
+    {
+      "name": "gateway-b",
+      "replicas": 1,
+      "ready_replicas": 1,
+      "source_annotation": "c0d73bb07c152d5380704cf72361302b56f7106c",
+      "containers": [
+        {
+          "name": "gateway-b",
+          "requested_image": "cblip-tasks-runtime:stage3-v2"
+        }
+      ]
+    },
+    {
+      "name": "jupyter-a",
+      "replicas": 1,
+      "ready_replicas": 1,
+      "source_annotation": "c0d73bb07c152d5380704cf72361302b56f7106c",
+      "containers": [
+        {
+          "name": "jupyter-a",
+          "requested_image": "cblip-tasks-jupyter:c0d73bb07c15"
+        }
+      ]
+    },
+    {
+      "name": "jupyter-b",
+      "replicas": 1,
+      "ready_replicas": 1,
+      "source_annotation": "c0d73bb07c152d5380704cf72361302b56f7106c",
+      "containers": [
+        {
+          "name": "jupyter-b",
+          "requested_image": "cblip-tasks-jupyter:c0d73bb07c15"
+        }
+      ]
+    },
+    {
+      "name": "viewer-a",
+      "replicas": 1,
+      "ready_replicas": 1,
+      "source_annotation": "c0d73bb07c152d5380704cf72361302b56f7106c",
+      "containers": [
+        {
+          "name": "viewer-a",
+          "requested_image": "cblip-tasks-jupyter:c0d73bb07c15"
+        }
+      ]
+    },
+    {
+      "name": "worker",
+      "replicas": 1,
+      "ready_replicas": 1,
+      "source_annotation": "4a8df77b537dc51f74e1ba294a7b509fa249a0df",
+      "containers": [
+        {
+          "name": "worker",
+          "requested_image": "cblip-compute:4a8df77b537d"
+        }
+      ]
+    }
+  ],
+  "pods": [
+    {
+      "name": "api-89b5f777b-7whxq",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "api",
+          "ready": true,
+          "restart_count": 0,
+          "image_id": "sha256:7d0296608efd691c03170dfdc08360f1d9eca970b9c1849cfafd5dc7e1887e8a"
+        }
+      ]
+    },
+    {
+      "name": "gateway-a-6f654fb45-85dqb",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "gateway-a",
+          "ready": true,
+          "restart_count": 0,
+          "image_id": "sha256:c7fc8a65e5f666ffd538ce4831eb5aa1d40dbc0ac3229bf6754f598b9ad35c41"
+        }
+      ]
+    },
+    {
+      "name": "gateway-b-797b665fc6-jzk6n",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "gateway-b",
+          "ready": true,
+          "restart_count": 0,
+          "image_id": "sha256:c7fc8a65e5f666ffd538ce4831eb5aa1d40dbc0ac3229bf6754f598b9ad35c41"
+        }
+      ]
+    },
+    {
+      "name": "jupyter-a-5df7f7dc8d-zxfzl",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "jupyter-a",
+          "ready": true,
+          "restart_count": 0,
+          "image_id": "sha256:f8f095700e1d42f4ffeeda3bafbac17f1a79f815d0d468784732e1edb833e94b"
+        }
+      ]
+    },
+    {
+      "name": "jupyter-b-8d566996d-7zg7d",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "jupyter-b",
+          "ready": true,
+          "restart_count": 0,
+          "image_id": "sha256:f8f095700e1d42f4ffeeda3bafbac17f1a79f815d0d468784732e1edb833e94b"
+        }
+      ]
+    },
+    {
+      "name": "schema-0001-qbkj8",
+      "phase": "Succeeded",
+      "containers": [
+        {
+          "name": "migrate",
+          "ready": false,
+          "restart_count": 0,
+          "image_id": "sha256:eaaa15dc899476f857c9cc5058ca2b642465ca27dbd82ed32f3755648108cac2"
+        }
+      ]
+    },
+    {
+      "name": "schema-0002-rr5nt",
+      "phase": "Succeeded",
+      "containers": [
+        {
+          "name": "migrate",
+          "ready": false,
+          "restart_count": 0,
+          "image_id": "sha256:73e7c7b09260d1224bfcf81e77e01d07533cfa0c51c5c9ad0b1cf599183d0f4d"
+        }
+      ]
+    },
+    {
+      "name": "viewer-a-bfb859b44-z5qmc",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "viewer-a",
+          "ready": true,
+          "restart_count": 0,
+          "image_id": "sha256:f8f095700e1d42f4ffeeda3bafbac17f1a79f815d0d468784732e1edb833e94b"
+        }
+      ]
+    },
+    {
+      "name": "worker-7468d9594c-p8msp",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "worker",
+          "ready": true,
+          "restart_count": 0,
+          "image_id": "sha256:7d0296608efd691c03170dfdc08360f1d9eca970b9c1849cfafd5dc7e1887e8a"
+        }
+      ]
+    }
+  ],
+  "kernel_pods_remaining": 0,
+  "pvc": [
+    {
+      "name": "task-data",
+      "phase": "Bound",
+      "volume": "cblip-tasks-data",
+      "access_modes": [
+        "ReadWriteOnce"
+      ]
+    }
+  ],
+  "node_conditions": [
+    {
+      "type": "MemoryPressure",
+      "status": "False"
+    },
+    {
+      "type": "DiskPressure",
+      "status": "False"
+    },
+    {
+      "type": "PIDPressure",
+      "status": "False"
+    },
+    {
+      "type": "Ready",
+      "status": "True"
+    }
+  ],
+  "database": {
+    "schema_versions": [
+      "0001",
+      "0002"
+    ],
+    "registered_environment": {
+      "environment_id": "runtime-stage3-v2",
+      "image_digest": "sha256:c7fc8a65e5f666ffd538ce4831eb5aa1d40dbc0ac3229bf6754f598b9ad35c41"
+    },
+    "active_bindings": 0,
+    "active_executions": 0,
+    "active_operations": 0,
+    "checkpoint_states": [
+      {
+        "state": "AVAILABLE",
+        "count": 48
+      },
+      {
+        "state": "FAILED",
+        "count": 8
+      }
+    ],
+    "reconciliation_count": 6
+  },
+  "runtime_environment": {
+    "id": "runtime-stage3-v2",
+    "image_digest": "sha256:c7fc8a65e5f666ffd538ce4831eb5aa1d40dbc0ac3229bf6754f598b9ad35c41",
+    "kernel_image": "cblip-tasks-runtime:stage3-v2"
+  },
+  "mysql_version": "/usr/sbin/mysqld  Ver 8.4.11 for Linux on x86_64 (MySQL Community Server - GPL)",
+  "migration_repeat": "Schema 0001+0002 ready; immutable runtime and project mappings checked",
+  "http": {
+    "18764": 200,
+    "18766": 200,
+    "18767": 200,
+    "18768": 200
+  },
+  "project_docker_containers": [
+    "cblip-runtime-k3s Up 2 days",
+    "cblip-tasks-mysql Up 2 days (healthy)",
+    "cblip-runtime-bridge-lab Up 2 days (healthy)",
+    "cblip-web-1 Up 3 days (healthy)",
+    "cblip-lab-1 Up 3 days (healthy)"
+  ],
+  "disk": {
+    "/": {
+      "total": 315927355392,
+      "used": 304726302720,
+      "free": 7963021312
+    },
+    "/data/cubelet": {
+      "total": 404203003904,
+      "used": 148947341312,
+      "free": 255255662592
+    }
+  },
+  "status": "PASS"
+}

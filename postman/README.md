@@ -18,3 +18,5 @@ CLI1.74.0的init已登记本地资源但未创建云工作区，生成的workspa
 上游模拟见simulations/compute-upstream：真实Jupyter HTTP适配器请求本地Postman模拟，GET503进入读取不可用，POST502进入变更结果未知，不自动重复创建会话。模拟日志确认两条请求各发送一次。它不证明真实Jupyter在错误前有没有创建资源。
 
 2026年12月7日真实Linux验收：compute-api为8请求/16断言通过；task-viewer为8请求/9断言通过，报告位于verification/phase2/evidence/postman-linux-api.txt和postman-linux-viewer.txt。查看器集合使用verify_viewer.cjs通过CBLIP_VIEWER_ENV_FILE导出的私有cookie环境，覆盖同一Notebook、CSV原始下载、两种符号链接拒绝、有效CSRF下写入/Kernel/会话拒绝和动态导出拒绝。Cookie环境放忽略目录，不上传云端。Postman检查与真实Worker崩溃、执行超时及Kernel关闭确认的完整验收分别记录，不能互相替代。
+
+阶段3合同已扩展保存/策略/释放/重启/恢复，集合checkpoints针对真实已完成任务验证元数据及授权、历史和路径边界，8请求/13断言通过；compute-api新增当前环境发现，9请求/18断言通过。最终报告在verification/phase3/evidence；完整运行/故障、文件回退和双副本检查单独保存。每次运行compute-api必须使用新run_key，不能沿用旧发布测试的幂等key却改变环境请求内容；幂等冲突是预期保护。

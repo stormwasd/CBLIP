@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "captured_at": "2026-12-07T04:11:25.162769+00:00",
+  "checks": [
+    {
+      "name": "Lost Worker leaves the observed external effect once, UNKNOWN outcome and a blocked task",
+      "status": "PASS"
+    },
+    {
+      "name": "Recovery refuses an unknown effect until an explicit conclusion and evidence reference are supplied",
+      "status": "PASS"
+    },
+    {
+      "name": "Explicit recovery cancels code queued against the old state before fencing the old Pod and restoring the checkpoint",
+      "status": "PASS"
+    },
+    {
+      "name": "The new node continues from restored memory; original unknown execution stays UNKNOWN, same execution key returns its old record, external effect is not repeated, and cleanup closes normally",
+      "status": "PASS"
+    }
+  ],
+  "cleanup_errors": [],
+  "scope": "Real Worker SIGKILL after an owned task effect; evidence-backed human-style reconciliation against a test file, not a real device/PDM transaction.",
+  "task_id": "task_a1d69055be3745c58e48db0102d12d7d",
+  "checkpoint_id": "cp_9739da23747e44dfaa8613ebc5618a79",
+  "unknown_execution_id": "exec_39c8ae234c614018aecd7b8a97534d3b",
+  "recovery_operation_id": "op_47cf7fff44354f1c94e2bd789692778a"
+}

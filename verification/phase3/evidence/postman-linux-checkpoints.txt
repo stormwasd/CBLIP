@@ -1,0 +1,72 @@
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+Live checkpoint metadata and recovery boundaries
+
+Root Anonymous checkpoint access is refused
+
+  GET http://192.168.0.24:18767/api/v1/checkpoints/cp_d3db60ea26244dd5b1ed80964544e11b [401 Unauthorized, 391 B, 59 ms]
+  Pass  Anonymous access is 401
+  Pass  Error has request correlation
+
+Root Read the retained valid checkpoint metadata
+
+  GET http://192.168.0.24:18767/api/v1/checkpoints/cp_d3db60ea26244dd5b1ed80964544e11b [200 OK, 908 B, 22 ms]
+  Pass  Checkpoint belongs to the retained task
+  Pass  Checkpoint is available with a content hash
+  Pass  No private artifact path or signing key is exposed
+
+Root List checkpoint versions belonging to the retained task
+
+  GET http://192.168.0.24:18767/api/v1/tasks/task_f6031ebed6cb474c8507facf35bffe57/checkpoints [200 OK, 5.75 KB, 43 ms]
+  Pass  Versions remain discoverable after completion
+  Pass  Every listed version belongs to this task
+
+Root Project B cannot read project A checkpoint
+
+  GET http://192.168.0.24:18767/api/v1/checkpoints/cp_d3db60ea26244dd5b1ed80964544e11b [404 Not Found, 356 B, 21 ms]
+  Pass  Cross-project checkpoint is hidden
+
+Root Read-only service identity cannot recover a task
+
+  POST http://192.168.0.24:18767/api/v1/tasks/task_f6031ebed6cb474c8507facf35bffe57/recoveries [403 Forbidden, 369 B, 19 ms]
+  Pass  Recovery requires an execution-control grant
+
+Root Unsafe checkpoint file path is rejected
+
+  POST http://192.168.0.24:18767/api/v1/tasks/task_f6031ebed6cb474c8507facf35bffe57/checkpoint-policies [422 Unprocessable Entity, 514 B, 17 ms]
+  Pass  Parent path cannot enter a state policy
+
+Root Completed task retains checkpoint reference with no live Kernel
+
+  GET http://192.168.0.24:18767/api/v1/tasks/task_f6031ebed6cb474c8507facf35bffe57 [200 OK, 1.03 KB, 25 ms]
+  Pass  Completed fixture has no live Kernel
+  Pass  Latest checkpoint is retained
+
+Root A completed task cannot start another release operation
+
+  POST http://192.168.0.24:18767/api/v1/tasks/task_f6031ebed6cb474c8507facf35bffe57/releases [409 Conflict, 348 B, 32 ms]
+  Pass  Terminal task rejects control mutation
+
+----------------------------------------------------------------------
+|                         |            executed |             failed |
+--------------------------+---------------------+---------------------
+|              iterations |                   1 |                  0 |
+--------------------------+---------------------+---------------------
+|                requests |                   8 |                  0 |
+--------------------------+---------------------+---------------------
+|            test-scripts |                   8 |                  0 |
+--------------------------+---------------------+---------------------
+|      prerequest-scripts |                   0 |                  0 |
+--------------------------+---------------------+---------------------
+|              assertions |                  13 |                  0 |
+----------------------------------------------------------------------
+| total run duration: 1389 ms                                        |
+----------------------------------------------------------------------
+| total data received: 7.93 KB (approx)                              |
+----------------------------------------------------------------------
+| average response time: 30 ms [min: 17 ms, max: 59 ms, s.d.: 13 ms] |
+----------------------------------------------------------------------

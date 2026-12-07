@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "A": "SUCCEEDED",
+  "B": "SUCCEEDED",
+  "restored_in_new_kernel": true,
+  "task_id": "task_d2ff46efe8a44e71b73ba57b97568f27",
+  "generation": 2,
+  "checkpoint_A": "cp_d12e8fdc87224c42b3192123b90e25b5",
+  "checkpoint_B": "cp_81fe1d769d874e2fa7ccd8a40043d773",
+  "cleanup": {
+    "id": "op_8ffdae59cc7640b99396264bc27c12b2",
+    "kind": "CANCEL",
+    "state": "SUCCEEDED",
+    "resource_id": "task_d2ff46efe8a44e71b73ba57b97568f27",
+    "request_id": "ebf151984eae4fe28464b372bfdc18dd",
+    "error_code": null
+  },
+  "application_release": "4a8df77"
+}

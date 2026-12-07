@@ -1,0 +1,41 @@
+{
+  "stage": 3,
+  "status": "PASS_SINGLE_NODE",
+  "verified_at": "2026-12-07",
+  "focus": "DURABLE_NODE_CHECKPOINT_RELEASE_RECOVER_CONTINUE",
+  "requirements": ["R03", "R18", "R24", "R26", "R19_BACKEND_SAVE_BEFORE_RELEASE_ONLY"],
+  "application_release": "4a8df77b537dc51f74e1ba294a7b509fa249a0df",
+  "fault_and_replica_test_release": "c0d73bb07c152d5380704cf72361302b56f7106c",
+  "runtime_environment": "runtime-stage3-v2",
+  "runtime_image_digest": "sha256:c7fc8a65e5f666ffd538ce4831eb5aa1d40dbc0ac3229bf6754f598b9ad35c41",
+  "release_difference": "4a8df77 adds explicit rejection for malformed signed-record field types only; six Linux storage tests, real historical rewind and CLI lifecycle rerun. Kernel, control state machine, API fields and scheduling unchanged.",
+  "gates": [
+    {"id":"S3-01","name":"Original customer source mapping and explicit recovery contract","status":"PASS_DOCUMENTED","evidence":"../../docs/phase-3/01需求对应与恢复合同.md"},
+    {"id":"S3-02","name":"Real local MySQL task/recovery contract, schema and operational limits","status":"PASS_LOCAL_MYSQL_AND_UNIT","evidence":"evidence/local-mysql-contract-tests.xml","passed":28,"real_mysql_tests":19,"schema_and_configuration_tests":9},
+    {"id":"S3-03","name":"Linux dill selected-state codec, file versions and reference connection reconstruction","status":"PASS_LINUX_CODEC","evidence":"evidence/linux-codec-tests.txt","passed":9},
+    {"id":"S3-04","name":"Worker-only signed immutable storage and malformed record rejection","status":"PASS_LINUX_STORAGE","evidence":"evidence/linux-store-tests.txt","passed":6},
+    {"id":"S3-05","name":"Real successful-node capture, release/resume, healthy restart and abrupt Kernel loss","status":"PASS_LIVE_SINGLE_NODE","evidence":"evidence/linux-checkpoint-acceptance.json","passed":11},
+    {"id":"S3-06","name":"Real Worker capture/restore interruption blocks continuation without repeating operations","status":"PASS_LIVE_SINGLE_NODE","evidence":"evidence/linux-checkpoint-acceptance.json"},
+    {"id":"S3-07","name":"Real unknown external effect requires evidence-backed reconciliation; old key never replays","status":"PASS_LIVE_SINGLE_NODE","evidence":"evidence/linux-reconciliation-acceptance.json","passed":4},
+    {"id":"S3-08","name":"Historical file/Python/business rewind and resaved cursor remain consistent","status":"PASS_LIVE_SINGLE_NODE","evidence":"evidence/linux-file-rewind-acceptance.json","passed":2},
+    {"id":"S3-09","name":"Two API and two Worker replicas coordinate one execution and checkpoint","status":"PASS_SAME_NODE_REPLICAS","evidence":"evidence/linux-replica-acceptance.json","passed":2},
+    {"id":"S3-10","name":"Actual recovered Notebook and CSV plus read-only viewer boundaries","status":"PASS_LIVE_BROWSER","evidence":"evidence/linux-task-viewer.json","passed":8},
+    {"id":"S3-11","name":"Saved checkpoint HTTP requests on real service","status":"PASS_LIVE_POSTMAN","evidence":"evidence/postman-linux-checkpoints.txt","requests":8,"assertions":13,"exit_code":0},
+    {"id":"S3-12","name":"Existing task API requests and confirmed asynchronous cleanup","status":"PASS_LIVE_POSTMAN","evidence":"evidence/postman-linux-runtime-regression.txt","cleanup_evidence":"evidence/postman-linux-runtime-cleanup.json","requests":9,"assertions":18,"exit_code":0},
+    {"id":"S3-13","name":"Existing execution and failure semantics remain intact","status":"PASS_LIVE_SINGLE_NODE","evidence":"evidence/linux-runtime-regression.json","passed":11},
+    {"id":"S3-14","name":"Final CLI save/release/recover/continue plus confirmed cleanup","status":"PASS_LIVE_CLI","evidence":"evidence/linux-cli-acceptance.json"},
+    {"id":"S3-15","name":"Final schema/runtime registration, image IDs, migration repeat, original entries and resource cleanup","status":"PASS_DEPLOYMENT","evidence":"evidence/linux-deployment-snapshot.json"},
+    {"id":"S3-16","name":"Real HTTP adapter failure classification against owned stand-in","status":"PASS_SIMULATED_UPSTREAM","evidence":"evidence/upstream-http-simulation-tests.xml","observed_evidence":"evidence/upstream-simulation-observed.json","passed":2}
+  ],
+  "not_claimed": [
+    "automatic recovery at arbitrary Python instruction boundaries",
+    "arbitrary live sockets, threads or GPU state serialization",
+    "customer BasicClass/device/database recovery acceptance",
+    "SSO, Portal, PDM or automation production integration",
+    "idle-rule scheduler or approved management UI",
+    "checkpoint automatic retention cleanup",
+    "multi-node HA, MySQL failover or shared-storage fault tolerance",
+    "production capacity, sustained throughput or recovery SLA"
+  ],
+  "operational_followup": "Root filesystem remains about 98% used; data partition has about 238 GiB free. No other project's resources were pruned. Admission/snapshot/retention limits are configurable safeguards, not measured production capacity."
+}

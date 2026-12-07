@@ -1,0 +1,14 @@
+test_connection_profile_must_match_the_actual_database_and_transaction_boundary (__main__.CheckpointCodecTests.test_connection_profile_must_match_the_actual_database_and_transaction_boundary) ... ok
+test_context_mismatch_is_rejected_before_pickle_load (__main__.CheckpointCodecTests.test_context_mismatch_is_rejected_before_pickle_load) ... ok
+test_corruption_is_rejected_before_pickle_load (__main__.CheckpointCodecTests.test_corruption_is_rejected_before_pickle_load) ... ok
+test_missing_connection_target_does_not_silently_create_a_new_database (__main__.CheckpointCodecTests.test_missing_connection_target_does_not_silently_create_a_new_database) ... ok
+test_nested_live_resources_and_function_global_connections_are_refused (__main__.CheckpointCodecTests.test_nested_live_resources_and_function_global_connections_are_refused) ... ok
+test_reference_connection_is_rebuilt_and_health_checked_without_replaying_writes (__main__.CheckpointCodecTests.test_reference_connection_is_rebuilt_and_health_checked_without_replaying_writes) ... ok
+test_selected_functions_business_and_versioned_files_restore (__main__.CheckpointCodecTests.test_selected_functions_business_and_versioned_files_restore) ... ok
+test_size_and_missing_name_fail_explicitly (__main__.CheckpointCodecTests.test_size_and_missing_name_fail_explicitly) ... ok
+test_symlinks_and_special_files_cannot_be_captured (__main__.CheckpointCodecTests.test_symlinks_and_special_files_cannot_be_captured) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.045s
+
+OK

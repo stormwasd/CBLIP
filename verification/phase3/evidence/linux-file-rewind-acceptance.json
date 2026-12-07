@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "captured_at": "2026-12-07T04:18:07.461970+00:00",
+  "checks": [
+    {
+      "name": "Two successful nodes retain distinct immutable file hashes; explicit old checkpoint restores old Python/business/file values",
+      "status": "PASS"
+    },
+    {
+      "name": "Saving immediately after rewind records the restored business cursor, then release/resume continues from that state",
+      "status": "PASS"
+    }
+  ],
+  "cleanup_errors": [],
+  "scope": "Real owned task regular-file and selected Python/business state rewind; does not roll back an external database/device.",
+  "task_id": "task_f44a86ca70164fa583de25f1f526526b",
+  "checkpoint_A": "cp_82109d45e12143c99ace0a4e7e1699e7",
+  "checkpoint_B": "cp_15b2271632394ceab567d21f214deae6",
+  "resaved_checkpoint": "cp_98e1798f558c40dfa33b1f6e7fdc6f27"
+}

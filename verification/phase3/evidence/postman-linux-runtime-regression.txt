@@ -1,0 +1,81 @@
+No authorization data found. Please use the `postman login` command.
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+
+Running your collection...
+postman
+
+CBLIP durable task API acceptance
+
+Root Anonymous task access is refused
+
+  GET http://192.168.0.24:18767/api/v1/tasks [401 Unauthorized, 391 B, 72 ms]
+  Pass  Anonymous request is 401
+  Pass  Error has a safe structured body and request correlation
+
+Root Service identity has only project A grants
+
+  GET http://192.168.0.24:18767/api/v1/me [200 OK, 439 B, 11 ms]
+  Pass  Identity matches the configured service subject
+  Pass  Project A scope is explicit
+
+Root Discover the immutable environment registered by this deployment
+
+  GET http://192.168.0.24:18767/api/v1/resource-policies/default-v1 [200 OK, 961 B, 23 ms]
+  Pass  Registered environment is explicit
+  Pass  Configuration is not a capacity claim
+
+Root Register a program-owned Notebook
+
+  POST http://192.168.0.24:18767/api/v1/notebooks [201 Created, 576 B, 28 ms]
+  Pass  Notebook registered
+  Pass  Revision starts at zero in project A
+
+Root Register one durable business task
+
+  POST http://192.168.0.24:18767/api/v1/tasks [201 Created, 1000 B, 43 ms]
+  Pass  Task registered
+  Pass  Business task keeps its Notebook binding
+
+Root Accept exactly one code execution
+
+  POST http://192.168.0.24:18767/api/v1/tasks/task_aabab1f7336a4016bcb7d5202d1a2887/executions [202 Accepted, 912 B, 34 ms]
+  Pass  202 means accepted, not necessarily completed
+  Pass  Execution is associated with this task
+
+Root Same execution request returns same record despite old revision
+
+  POST http://192.168.0.24:18767/api/v1/tasks/task_aabab1f7336a4016bcb7d5202d1a2887/executions [202 Accepted, 843 B, 31 ms]
+  Pass  Replay returns original execution ID
+  Pass  Replay header is explicit
+
+Root Reusing key with different code is refused
+
+  POST http://192.168.0.24:18767/api/v1/tasks/task_aabab1f7336a4016bcb7d5202d1a2887/executions [409 Conflict, 386 B, 35 ms]
+  Pass  Payload conflict is 409
+  Pass  Conflict does not grant permission to replay
+
+Root Request owned task cleanup
+
+  POST http://192.168.0.24:18767/api/v1/tasks/task_aabab1f7336a4016bcb7d5202d1a2887/cancellations [202 Accepted, 504 B, 38 ms]
+  Pass  Cancellation is asynchronous
+  Pass  Cancellation refers to the owned task
+
+----------------------------------------------------------------------
+|                         |            executed |             failed |
+--------------------------+---------------------+---------------------
+|              iterations |                   1 |                  0 |
+--------------------------+---------------------+---------------------
+|                requests |                   9 |                  0 |
+--------------------------+---------------------+---------------------
+|            test-scripts |                   9 |                  0 |
+--------------------------+---------------------+---------------------
+|      prerequest-scripts |                   0 |                  0 |
+--------------------------+---------------------+---------------------
+|              assertions |                  18 |                  0 |
+----------------------------------------------------------------------
+| total run duration: 1237 ms                                        |
+----------------------------------------------------------------------
+| total data received: 3.73 KB (approx)                              |
+----------------------------------------------------------------------
+| average response time: 35 ms [min: 11 ms, max: 72 ms, s.d.: 15 ms] |
+----------------------------------------------------------------------
