@@ -394,7 +394,7 @@ def main():
     logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s')
     settings=Settings()
     with settings.session() as session:
-        if set(session.scalars(select(Migration.version)))!={'0001','0002'}:raise RuntimeError('Schema 0001+0002 required')
+        settings.assert_registration(session)
     stopping=threading.Event()
     signal.signal(signal.SIGTERM,lambda *_:stopping.set())
     signal.signal(signal.SIGINT,lambda *_:stopping.set())

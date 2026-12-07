@@ -7,6 +7,7 @@ from sqlalchemy.dialects.mysql import DATETIME, LONGTEXT
 from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
+SCHEMA_VERSIONS=frozenset({'0001','0002'})
 
 
 def now():

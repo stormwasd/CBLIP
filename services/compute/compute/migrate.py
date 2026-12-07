@@ -4,8 +4,9 @@ from sqlalchemy import func, inspect, select, text
 from .settings import Settings
 from .models import (Base, Binding, Checkpoint, CheckpointControl, Execution,
                      ExecutionReconciliation, Migration, Project, RecoveryAction, SystemState)
+from .models import SCHEMA_VERSIONS
 
-VERSIONS={'0001','0002'}
+VERSIONS=SCHEMA_VERSIONS
 
 
 def main():

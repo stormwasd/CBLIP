@@ -33,8 +33,7 @@ def create_app(settings=None):
     @asynccontextmanager
     async def lifespan(app):
         with settings.session() as session:
-            if set(session.scalars(select(Migration.version)))!={'0001','0002'}:
-                raise RuntimeError('Run the explicit migration job before starting API')
+            settings.assert_registration(session)
         yield
 
     app=FastAPI(title='CBLIP managed compute task service',version='0.3.0',
@@ -162,7 +161,8 @@ def create_app(settings=None):
     @app.get('/readyz',tags=['health'])
     def ready():
         with settings.session() as session:
-            assert set(session.scalars(select(Migration.version)))=={'0001','0002'}
+            try:settings.assert_registration(session)
+            except RuntimeError:raise DomainError(503,'RUNTIME_REGISTRATION_MISMATCH','Schema or immutable runtime registration is not ready') from None
         return {'status':'ready'}
 
     @app.get('/api/v1/me',tags=['identity'])

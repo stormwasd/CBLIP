@@ -125,6 +125,17 @@ def test_environment_mismatch_rejected_before_any_runtime_request(api,settings):
     assert result.status_code==409 and result.json()['code']=='CHECKPOINT_ENVIRONMENT_MISMATCH'
 
 
+def test_service_registration_fails_closed_if_image_changes_without_migration(settings):
+    import pytest
+    changed=replace(settings)
+    config=copy.deepcopy(settings.config);config['environment']['image_digest']='changed-image'
+    changed.__dict__['config']=config
+    try:
+        with changed.session() as session:
+            with pytest.raises(RuntimeError,match='registered runtime'):changed.assert_registration(session)
+    finally:changed.engine.dispose()
+
+
 def test_control_history_limit_rejects_more_work_before_allocating_a_kernel(api,settings):
     tid,cid,_=seed_saved(api,settings)
     old=settings.config.get('checkpoint_limits')

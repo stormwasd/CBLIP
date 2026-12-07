@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.engine import URL
 from sqlalchemy.orm import Session
 
@@ -45,6 +45,15 @@ class Settings:
 
     def session(self):
         return Session(self.engine, expire_on_commit=False)
+
+    def assert_registration(self,session):
+        from .models import Migration, SCHEMA_VERSIONS, SystemState
+        if set(session.scalars(select(Migration.version)))!=SCHEMA_VERSIONS:
+            raise RuntimeError('Run the explicit schema migration before starting services')
+        registered=session.get(SystemState,1)
+        expected=self.config['environment']
+        if not registered or registered.environment_id!=expected['id'] or registered.image_digest!=expected['image_digest']:
+            raise RuntimeError('Configuration must match the registered runtime and immutable image')
 
     @property
     def policy(self):
