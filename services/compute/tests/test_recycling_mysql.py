@@ -1,13 +1,17 @@
 """Real MySQL concurrency and authorization tests; no remote Kernel claim."""
 import concurrent.futures
 from datetime import timedelta
+from types import SimpleNamespace
+
+import pytest
 
 from sqlalchemy import event,select
 
 from compute.models import (Binding,CheckpointControl,Execution,Operation,RecycleRecord,RecycleRule,
-                            RecoveryAction,RuntimeContext,Task,now)
+                            RecoveryAction,RuntimeContext,Task,Notebook,now)
 from compute.recycling import begin_or_stop_guard,scan_once
-from compute.worker import Ownership
+from compute.worker import Ownership,ensure_kernel
+from compute.runtime import RuntimeUnavailable
 from test_checkpoint_api import seed_saved,versioned
 from test_mysql_api import api,settings,post,payload,task
 
@@ -46,6 +50,20 @@ def test_default_business_state_does_not_grant_recycling_permission(api,settings
     assert scan(settings)==0 and records(api,tid)==[]
     context=api.get('/api/v1/tasks/'+tid+'/runtime-context').json()
     assert context['business_state']=='ACTIVE'
+
+
+def test_native_kernel_must_explicitly_confirm_idle_before_refreshing_observation(api,settings):
+    tid,_,_=seed(api,settings,observed_at=now()-timedelta(seconds=180))
+    with settings.session() as session:
+        row=session.get(Task,tid);binding=session.get(Binding,tid)
+        model={'path':session.get(Notebook,row.notebook_id).storage_path,'kernel':{'id':binding.kernel_id}}
+        before=session.get(RuntimeContext,tid).observed_at
+    for state in (None,'starting','unknown'):
+        runtime=SimpleNamespace(request=lambda *a:SimpleNamespace(json=lambda:model),kernel=lambda *a:{'execution_state':state})
+        with pytest.raises(RuntimeUnavailable,match='KERNEL_IDLE_UNCONFIRMED'):
+            ensure_kernel(settings,SimpleNamespace(task_id=tid),runtime,object())
+        with settings.session() as session:assert session.get(RuntimeContext,tid).observed_at==before
+    assert scan(settings)==0 and records(api,tid)==[]
 
 
 def test_multiple_scanners_create_one_durable_release_intent(api,settings):
