@@ -1,0 +1,9 @@
+$kind: collection
+name: Live checkpoint metadata and recovery boundaries
+description: Read a completed owned fixture from verify_checkpoints_live.py. Full execution, capture/recovery and faults are separately verified on real Linux. No pickle download or cloud reporting.
+variables:
+  base_url: http://192.168.0.24:18767
+auth:
+  type: bearer
+  credentials:
+    token: '{{service_token}}'

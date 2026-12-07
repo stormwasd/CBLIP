@@ -1,0 +1,15 @@
+$kind: http-request
+name: Unsafe checkpoint file path is rejected
+order: 6000
+method: POST
+url: '{{base_url}}/api/v1/tasks/{{task_id}}/checkpoint-policies'
+headers:
+  Idempotency-Key: 'unsafe-checkpoint-policy-{{run_key}}'
+body:
+  type: json
+  content: '{"expected_version":1,"policy":{"python_names":["a"],"file_paths":["../outside"]}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Parent path cannot enter a state policy', () => pm.response.to.have.status(422));

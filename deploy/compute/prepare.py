@@ -118,10 +118,10 @@ def main():
     api['livenessProbe']={'httpGet':{'path':'/healthz','port':8080},'initialDelaySeconds':20,'periodSeconds':10}
     service('api',8080,8080,30090)
     # Worker can observe Pod/node state but has no create/delete/exec permission.
-    worker_mounts=common_mounts+[{'name':'projects','mountPath':'/projects','subPath':'projects'},
-               {'name':'checkpoint-data','mountPath':'/checkpoints','subPath':'checkpoints'},
+    worker_mounts=common_mounts+[{'name':'data','mountPath':'/projects','subPath':'projects'},
+               {'name':'data','mountPath':'/checkpoints','subPath':'checkpoints'},
                {'name':'checkpoint-key','mountPath':'/run/secrets/checkpoint','readOnly':True}]
-    worker_volumes=common_volumes+[dict(pvc,name='projects'),dict(pvc,name='checkpoint-data'),
+    worker_volumes=common_volumes+[pvc,
                {'name':'checkpoint-key','secret':{'secretName':'checkpoint-key'}}]
     deployment('worker',os.environ['TASK_API_IMAGE'],'worker',worker_mounts,worker_volumes,env=common_env,
                command=['python','-m','compute.worker'],service_account='worker',memory='512Mi')

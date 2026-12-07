@@ -1,0 +1,19 @@
+$kind: http-request
+name: Read-only service identity cannot recover a task
+order: 5000
+method: POST
+url: '{{base_url}}/api/v1/tasks/{{task_id}}/recoveries'
+auth:
+  type: bearer
+  credentials:
+    token: '{{reader_token}}'
+headers:
+  Idempotency-Key: 'reader-no-recovery-{{run_key}}'
+body:
+  type: json
+  content: '{"expected_version":1,"reason":"must be refused","checkpoint_id":"{{checkpoint_id}}"}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Recovery requires an execution-control grant', () => pm.response.to.have.status(403));

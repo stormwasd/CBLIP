@@ -1,0 +1,11 @@
+$kind: http-request
+name: List checkpoint versions belonging to the retained task
+order: 3000
+method: GET
+url: '{{base_url}}/api/v1/tasks/{{task_id}}/checkpoints'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Versions remain discoverable after completion', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().items.map(c => c.id)).to.include(pm.variables.get('checkpoint_id')); });
+      pm.test('Every listed version belongs to this task', () => pm.expect(pm.response.json().items.every(c => c.task_id === pm.variables.get('task_id'))).to.eql(true));

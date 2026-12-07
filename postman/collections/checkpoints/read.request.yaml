@@ -1,0 +1,12 @@
+$kind: http-request
+name: Read the retained valid checkpoint metadata
+order: 2000
+method: GET
+url: '{{base_url}}/api/v1/checkpoints/{{checkpoint_id}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Checkpoint belongs to the retained task', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().task_id).to.eql(pm.variables.get('task_id')); });
+      pm.test('Checkpoint is available with a content hash', () => { pm.expect(pm.response.json().state).to.eql('AVAILABLE'); pm.expect(pm.response.json().archive_hash).to.match(/^[0-9a-f]{64}$/); });
+      pm.test('No private artifact path or signing key is exposed', () => { pm.expect(pm.response.json()).not.to.have.property('storage_path'); pm.expect(pm.response.json()).not.to.have.property('signing_key'); });

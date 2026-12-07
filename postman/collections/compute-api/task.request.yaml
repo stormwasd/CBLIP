@@ -8,7 +8,7 @@ headers:
 body:
   type: json
   content: |
-    {"notebook_id":"{{notebook_id}}","business_task_key":"postman-{{run_key}}","environment_id":"runtime-stage2-v1","resource_policy_id":"default-v1"}
+    {"notebook_id":"{{notebook_id}}","business_task_key":"postman-{{run_key}}","environment_id":"{{runtime_environment_id}}","resource_policy_id":"default-v1"}
 scripts:
   - type: afterResponse
     language: text/javascript

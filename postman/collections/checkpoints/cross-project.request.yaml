@@ -1,0 +1,14 @@
+$kind: http-request
+name: Project B cannot read project A checkpoint
+order: 4000
+method: GET
+url: '{{base_url}}/api/v1/checkpoints/{{checkpoint_id}}'
+auth:
+  type: bearer
+  credentials:
+    token: '{{project_b_token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Cross-project checkpoint is hidden', () => pm.response.to.have.status(404));

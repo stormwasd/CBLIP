@@ -1,0 +1,12 @@
+$kind: http-request
+name: Completed task retains checkpoint reference with no live Kernel
+order: 7000
+method: GET
+url: '{{base_url}}/api/v1/tasks/{{task_id}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Completed fixture has no live Kernel', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().state).to.eql('COMPLETED'); pm.expect(pm.response.json().kernel_state).to.eql('CLOSED'); });
+      pm.test('Latest checkpoint is retained', () => pm.expect(pm.response.json().checkpoint.latest_id).to.eql(pm.variables.get('checkpoint_id')));
+      pm.collectionVariables.set('task_version', pm.response.json().row_version);

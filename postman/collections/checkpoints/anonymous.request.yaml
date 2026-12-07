@@ -1,0 +1,12 @@
+$kind: http-request
+name: Anonymous checkpoint access is refused
+order: 1000
+method: GET
+url: '{{base_url}}/api/v1/checkpoints/{{checkpoint_id}}'
+auth: {type: noauth}
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Anonymous access is 401', () => pm.response.to.have.status(401));
+      pm.test('Error has request correlation', () => pm.expect(pm.response.json().request_id).to.eql(pm.response.headers.get('X-Request-ID')));

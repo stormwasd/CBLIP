@@ -1,0 +1,15 @@
+$kind: http-request
+name: A completed task cannot start another release operation
+order: 8000
+method: POST
+url: '{{base_url}}/api/v1/tasks/{{task_id}}/releases'
+headers:
+  Idempotency-Key: 'terminal-release-{{run_key}}'
+body:
+  type: json
+  content: '{"expected_version":{{task_version}},"reason":"terminal fixture must remain closed"}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Terminal task rejects control mutation', () => { pm.response.to.have.status(409); pm.expect(pm.response.json().code).to.eql('INVALID_TRANSITION'); });
