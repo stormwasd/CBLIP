@@ -10,7 +10,7 @@ from pathlib import Path
 NAMESPACE='cblip-research'
 
 
-def resources(image,proxy_image,users):
+def resources(image,proxy_image,users,settings=None):
     if not all(re.fullmatch(r'[a-z][a-z0-9-]{1,30}',u) for u in users):raise ValueError('Invalid private-space identity')
     items=[{'apiVersion':'v1','kind':'Namespace','metadata':{'name':NAMESPACE,'labels':{'app':NAMESPACE}}}]
     def add(kind,name,spec=None,**extra):
@@ -71,6 +71,8 @@ def resources(image,proxy_image,users):
     add('NetworkPolicy','singleuser',{'podSelector':peer('singleuser')['podSelector'],'policyTypes':['Ingress','Egress'],
          'ingress':[{'from':[peer('hub'),peer('proxy')],'ports':[{'protocol':'TCP','port':8888}]}],
          'egress':[dns,{'to':[peer('hub')],'ports':[{'protocol':'TCP','port':8081}]}]})
+    if settings and settings.get('gpu_enabled'):
+        add('ResourceQuota','gpu-slots',{'hard':{'requests.nvidia.com/gpu':'1'}})
     return items
 
 
@@ -95,9 +97,26 @@ def main():
         access_path.write_text(json.dumps({'url':'http://192.168.0.24:18769','users':clear,'scope':'Private development accounts; no customer SSO'},indent=2)+'\n');access_path.chmod(0o600)
     users=json.loads(users_path.read_text())
     settings={'image':os.environ['RESEARCH_IMAGE'],'max_servers':2,'cpu_request':.1,'cpu_limit':1,'memory_request':'128M','memory_limit':'768M','max_kernels_per_user':2,'gpu_enabled':False,'storage_hard_quota_enforced':False}
+    overrides=root/'overrides.json'
+    if overrides.exists():
+        values=json.loads(overrides.read_text())
+        if set(values)-{'gpu_enabled','storage_hard_quota_enforced'} or any(type(v) is not bool for v in values.values()):
+            raise ValueError('Only explicit GPU/storage capability booleans are supported')
+        settings.update(values)
+    if settings['storage_hard_quota_enforced']:
+        if not (root/'storage/migration.json').exists():raise RuntimeError('Verified private volume migration required')
+        settings.update(home_claim_prefix='quota-home-',home_capacity_bytes=2*1024**3)
+    if settings['gpu_enabled']:
+        import subprocess
+        node=json.loads(subprocess.check_output(['docker','exec','cblip-runtime-k3s','kubectl','get','node','cblip-runtime-node','-o','json'],text=True))
+        if int(node['status'].get('allocatable',{}).get('nvidia.com/gpu','0'))!=1:raise RuntimeError('Exactly one allocatable research GPU must be verified first')
+        for name,row in users.items():row['gpu_allowed']=name in {'research-a','research-b'}
+        users_path.write_text(json.dumps(users,indent=2)+'\n');users_path.chmod(0o600)
     (root/'research.json').write_text(json.dumps(settings,indent=2)+'\n')
-    (root/'resources.json').write_text(json.dumps({'apiVersion':'v1','kind':'List','items':resources(settings['image'],os.environ['RESEARCH_PROXY_IMAGE'],users)},indent=2)+'\n')
-    print('Research manifest and private development accounts prepared; GPU and storage hard quotas are not enabled')
+    items=resources(settings['image'],os.environ['RESEARCH_PROXY_IMAGE'],users,settings)
+    if settings['storage_hard_quota_enforced']:items.extend(json.loads((root/'storage/volumes.json').read_text())['items'])
+    (root/'resources.json').write_text(json.dumps({'apiVersion':'v1','kind':'List','items':items},indent=2)+'\n')
+    print('Research capabilities prepared: GPU='+str(settings['gpu_enabled'])+', private filesystem capacity='+str(settings['storage_hard_quota_enforced']))
 
 
 if __name__=='__main__':main()

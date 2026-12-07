@@ -46,7 +46,7 @@ c.KubeSpawner.cpu_limit=settings['cpu_limit']
 c.KubeSpawner.mem_guarantee=settings['memory_request']
 c.KubeSpawner.mem_limit=settings['memory_limit']
 c.KubeSpawner.storage_pvc_ensure=False
-c.KubeSpawner.volumes=[{'name':'home','persistentVolumeClaim':{'claimName':'home-{username}'}}]
+c.KubeSpawner.volumes=[{'name':'home','persistentVolumeClaim':{'claimName':settings.get('home_claim_prefix','home-')+'{username}'}}]
 c.KubeSpawner.volume_mounts=[{'name':'home','mountPath':'/home/lab'}]
 c.KubeSpawner.working_dir='/home/lab'
 c.KubeSpawner.default_url='/lab'
@@ -59,3 +59,16 @@ c.KubeSpawner.environment={'JUPYTER_CONFIG_DIR':'/tmp/jupyter-config','JUPYTER_D
 c.KubeSpawner.extra_pod_config={'enableServiceLinks':False}
 c.KubeSpawner.extra_resource_guarantees={'ephemeral-storage':'128Mi'}
 c.KubeSpawner.extra_resource_limits={'ephemeral-storage':'1Gi'}
+if settings.get('storage_hard_quota_enforced'):
+    c.KubeSpawner.init_containers=[{'name':'verify-home-capacity','image':settings['image'],'imagePullPolicy':'Never',
+        'command':['python','/opt/research/storage_guard.py'],
+        'env':[{'name':'CBLIP_STORAGE_USER','value':'{username}'},{'name':'CBLIP_STORAGE_CAPACITY','value':str(settings['home_capacity_bytes'])}],
+        'volumeMounts':[{'name':'home','mountPath':'/storage','readOnly':True}],
+        'securityContext':{'runAsUser':1000,'runAsNonRoot':True,'allowPrivilegeEscalation':False,'capabilities':{'drop':['ALL']}}}]
+if settings.get('gpu_enabled'):
+    c.KubeSpawner.profile_list=[
+      {'display_name':'CPU · 1核 / 768MiB','slug':'cpu','default':True,
+       'kubespawner_override':{'extra_resource_limits':{'ephemeral-storage':'1Gi','nvidia.com/gpu':None}}},
+      {'display_name':'GPU · RTX 5060 Ti / 768MiB主机内存','slug':'gpu',
+       'description':'申请1个集群GPU名额；宿主已有其他GPU负载，不承诺集群外的显存独占。',
+       'kubespawner_override':{'extra_resource_limits':{'ephemeral-storage':'1Gi','nvidia.com/gpu':'1'}}}]

@@ -16,6 +16,12 @@ mkdir -p .deploy/research/evidence "$CBLIP_RUNTIME_ROOT/data/research/hub-state"
 chmod 700 "$CBLIP_RUNTIME_ROOT/data/research/hub-state"
 docker build -f deploy/research/Dockerfile -t "$RESEARCH_IMAGE" .
 docker build -f deploy/research/Dockerfile.proxy -t "$RESEARCH_PROXY_IMAGE" .
+if test -f .deploy/research/overrides.json; then
+  quota="$(python3 -c 'import json;print(json.load(open(".deploy/research/overrides.json")).get("storage_hard_quota_enforced",False))')"
+  gpu="$(python3 -c 'import json;print(json.load(open(".deploy/research/overrides.json")).get("gpu_enabled",False))')"
+  if test "$quota" = True; then python3 deploy/research/storage_setup.py; fi
+  if test "$gpu" = True; then python3 deploy/research/gpu_setup.py; fi
+fi
 python3 deploy/research/prepare.py
 python3 - <<'PY'
 import json,os
