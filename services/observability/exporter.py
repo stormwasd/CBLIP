@@ -17,7 +17,7 @@ from gpu_inventory import pod_requests
 
 
 LOG=logging.getLogger('cblip.observability')
-NAMESPACES={'cblip-tasks','cblip-research','cblip-ops'}
+NAMESPACES={'cblip-runtime','cblip-tasks','cblip-research','cblip-ops'}
 LABEL=re.compile(r'[a-zA-Z_][a-zA-Z0-9_]*\Z')
 
 

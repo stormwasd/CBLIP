@@ -38,7 +38,7 @@ def main():
     prefix=json.loads(os.getenv('CBLIP_KUBECTL_COMMAND','["docker","exec","cblip-runtime-k3s","kubectl"]'))
     def k(*parts):return json.loads(subprocess.check_output([*prefix,*parts,'-o','json'],text=True,timeout=25))
     nodes=k('get','nodes')['items'];volumes=k('get','pv')['items']
-    volumes=[v for v in volumes if v.get('spec',{}).get('claimRef',{}).get('namespace') in {'cblip-tasks','cblip-research','cblip-ops'}]
+    volumes=[v for v in volumes if v.get('spec',{}).get('claimRef',{}).get('namespace') in {'cblip-runtime','cblip-tasks','cblip-research','cblip-ops'}]
     disks={}
     for directory in ['/','/data/cubelet']:
         if Path(directory).exists():

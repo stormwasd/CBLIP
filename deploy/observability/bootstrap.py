@@ -106,7 +106,8 @@ def main():
         row=next((line.split() for line in table if line.split() and line.split()[0]==reference),None)
         if not row or not row[2].startswith('sha256:'):raise RuntimeError('Verified image not imported: '+reference)
         images[key]=reference.rsplit(':',1)[0]+'@'+row[2]
-        subprocess.run(['docker','exec','cblip-runtime-k3s','ctr','images','tag',reference,images[key]],check=True)
+        if not any(line.split() and line.split()[0]==images[key] for line in table):
+            subprocess.run(['docker','exec','cblip-runtime-k3s','ctr','images','tag',reference,images[key]],check=True)
     values={'images':images,'nodes':[node],'apiCidrs':sorted(set(cidrs)),'apiPorts':[443,6443],
         'database':{'host':db_ip,'user':'cblip_ops_reader'},'hostAgent':host_ip+':9108'}
     (ROOT/'values.json').write_text(json.dumps(values,indent=2)+'\n')
