@@ -26,6 +26,9 @@ class DevelopmentAuthenticator(Authenticator):
         if not await asyncio.to_thread(verify):return None
         return {'name':user,'admin':False}
 
+    async def refresh_user(self,user,handler=None):
+        return {'name':user.name,'admin':False} if accounts().get(user.name,{}).get('enabled',False) else False
+
 
 async def enforce_account(spawner):
     # Re-read the allowlist on every spawn, including existing Hub users.
