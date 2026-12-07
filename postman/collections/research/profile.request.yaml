@@ -1,0 +1,20 @@
+$kind: http-request
+name: Own running profile is explicitly reported
+order: 4500
+method: GET
+url: '{{base_url}}/hub/api/user'
+headers:
+  Cookie: '{{hub_cookie}}'
+  X-XSRFToken: '{{hub_xsrf}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test('Own Hub identity is readable', () => pm.response.to.have.status(200));
+      pm.test('Running server uses the requested configured profile', () => {
+        const model = pm.response.json();
+        pm.expect(model.name).to.eql('research-a');
+        pm.expect(model.admin).to.eql(false);
+        pm.expect(model.servers[''].ready).to.eql(true);
+        pm.expect(model.servers[''].user_options.profile).to.eql(pm.environment.get('expected_profile'));
+      });

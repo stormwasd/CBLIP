@@ -8,6 +8,8 @@ const { chromium } = require('playwright');
   const root=process.env.CBLIP_RESEARCH_EVIDENCE || path.resolve('verification/phase6/evidence/research');
   await fs.mkdir(root,{recursive:true});
   const base=access.url;
+  const aProfile=process.env.CBLIP_RESEARCH_A_PROFILE||'cpu';
+  if(!['cpu','gpu'].includes(aProfile))throw Error('Only configured CPU/GPU acceptance profiles are supported');
   const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
   const report={status:'FAIL',checks:[],errors:[],scope:'Real two development identities, native Hub/Lab, separate K8s Pods and PVCs. This browser suite covers CPU isolation; GPU/capacity have separate live evidence. No customer SSO or HA claim.'};
   const clients=[];const nonce=Date.now().toString();
@@ -21,9 +23,11 @@ const { chromium } = require('playwright');
     await page.getByRole('button',{name:'Sign in',exact:true}).click();
     await page.waitForURL(u=>!u.pathname.endsWith('/login'),{timeout:30000});
     await page.goto(base+'/hub/spawn');
-    await Promise.race([page.locator('input[name="profile"][value="cpu"]').waitFor({state:'attached',timeout:150000}),page.waitForURL(u=>u.pathname.startsWith('/user/'+name+'/lab'),{timeout:150000})]);
+    const profile=name==='research-a'?aProfile:'cpu';
+    await Promise.race([page.locator('input[name="profile"][value="'+profile+'"]').waitFor({state:'attached',timeout:150000}),page.waitForURL(u=>u.pathname.startsWith('/user/'+name+'/lab'),{timeout:150000})]);
     if(new URL(page.url()).pathname==='/hub/spawn'){
-      await page.locator('input[name="profile"][value="cpu"]').check();
+      await page.locator('input[name="profile"][value="'+profile+'"]').check();
+      await page.screenshot({path:path.join(root,name+'-profile.png')});
       await page.locator('input[type="submit"],button[type="submit"]').click();
     }
     await page.waitForURL(u=>u.pathname.startsWith('/user/'+name+'/lab'),{timeout:180000});
@@ -68,8 +72,13 @@ const { chromium } = require('playwright');
       const nb={nbformat:4,nbformat_minor:5,metadata:{kernelspec:{name:'python3',display_name:'Python 3',language:'python'}},cells:[]};
       await request(client,'PUT','/api/contents/'+client.folder+'/research.ipynb',{type:'notebook',format:'json',content:nb});
       const session=await (await request(client,'POST','/api/sessions',{path:client.folder+'/research.ipynb',name:'research.ipynb',type:'notebook',kernel:{name:'python3'}})).json();client.session=session;
-      const code=`from pathlib import Path\nimport os\nvalue=${value}\nassert os.getuid()!=0\nassert not Path('/var/run/secrets/kubernetes.io/serviceaccount/token').exists()\nassert not Path('/workspace').is_mount()\nassert not any(Path('/workspace').iterdir())\nassert not Path('/projects').exists()\nassert not Path('/checkpoints').exists()\nPath('result.txt').write_text(str(value))\nprint(value*2)`;
+      let code=`from pathlib import Path\nimport os\nvalue=${value}\nassert os.getuid()!=0\nassert not Path('/var/run/secrets/kubernetes.io/serviceaccount/token').exists()\nassert not Path('/workspace').is_mount()\nassert not any(Path('/workspace').iterdir())\nassert not Path('/projects').exists()\nassert not Path('/checkpoints').exists()\nPath('result.txt').write_text(str(value))\nprint(value*2)`;
+      if(client.name==='research-a'&&aProfile==='gpu')code+='\nfrom cblip_gpu import vector_add\ngpu_result=vector_add()\nprint(gpu_result)';
       const result=await execute(client,session,code);assert(result.reply.status==='ok',JSON.stringify(result));assert(JSON.stringify(result.outputs).includes(String(value*2)),'Wrong user output');
+      if(client.name==='research-a'&&aProfile==='gpu'){
+        assert(JSON.stringify(result.outputs).includes('CUDA Driver API'),'GPU Notebook did not return actual CUDA result');
+        passed('Native GPU profile executes CUDA through a real Notebook Kernel and persists numerical output');
+      }
       nb.cells=[{id:'initial',cell_type:'code',metadata:{},source:code,execution_count:result.reply.execution_count,outputs:result.outputs}];
       await request(client,'PUT','/api/contents/'+client.folder+'/research.ipynb',{type:'notebook',format:'json',content:nb});
       const file=await (await request(client,'GET','/api/contents/'+client.folder+'/result.txt')).json();assert(file.content===String(value),'Private result differs');
@@ -91,6 +100,15 @@ const { chromium } = require('playwright');
     passed('Non-root research Python has no business/cluster mounts; personal Kernel count limit rejects an extra Kernel');
     report.samples=clients.map(c=>({user:c.name,folder:c.folder,notebook_url:c.prefix+'/lab/tree/'+c.folder+'/research.ipynb',kernel_id:c.session.kernel.id,session_id:c.session.id}));
     for(const c of clients)await c.ctx.storageState({path:path.resolve('verification/phase1/.runtime/'+c.name+'-browser-state.json')});
+    const aCookies=await a.ctx.cookies(a.prefix+'/api/contents');
+    const hubCookies=await a.ctx.cookies(base+'/hub/api/user');
+    const environment={name:'Private live research cookies',values:[
+      {key:'base_url',value:base},{key:'folder',value:a.folder},{key:'expected_profile',value:aProfile},
+      {key:'user_cookie',value:aCookies.map(c=>c.name+'='+c.value).join('; ')},
+      {key:'user_xsrf',value:decodeURIComponent(aCookies.find(c=>c.name==='_xsrf')?.value||'')},
+      {key:'hub_cookie',value:hubCookies.map(c=>c.name+'='+c.value).join('; ')},
+      {key:'hub_xsrf',value:decodeURIComponent(hubCookies.find(c=>c.name==='_xsrf')?.value||'')}]};
+    await fs.writeFile(path.resolve('verification/phase1/.runtime/research.environment.json'),JSON.stringify(environment));
     assert(report.errors.length===0,'Browser errors: '+report.errors.join('; '));report.status='PASS';
   } catch(error){report.error=error.stack;for(const c of clients)await c.page.screenshot({path:path.join(root,c.name+'-failure.png')}).catch(()=>{});}
   finally{await browser.close();await fs.writeFile(path.join(root,'browser-acceptance.json'),JSON.stringify(report,null,2)+'\n');}

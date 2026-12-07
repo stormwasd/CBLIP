@@ -32,6 +32,7 @@ def main():
     active = set()
     nonce = str(time.time_ns())
     fixture = 'phase6-capacity-' + nonce
+    report['owned_filler_name'] = fixture
     guard_pod = 'cblip-capacity-guard-' + nonce
 
     def hub(method, path, body=None):
@@ -87,6 +88,13 @@ def main():
         assert not existing, 'Save and stop personal servers before maintenance acceptance'
         migration = json.loads(Path('.deploy/research/storage/migration.json').read_text())
         assert migration['status'] == 'PASS'
+        for options in ({'profile':'unapproved'}, {'profile':'cpu','image':'unapproved'}):
+            status,body=hub('POST','/users/research-a/server',options)
+            assert status==400,(status,body[:300])
+        status,body=hub('POST','/users/research-disabled/server',{'profile':'gpu'})
+        assert status==403,(status,body[:300])
+        assert not json.loads(k('get','pods','-l','component=singleuser-server','-o','json'))['items']
+        passed('Unapproved profiles, caller image overrides and disabled-account GPU starts are rejected')
         a = start('research-a', 'gpu')
         limits = a['spec']['containers'][0]['resources']['limits']
         assert limits['nvidia.com/gpu'] == '1'
