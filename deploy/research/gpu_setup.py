@@ -41,7 +41,7 @@ def main():
         raise RuntimeError('Compute and NVML libraries are required')
     global_nodes=[n for n in spec['containerEdits'].get('deviceNodes',[]) if n['path'] in {'/dev/nvidiactl','/dev/nvidia-uvm','/dev/nvidia-uvm-tools'}]
     gpu_nodes=[n for n in devices[0]['containerEdits']['deviceNodes'] if n['path'].startswith('/dev/nvidia')]
-    cdi={'cdiVersion':'0.7.0','kind':'nvidia.com/gpu','devices':[{'name':devices[0]['name'],'containerEdits':{'deviceNodes':gpu_nodes}}],
+    cdi={'cdiVersion':'0.7.0','kind':'k8s.device-plugin.nvidia.com/gpu','devices':[{'name':devices[0]['name'],'containerEdits':{'deviceNodes':gpu_nodes}}],
         'containerEdits':{'deviceNodes':global_nodes,'mounts':mounts,'env':['LD_LIBRARY_PATH=/opt/cblip/nvidia','NVIDIA_VISIBLE_DEVICES=void']}}
     private=Path('.deploy/research/gpu');private.mkdir(parents=True,exist_ok=True)
     (private/'nvidia.json').write_text(json.dumps(cdi,indent=2)+'\n')
@@ -59,16 +59,18 @@ def main():
     labels={'app':'cblip-research','component':'gpu-device-plugin'}
     manifest={'apiVersion':'apps/v1','kind':'DaemonSet','metadata':{'name':'cblip-research-gpu-plugin','namespace':'cblip-research','labels':labels},
       'spec':{'selector':{'matchLabels':labels},'template':{'metadata':{'labels':labels},'spec':{
-        'automountServiceAccountToken':False,'nodeSelector':{'kubernetes.io/hostname':'cblip-runtime-node'},
+        'automountServiceAccountToken':False,'securityContext':{'fsGroup':31001},'nodeSelector':{'kubernetes.io/hostname':'cblip-runtime-node'},
         'containers':[{'name':'plugin','image':image,'imagePullPolicy':'Never',
           'env':[{'name':'DEVICE_LIST_STRATEGY','value':'cdi-cri'},{'name':'FAIL_ON_INIT_ERROR','value':'true'},
-                 {'name':'LD_LIBRARY_PATH','value':'/opt/cblip/nvidia'}],
+                 {'name':'LD_LIBRARY_PATH','value':'/opt/cblip/nvidia'},{'name':'NVIDIA_DEV_ROOT','value':'/' }],
           'securityContext':{'privileged':True,'runAsUser':31001,'runAsGroup':31001},
           'resources':{'requests':{'cpu':'25m','memory':'32Mi'},'limits':{'cpu':'250m','memory':'128Mi'}},
           'volumeMounts':[{'name':'registration','mountPath':'/var/lib/kubelet/device-plugins'},
-                         {'name':'driver','mountPath':'/opt/cblip/nvidia','readOnly':True}]}],
+                         {'name':'driver','mountPath':'/opt/cblip/nvidia','readOnly':True},
+                         {'name':'driver','mountPath':'/driver-root/usr/lib/x86_64-linux-gnu','readOnly':True},
+                         {'name':'generated-spec','mountPath':'/var/run/cdi'}]}],
         'volumes':[{'name':'registration','hostPath':{'path':'/var/lib/kubelet/device-plugins','type':'Directory'}},
-                   {'name':'driver','hostPath':{'path':node_root,'type':'Directory'}}]}}}}
+                   {'name':'driver','hostPath':{'path':node_root,'type':'Directory'}},{'name':'generated-spec','emptyDir':{}}]}}}}
     # The plugin uses the SONAME; keep that link inside the project driver directory.
     soname=destination/'libnvidia-ml.so.1'
     if not soname.exists():soname.symlink_to(library)
