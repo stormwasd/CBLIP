@@ -154,8 +154,7 @@ def ensure_kernel(settings,ctx,runtime,cluster,allow_new=False):
         execution_state=runtime.kernel(binding.kernel_id).get('execution_state')
         if execution_state=='busy':
             raise RuntimeMissing('UNTRACKED_KERNEL_BUSY')
-        if execution_state!='idle':
-            raise RuntimeUnavailable('KERNEL_IDLE_UNCONFIRMED')
+        runtime.confirm_idle(binding.session_id,binding.kernel_id,ctx.lost)
         observation=cluster.observe(binding.kernel_id,project)
         if observation['pod_uid']!=binding.pod_uid:raise RuntimeMissing('POD_GENERATION_MISMATCH')
         with settings.session() as session,session.begin():observe(session,ctx.row(session),'IDLE')

@@ -47,7 +47,7 @@ def settings():
         # Dedicated local test database only: retire fixtures from prior runs so
         # persistent queue candidates do not depend on test execution history.
         for row in s.scalars(select(Task).where(Task.source_system=='TEST')):
-            row.state='CANCELLED';row.notebook_sync_state='SYNCED'
+            row.state='CANCELLED';row.kernel_state='CLOSED';row.notebook_sync_state='SYNCED'
             binding=s.get(Binding,row.id)
             if binding:binding.state='CLOSED'
             for execution in s.scalars(select(Execution).where(Execution.task_id==row.id,Execution.state.in_({'QUEUED','PREPARING','RUNNING','DISPATCHING'}))):
@@ -67,6 +67,7 @@ def api(settings):
         with settings.session() as session,session.begin():
             for task_id in client.owned_tasks:
                 session.get(Task,task_id).state='CANCELLED'
+                session.get(Task,task_id).kernel_state='CLOSED'
                 session.get(Task,task_id).notebook_sync_state='SYNCED'
                 binding=session.get(Binding,task_id)
                 if binding:binding.state='CLOSED'

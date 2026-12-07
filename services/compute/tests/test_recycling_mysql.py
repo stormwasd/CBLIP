@@ -2,6 +2,7 @@
 import concurrent.futures
 from datetime import timedelta
 from types import SimpleNamespace
+import threading
 
 import pytest
 
@@ -52,16 +53,17 @@ def test_default_business_state_does_not_grant_recycling_permission(api,settings
     assert context['business_state']=='ACTIVE'
 
 
-def test_native_kernel_must_explicitly_confirm_idle_before_refreshing_observation(api,settings):
+def test_native_kernel_must_confirm_idle_before_refreshing_observation(api,settings):
     tid,_,_=seed(api,settings,observed_at=now()-timedelta(seconds=180))
     with settings.session() as session:
         row=session.get(Task,tid);binding=session.get(Binding,tid)
         model={'path':session.get(Notebook,row.notebook_id).storage_path,'kernel':{'id':binding.kernel_id}}
         before=session.get(RuntimeContext,tid).observed_at
     for state in (None,'starting','unknown'):
-        runtime=SimpleNamespace(request=lambda *a:SimpleNamespace(json=lambda:model),kernel=lambda *a:{'execution_state':state})
+        def unconfirmed(*args):raise RuntimeUnavailable('KERNEL_IDLE_UNCONFIRMED')
+        runtime=SimpleNamespace(request=lambda *a:SimpleNamespace(json=lambda:model),kernel=lambda *a:{'execution_state':state},confirm_idle=unconfirmed)
         with pytest.raises(RuntimeUnavailable,match='KERNEL_IDLE_UNCONFIRMED'):
-            ensure_kernel(settings,SimpleNamespace(task_id=tid),runtime,object())
+            ensure_kernel(settings,SimpleNamespace(task_id=tid,lost=threading.Event()),runtime,object())
         with settings.session() as session:assert session.get(RuntimeContext,tid).observed_at==before
     assert scan(settings)==0 and records(api,tid)==[]
 

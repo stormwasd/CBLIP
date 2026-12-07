@@ -6,6 +6,7 @@ import json
 import os
 import ssl
 import time
+import uuid
 from pathlib import Path
 
 import httpx
@@ -75,6 +76,45 @@ class Jupyter:
             # Known binding only. Never stop an arbitrary ID from request input.
             try:self.request('DELETE','api/kernels/'+kernel_id,timeout=40)
             except RuntimeMissing:pass
+
+    def confirm_idle(self,session_id,kernel_id,lost,timeout=5):
+        """Gateway HTTP models can stay 'starting'; require correlated protocol evidence.
+
+        kernel_info_request is read-only: no Python code, history or checkpoint
+        serialization. A reply alone cannot establish idle, and another request's
+        idle message cannot satisfy this probe.
+        """
+        ws=None
+        try:
+            if lost.is_set():raise RuntimeUnavailable('LEASE_LOST')
+            ws=websocket.create_connection(self.base.replace('https://','wss://').replace('http://','ws://')+
+                 '/api/kernels/'+kernel_id+'/channels?session_id='+session_id,
+                 header=['Authorization: token '+self.token],suppress_origin=True,timeout=timeout,http_no_proxy=['*'])
+            message_id=uuid.uuid4().hex
+            ws.send(json.dumps({'header':{'msg_id':message_id,'username':'compute-worker','session':session_id,
+                'msg_type':'kernel_info_request','version':'5.3'},'parent_header':{},'metadata':{},
+                'channel':'shell','buffers':[],'content':{}}))
+            deadline=time.monotonic()+timeout;reply=idle=False
+            while not (reply and idle):
+                if lost.is_set():raise RuntimeUnavailable('LEASE_LOST')
+                remaining=deadline-time.monotonic()
+                if remaining<=0:raise RuntimeUnavailable('KERNEL_IDLE_UNCONFIRMED')
+                ws.settimeout(min(1,remaining))
+                try:raw=ws.recv()
+                except websocket.WebSocketTimeoutException:continue
+                if not raw:raise RuntimeUnavailable('KERNEL_IDLE_UNCONFIRMED')
+                if isinstance(raw,bytes):continue
+                message=json.loads(raw);kind=message.get('header',{}).get('msg_type');content=message.get('content',{})
+                own=message.get('parent_header',{}).get('msg_id')==message_id
+                # Jupyter sends its own kernel-info handshake when a channel
+                # opens. Those unrelated busy/idle messages are not our proof.
+                if not own:continue
+                if kind=='kernel_info_reply':reply=True
+                elif kind=='status' and content.get('execution_state')=='idle':idle=True
+        except RuntimeUnavailable:raise
+        except Exception:raise RuntimeUnavailable('KERNEL_IDLE_UNCONFIRMED') from None
+        finally:
+            if ws:ws.close()
 
     def execute(self,session_id,kernel_id,message_id,code,timeout,max_output_bytes,lost,cancel,on_sent=None,store_history=True):
         outputs=[]

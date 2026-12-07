@@ -52,6 +52,7 @@ print(json.dumps(report))
     report['mysql_version']=command('docker','exec','cblip-tasks-mysql','mysqld','--version')
     report['migration_repeat']=Path('.deploy/compute/evidence/phase5/migration-repeat.txt').read_text().strip()
     report['recycling_config']=json.loads(Path('.deploy/compute/config/runtime.json').read_text())['recycling']
+    report['policy_limits']=json.loads(Path('.deploy/compute/config/runtime.json').read_text())['policy']
     report['http']={}
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
     for port,path in [(18764,'/'),(18766,'/runtime/login'),(18767,'/readyz'),(18768,'/tasks/login')]:
