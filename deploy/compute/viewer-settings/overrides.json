@@ -1,0 +1,405 @@
+{
+  "@jupyterlab/notebook-extension:tracker": {
+    "autoStartDefaultKernel": false,
+    "showEditorForReadOnlyMarkdown": false
+  },
+  "@jupyterlab/notebook-extension:panel": {
+    "toolbar": [
+      {
+        "name": "save",
+        "disabled": true
+      },
+      {
+        "name": "insert",
+        "disabled": true
+      },
+      {
+        "name": "cut",
+        "disabled": true
+      },
+      {
+        "name": "paste",
+        "disabled": true
+      },
+      {
+        "name": "run",
+        "disabled": true
+      },
+      {
+        "name": "interrupt",
+        "disabled": true
+      },
+      {
+        "name": "restart",
+        "disabled": true
+      },
+      {
+        "name": "restart-and-run",
+        "disabled": true
+      },
+      {
+        "name": "cellType",
+        "disabled": true
+      },
+      {
+        "name": "kernelName",
+        "disabled": true
+      },
+      {
+        "name": "executionProgress",
+        "disabled": true
+      }
+    ]
+  },
+  "@jupyterlab/filebrowser-extension:widget": {
+    "toolbar": [
+      {
+        "name": "new-directory",
+        "disabled": true
+      },
+      {
+        "name": "uploader",
+        "disabled": true
+      }
+    ]
+  },
+  "@jupyterlab/docmanager-extension:plugin": {
+    "autosave": false,
+    "confirmClosingDocument": false
+  },
+  "@jupyterlab/apputils-extension:notification": {
+    "fetchNews": "false",
+    "checkForUpdates": false
+  },
+  "@jupyterlab/mainmenu-extension:plugin": {
+    "menus": [
+      {
+        "id": "jp-mainmenu-edit",
+        "disabled": true
+      },
+      {
+        "id": "jp-mainmenu-run",
+        "disabled": true
+      },
+      {
+        "id": "jp-mainmenu-kernel",
+        "disabled": true
+      },
+      {
+        "id": "jp-mainmenu-file",
+        "items": [
+          {
+            "command": "docmanager:save",
+            "disabled": true
+          },
+          {
+            "command": "docmanager:save-as",
+            "disabled": true
+          },
+          {
+            "command": "docmanager:save-all",
+            "disabled": true
+          },
+          {
+            "command": "docmanager:rename",
+            "disabled": true
+          },
+          {
+            "command": "docmanager:delete",
+            "disabled": true
+          },
+          {
+            "command": "docmanager:duplicate",
+            "disabled": true
+          },
+          {
+            "type": "submenu",
+            "submenu": {
+              "id": "jp-mainmenu-file-new",
+              "disabled": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "@jupyterlab/shortcuts-extension:shortcuts": {
+    "shortcuts": [
+      {
+        "command": "notebook:change-cell-to-code",
+        "keys": [
+          "Y"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:change-cell-to-heading-1",
+        "keys": [
+          "1"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) .jp-MarkdownCell:focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:change-cell-to-heading-2",
+        "keys": [
+          "2"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) .jp-MarkdownCell:focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:change-cell-to-heading-3",
+        "keys": [
+          "3"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) .jp-MarkdownCell:focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:change-cell-to-heading-4",
+        "keys": [
+          "4"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) .jp-MarkdownCell:focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:change-cell-to-heading-5",
+        "keys": [
+          "5"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) .jp-MarkdownCell:focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:change-cell-to-heading-6",
+        "keys": [
+          "6"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) .jp-MarkdownCell:focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:change-cell-to-markdown",
+        "keys": [
+          "M"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:change-cell-to-raw",
+        "keys": [
+          "R"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:cut-cell",
+        "keys": [
+          "X"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:delete-cell",
+        "keys": [
+          "D",
+          "D"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:insert-cell-above",
+        "keys": [
+          "A"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:insert-cell-below",
+        "keys": [
+          "B"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:merge-cells",
+        "keys": [
+          "Shift M"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:merge-cell-above",
+        "keys": [
+          "Ctrl Backspace"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:merge-cell-below",
+        "keys": [
+          "Ctrl Shift M"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:insert-heading-above",
+        "keys": [
+          "Shift A"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:insert-heading-below",
+        "keys": [
+          "Shift B"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:paste-cell-below",
+        "keys": [
+          "V"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:redo-cell-action",
+        "keys": [
+          "Shift Z"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:run-cell",
+        "macKeys": [
+          "Ctrl Enter"
+        ],
+        "keys": [],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:run-cell",
+        "macKeys": [
+          "Ctrl Enter"
+        ],
+        "keys": [],
+        "selector": ".jp-Notebook.jp-mod-editMode",
+        "disabled": true
+      },
+      {
+        "command": "notebook:run-cell",
+        "keys": [
+          "Accel Enter"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:run-cell",
+        "keys": [
+          "Accel Enter"
+        ],
+        "selector": ".jp-Notebook.jp-mod-editMode",
+        "disabled": true
+      },
+      {
+        "command": "notebook:run-cell-and-insert-below",
+        "keys": [
+          "Alt Enter"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:run-cell-and-insert-below",
+        "keys": [
+          "Alt Enter"
+        ],
+        "selector": ".jp-Notebook.jp-mod-editMode",
+        "disabled": true
+      },
+      {
+        "command": "notebook:run-in-console",
+        "keys": [
+          ""
+        ],
+        "selector": ".jp-Notebook.jp-mod-editMode",
+        "disabled": true
+      },
+      {
+        "command": "notebook:run-cell-and-select-next",
+        "keys": [
+          "Shift Enter"
+        ],
+        "selector": ".jp-Notebook.jp-mod-editMode",
+        "disabled": true
+      },
+      {
+        "command": "notebook:split-cell-at-cursor",
+        "keys": [
+          "Ctrl Shift -"
+        ],
+        "selector": ".jp-Notebook.jp-mod-editMode",
+        "disabled": true
+      },
+      {
+        "command": "notebook:undo-cell-action",
+        "keys": [
+          "Z"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:move-cell-up",
+        "keys": [
+          "Ctrl Shift ArrowUp"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "notebook:move-cell-down",
+        "keys": [
+          "Ctrl Shift ArrowDown"
+        ],
+        "selector": ".jp-Notebook.jp-mod-commandMode:not(.jp-mod-readWrite) :focus",
+        "disabled": true
+      },
+      {
+        "command": "docmanager:save",
+        "keys": [
+          "Accel S"
+        ],
+        "selector": "body",
+        "disabled": true
+      },
+      {
+        "command": "docmanager:save-as",
+        "keys": [
+          "Accel Shift S"
+        ],
+        "selector": "body",
+        "disabled": true
+      }
+    ]
+  }
+}

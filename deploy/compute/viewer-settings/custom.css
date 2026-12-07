@@ -1,0 +1,15 @@
+/* Viewer-only affordances. Authorization remains enforced on the server. */
+.jp-NotebookPanel-toolbar::before {
+  content: "任务结果查看 · 只读 · 查看代码、输出与文件";
+  color: var(--jp-ui-font-color1);
+  padding: 6px 12px;
+  font-size: var(--jp-ui-font-size1);
+  white-space: normal;
+}
+.jp-NotebookPanel-toolbar { min-height: 34px; }
+.jp-Cell .jp-Cell-Header, .jp-Cell .jp-Cell-Footer,
+.jp-Cell .jp-cell-toolbar, .jp-Notebook-footer,
+.jp-NotebookPanel-toolbar [data-command^="notebook:run"],
+.jp-SideBar [data-id="jp-running-sessions"],
+.jp-SideBar [data-id="jp-debugger-sidebar"],
+.jp-SideBar [data-id="jp-property-inspector"] { display: none !important; }
