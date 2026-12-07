@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'deploy/research'))
 from gpu_inventory import allocation, pod_requests, summarize_nodes, units
 from gpu_collector import KubernetesReader, SnapshotCache
 from prepare import configured_settings, resources
+from gpu_setup import registered_capacity
 
 
 def node(name, count=1, model='Model-A', ready=True, **spec):
@@ -30,6 +31,12 @@ def snapshot(nodes, pods=(), **extra):
 
 
 class InventoryTests(unittest.TestCase):
+    def test_partial_gpu_health_does_not_require_all_cards_healthy(self):
+        n=node('two-cards',2);n['status']['allocatable']['nvidia.com/gpu']='1'
+        self.assertEqual(registered_capacity([n],'two-cards',2),(2,1))
+        n['status']['allocatable']['nvidia.com/gpu']='0'
+        self.assertEqual(registered_capacity([n],'two-cards',2),(2,0))
+        self.assertIsNone(registered_capacity([n],'two-cards',3))
     def test_two_nodes_and_other_namespace_usage(self):
         s = snapshot([node('gpu-a', 2), node('gpu-b', 4, model='Model-B')],
             [pod('private-name-never-returned', 1, 'gpu-a'), pod('pending', 2)])

@@ -11,6 +11,15 @@ from pathlib import Path
 def run(*args,**kwargs):return subprocess.check_output(args,text=True,**kwargs).strip()
 
 
+def registered_capacity(nodes,node_name,detected):
+    for node in nodes:
+        if node['metadata']['name']!=node_name:continue
+        capacity=int(node['status'].get('capacity',{}).get('nvidia.com/gpu','0'))
+        allocatable=int(node['status'].get('allocatable',{}).get('nvidia.com/gpu','0'))
+        if capacity==detected and 0<=allocatable<=capacity:return capacity,allocatable
+    return None
+
+
 def main():
     root=Path(os.environ['CBLIP_RUNTIME_ROOT']).resolve()
     if not root.is_absolute() or root==Path('/'):raise ValueError('Explicit project runtime root required')
@@ -91,7 +100,8 @@ def main():
     subprocess.run(['docker','exec','cblip-runtime-k3s','kubectl','-n','cblip-research','rollout','status','daemonset/cblip-research-gpu-plugin','--timeout=90s'],check=True)
     for attempt in range(30):
         nodes=json.loads(run('docker','exec','cblip-runtime-k3s','kubectl','get','nodes','-o','json'))['items']
-        if any(n['metadata']['name']==node_name and int(n['status'].get('allocatable',{}).get('nvidia.com/gpu','0'))==len(devices) for n in nodes):break
+        registration=registered_capacity(nodes,node_name,len(devices))
+        if registration is not None:break
         time.sleep(1)
     else:raise RuntimeError('Device plugin GPU count does not match detected UUID devices')
     models=run('nvidia-smi','--query-gpu=name','--format=csv,noheader').splitlines()
@@ -99,7 +109,8 @@ def main():
     model=re.sub('[^A-Za-z0-9_.-]','-',models[0])[:63].strip('-.') if len(set(models))==1 else 'mixed-NVIDIA'
     subprocess.run(['docker','exec','cblip-runtime-k3s','kubectl','label','node',node_name,'cblip.io/gpu-model='+model,'--overwrite'],check=True)
     (private/'driver.json').write_text(json.dumps({'driver_version':version,'uuids':[d['name'] for d in devices],
-        'models':models,'libraries':files,'cdi_kind':cdi['kind']},indent=2)+'\n')
+        'models':models,'registered_capacity':registration[0],'allocatable_slots':registration[1],
+        'libraries':files,'cdi_kind':cdi['kind']},indent=2)+'\n')
     print('Project CDI and UUID-scoped device-plugin prepared for '+str(len(devices))+' GPU(s); host runtime configuration unchanged')
 
 
