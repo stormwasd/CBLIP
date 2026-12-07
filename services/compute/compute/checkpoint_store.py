@@ -123,7 +123,7 @@ class CheckpointStore:
                 return manifest
         except Exception:raise CheckpointFailure('CHECKPOINT_MANIFEST_INVALID') from None
 
-    def publish(self,checkpoint,files,name,expected_hash):
+    def publish(self,checkpoint,files,name,expected_hash,expected_policy=None):
         maximum=self.limits['max_archive_bytes']
         if shutil.disk_usage(self.root).free<maximum+self.limits['min_free_bytes']:raise CheckpointFailure('CHECKPOINT_STORAGE_LOW')
         temporary=Path(tempfile.mkdtemp(prefix='.pending-',dir=self.root))
@@ -136,6 +136,8 @@ class CheckpointStore:
             actual=hashlib.sha256(raw).hexdigest()
             if not hmac.compare_digest(actual,expected_hash):raise CheckpointFailure('CHECKPOINT_CAPTURE_HASH_MISMATCH')
             manifest=self._manifest(raw,context_for(checkpoint))
+            if expected_policy is not None and manifest.get('policy')!=expected_policy:
+                raise CheckpointFailure('CHECKPOINT_POLICY_MISMATCH')
             record={'context':context_for(checkpoint),'archive_hash':actual,'size':len(raw),'manifest':manifest}
             signature=hmac.new(self.key,canonical(record),hashlib.sha256).hexdigest()
             for filename,data in [('snapshot.zip',raw),('record.json',canonical({'record':record,'signature':signature}))]:

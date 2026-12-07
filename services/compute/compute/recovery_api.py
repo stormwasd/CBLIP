@@ -1,6 +1,6 @@
 """Database-only recovery requests; no Kernel or storage IO in HTTP handlers."""
 from fastapi import Depends, Header, Query, Request
-from sqlalchemy import func, select
+from sqlalchemy import exists, func, select
 
 from .checkpoint_store import checkpoint_view
 from .domain import ACTIVE_EXECUTIONS, TERMINAL_TASKS, DomainError, audit, digest, operation_view
@@ -121,7 +121,9 @@ def register(app,settings,identity,task_for,project_lock,write,cached,remember):
             else:
                 if task.state not in {'READY','NEEDS_REVIEW'} or task.kernel_state!='ACTIVE':
                     raise DomainError(409,'KERNEL_NOT_ACTIVE','Healthy idle Kernel required for a new snapshot')
-                if session.scalar(select(func.count()).select_from(Execution).where(Execution.task_id==task.id,Execution.state.in_({'UNKNOWN','FAILED'}),
+                reconciled=exists(select(ExecutionReconciliation.id).join(Operation,Operation.id==ExecutionReconciliation.operation_id)
+                                  .where(ExecutionReconciliation.execution_id==Execution.id,Operation.state=='SUCCEEDED'))
+                if session.scalar(select(func.count()).select_from(Execution).where(Execution.task_id==task.id,Execution.state.in_({'UNKNOWN','FAILED'}),~reconciled,
                       Execution.sequence>func.coalesce(select(func.max(Checkpoint.sequence)).where(Checkpoint.task_id==task.id,Checkpoint.state=='AVAILABLE').scalar_subquery(),0))):
                     raise DomainError(409,'RECONCILIATION_REQUIRED','Recover a known node before saving uncertain partial state')
             operation=Operation(id=uid('op'),task_id=task.id,kind=kind,reason=body.reason,request_id=request.state.request_id)

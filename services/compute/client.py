@@ -15,11 +15,21 @@ def main():
     parser.add_argument('--token-file',default=os.getenv('COMPUTE_TOKEN_FILE','.deploy/compute/secrets/service-a.token'))
     commands=parser.add_subparsers(dest='command',required=True)
     commands.add_parser('demo')
+    commands.add_parser('checkpoint-demo')
     status=commands.add_parser('status');status.add_argument('task_id')
     submit=commands.add_parser('submit');submit.add_argument('task_id');submit.add_argument('--execution-key',required=True)
     submit.add_argument('--node',required=True);submit.add_argument('--file',required=True);submit.add_argument('--revision',required=True)
     result=commands.add_parser('result');result.add_argument('execution_id')
     cancel=commands.add_parser('cancel');cancel.add_argument('task_id');cancel.add_argument('--key',required=True)
+    checkpoints=commands.add_parser('checkpoints');checkpoints.add_argument('task_id')
+    operation=commands.add_parser('operation');operation.add_argument('operation_id')
+    policy=commands.add_parser('checkpoint-policy');policy.add_argument('task_id');policy.add_argument('--file',required=True)
+    policy.add_argument('--version',type=int,required=True);policy.add_argument('--key',required=True)
+    for name in ('checkpoint','release','restart','recover'):
+        control=commands.add_parser(name);control.add_argument('task_id');control.add_argument('--version',type=int,required=True)
+        control.add_argument('--key',required=True);control.add_argument('--reason',default='Explicit user request')
+        if name=='recover':
+            control.add_argument('--checkpoint');control.add_argument('--reconciliations-file');control.add_argument('--acknowledge-state-rewind',action='store_true')
     args=parser.parse_args()
     token=Path(args.token_file).read_text().strip()
     opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -38,30 +48,79 @@ def main():
             if result['state'] in {'SUCCEEDED','FAILED','UNKNOWN','CANCELLED'}:return result
             time.sleep(.5)
         raise RuntimeError('Execution still pending; query by the same execution ID. Do not resend code.')
+    def wait_operation(operation):
+        for _ in range(240):
+            model=call('GET','/operations/'+operation['id'])
+            if model['state'] in {'SUCCEEDED','FAILED','NEEDS_REVIEW'}:
+                if model['state']!='SUCCEEDED':raise RuntimeError('Control operation did not succeed: '+json.dumps(model))
+                return model
+            time.sleep(.5)
+        raise RuntimeError('Operation still pending; query the same operation ID')
+    def wait_checkpoint(task_id,execution_id):
+        for _ in range(160):
+            task=call('GET','/tasks/'+task_id)
+            if task['state']=='NEEDS_REVIEW':raise RuntimeError('Task needs review: '+str(task['last_error_code']))
+            latest=task['checkpoint']['latest_id']
+            if latest and task['state']=='READY' and task['notebook_sync_state']=='SYNCED':
+                checkpoint=call('GET','/checkpoints/'+latest)
+                if checkpoint['execution_id']==execution_id and checkpoint['state']=='AVAILABLE':return checkpoint
+            time.sleep(.5)
+        raise RuntimeError('Checkpoint not yet confirmed; inspect task and operation state')
     if args.command=='status':response=call('GET','/tasks/'+args.task_id)
     elif args.command=='result':response=call('GET','/executions/'+args.execution_id)
     elif args.command=='cancel':response=call('POST','/tasks/'+args.task_id+'/cancellations',{'reason':'User requested cancellation'},args.key)
+    elif args.command=='checkpoints':response=call('GET','/tasks/'+args.task_id+'/checkpoints')
+    elif args.command=='operation':response=call('GET','/operations/'+args.operation_id)
+    elif args.command=='checkpoint-policy':
+        response=call('POST','/tasks/'+args.task_id+'/checkpoint-policies',{'expected_version':args.version,
+              'policy':json.loads(Path(args.file).read_text(encoding='utf-8'))},args.key)
+    elif args.command in {'checkpoint','release','restart','recover'}:
+        endpoint={'checkpoint':'checkpoints','release':'releases','restart':'restarts','recover':'recoveries'}[args.command]
+        payload={'expected_version':args.version,'reason':args.reason}
+        if args.command=='recover':
+            payload.update(checkpoint_id=args.checkpoint,acknowledge_state_rewind=args.acknowledge_state_rewind,
+                  reconciliations=json.loads(Path(args.reconciliations_file).read_text(encoding='utf-8')) if args.reconciliations_file else [])
+        response=call('POST','/tasks/'+args.task_id+'/'+endpoint,payload,args.key)
     elif args.command=='submit':
         response=call('POST','/tasks/'+args.task_id+'/executions',{'execution_key':args.execution_key,'node_key':args.node,
                   'notebook_revision':args.revision,'code':Path(args.file).read_text(encoding='utf-8'),
                   'side_effect_policy':'MANUAL_REVIEW'},args.execution_key)
     else:
         key=uuid.uuid4().hex
+        environment=call('GET','/resource-policies/default-v1')['environment']['id']
         notebook=call('POST','/notebooks',{'workspace_id':'workspace-a','display_name':'Compute service demo','purpose':'ORDER_EXECUTION'},key+'-nb')
         task=call('POST','/tasks',{'notebook_id':notebook['id'],'business_task_key':'demo-'+key,
-                  'environment_id':'runtime-stage2-v1','resource_policy_id':'default-v1'},key+'-task')
+                  'environment_id':environment,'resource_policy_id':'default-v1'},key+'-task')
         print('任务已持久化：'+task['id'],flush=True)
         print('只读Notebook：'+str(task['viewer_url']),flush=True)
+        checkpoint_demo=args.command=='checkpoint-demo'
+        if checkpoint_demo:
+            call('POST','/tasks/'+task['id']+'/checkpoint-policies',{'expected_version':call('GET','/tasks/'+task['id'])['row_version'],
+                 'policy':{'python_names':['a','double'],'business_name':'progress','file_paths':['result.csv'],'connections':[]}},key+'-policy')
+        a_code='a=42\ndef double(x):\n    return x*2\nprint(double(a))'
+        if checkpoint_demo:a_code+="\nfrom pathlib import Path\nprogress={'node':'A'}\nPath('result.csv').write_text('value\\n84\\n')"
         a=call('POST','/tasks/'+task['id']+'/executions',{'execution_key':'A','node_key':'A','notebook_revision':'rev-0',
-               'code':'a=42\ndef double(x):\n    return x*2\nprint(double(a))','side_effect_policy':'PURE'},key+'-A')
+               'code':a_code,'side_effect_policy':'PURE'},key+'-A')
         first=wait(a['id'])
         if first['state']!='SUCCEEDED':raise RuntimeError('Node A did not succeed: '+first['state'])
-        task=call('GET','/tasks/'+task['id'])
+        checkpoint_a=wait_checkpoint(task['id'],a['id']) if checkpoint_demo else None
+        task=call('GET','/tasks/'+task['id']);kernel_a=task['kernel_id']
+        if checkpoint_demo:
+            released=wait_operation(call('POST','/tasks/'+task['id']+'/releases',{'expected_version':task['row_version'],'reason':'Checkpoint demo release'},key+'-release'))
+            task=call('GET','/tasks/'+task['id'])
+            print('已保存检查点并释放旧Kernel；下一片段将恢复到新Kernel。',flush=True)
+        b_code="from pathlib import Path\nresult=double(a)+42\nprint(result)\nPath('result.csv').write_text('value\\n'+str(result)+'\\n')"
+        if checkpoint_demo:b_code="from pathlib import Path\nassert progress['node']=='A'\nassert Path('result.csv').read_text()=='value\\n84\\n'\n"+b_code+"\nprogress={'node':'B'}"
         b=call('POST','/tasks/'+task['id']+'/executions',{'execution_key':'B','node_key':'B','notebook_revision':task['notebook_revision'],
-               'code':"from pathlib import Path\nresult=double(a)+42\nprint(result)\nPath('result.csv').write_text('value\\n'+str(result)+'\\n')",'side_effect_policy':'PURE'},key+'-B')
+               'code':b_code,'side_effect_policy':'PURE'},key+'-B')
         second=wait(b['id'])
+        if second['state']!='SUCCEEDED':raise RuntimeError('Node B did not succeed: '+second['state'])
+        checkpoint_b=wait_checkpoint(task['id'],b['id']) if checkpoint_demo else None
         response={'task':call('GET','/tasks/'+task['id']),'A':first,'B':second,
                   'note':'Kernel remains available for subsequent API fragments. Submit using task ID and latest revision; cancel when finished.'}
+        if checkpoint_demo:
+            response.update(checkpoint_A=checkpoint_a,checkpoint_B=checkpoint_b,released=released,old_kernel_id=kernel_a,
+                         restored_in_new_kernel=response['task']['kernel_id']!=kernel_a)
     print(json.dumps(response,ensure_ascii=False,indent=2))
 
 

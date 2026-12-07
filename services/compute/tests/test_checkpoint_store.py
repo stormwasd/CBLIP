@@ -67,6 +67,12 @@ class CheckpointStoreTests(unittest.TestCase):
         self.checkpoint.task_id='another-task'
         with self.assertRaisesRegex(CheckpointFailure,'SIGNATURE_INVALID'):self.store.verified(self.checkpoint,self.environment)
 
+    def test_kernel_archive_cannot_change_the_registered_capture_policy(self):
+        original=self.publish()
+        with self.assertRaisesRegex(CheckpointFailure,'POLICY_MISMATCH'):
+            self.store.publish(self.checkpoint,self.files,'capture.zip',self.checkpoint.archive_hash,{'python_names':['a']})
+        self.assertEqual(self.store.verified(self.checkpoint,self.environment),original)
+
     def test_exchange_symlink_is_not_followed_and_cleanup_is_scoped(self):
         self.publish();directory=self.root/'projects/a/tasks/nb_test/.cblip-checkpoints'
         (directory/'escape.zip').symlink_to(self.root/'key')

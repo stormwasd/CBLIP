@@ -13,6 +13,7 @@ from sqlalchemy import select, text
 
 from compute.api import create_app
 from compute.models import (Base, Execution, Migration, Project, SystemState, Task, now)
+from compute.models import Binding, Operation
 from compute.settings import Settings
 from compute.worker import LeaseLost, Ownership, candidate_ids, sync_notebook
 from compute.runtime import MutationUnknown
@@ -43,6 +44,16 @@ def settings():
         if not s.get(SystemState,1):s.add(SystemState(id=1,environment_id='runtime-stage2-v1',image_digest='local-test-image'))
         for p in config['projects']:
             if not s.get(Project,p['id']):s.add(Project(id=p['id'],workspace_id=p['workspace_id'],display_name=p['display_name']))
+        # Dedicated local test database only: retire fixtures from prior runs so
+        # persistent queue candidates do not depend on test execution history.
+        for row in s.scalars(select(Task).where(Task.source_system=='TEST')):
+            row.state='CANCELLED';row.notebook_sync_state='SYNCED'
+            binding=s.get(Binding,row.id)
+            if binding:binding.state='CLOSED'
+            for execution in s.scalars(select(Execution).where(Execution.task_id==row.id,Execution.state.in_({'QUEUED','PREPARING','RUNNING','DISPATCHING'}))):
+                execution.state='CANCELLED'
+            for operation in s.scalars(select(Operation).where(Operation.task_id==row.id,Operation.state.in_({'PENDING','RUNNING'}))):
+                operation.state='FAILED'
     yield instance
     instance.engine.dispose()
 
@@ -56,6 +67,11 @@ def api(settings):
         with settings.session() as session,session.begin():
             for task_id in client.owned_tasks:
                 session.get(Task,task_id).state='CANCELLED'
+                session.get(Task,task_id).notebook_sync_state='SYNCED'
+                binding=session.get(Binding,task_id)
+                if binding:binding.state='CLOSED'
+                for operation in session.scalars(select(Operation).where(Operation.task_id==task_id,Operation.state.in_({'PENDING','RUNNING'}))):
+                    operation.state='FAILED'
                 for execution in session.scalars(select(Execution).where(Execution.task_id==task_id,Execution.state.in_({'QUEUED','PREPARING'}))):
                     execution.state='CANCELLED'
 

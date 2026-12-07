@@ -43,7 +43,7 @@ class API:
     def task(self,suffix='a',prefix='accept'):
         nb=self.post('/notebooks',{'workspace_id':'workspace-'+suffix,'display_name':'Acceptance '+prefix,'purpose':'ORDER_EXECUTION'},status=201)
         task=self.post('/tasks',{'notebook_id':nb['id'],'business_task_key':prefix+'-'+uuid.uuid4().hex,
-                    'environment_id':'runtime-stage2-v1','resource_policy_id':'default-v1'},status=201)
+                    'environment_id':self.get('/resource-policies/default-v1')['environment']['id'],'resource_policy_id':'default-v1'},status=201)
         wait_for(lambda:self.get('/tasks/'+task['id'])['notebook_sync_state']=='SYNCED')
         return task['id']
     def submit(self,task,code,key=None,node='node'):

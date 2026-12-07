@@ -21,6 +21,16 @@ def enqueue_auto(session,task,execution):
     task.notebook_sync_state='PENDING'
 
 
+def state_source(session,task):
+    """A historical success is not current memory after a checkpoint rewind."""
+    latest=session.scalar(select(Execution).where(Execution.task_id==task.id,Execution.state=='SUCCEEDED',
+            Execution.kernel_generation==task.generation).order_by(Execution.sequence.desc()).limit(1))
+    if latest:return latest
+    control=session.get(CheckpointControl,task.id)
+    restored=session.get(Checkpoint,control.latest_id) if control and control.latest_id else None
+    return session.get(Execution,restored.execution_id) if restored else None
+
+
 def _new_auto(settings,ctx):
     with settings.session() as session,session.begin():
         task=ctx.row(session)
@@ -57,7 +67,10 @@ def _fail(settings,ctx,operation_id,code,uncertain=False):
         action.phase='FAILED';action.updated_at=now()
         if action.checkpoint_id:
             checkpoint=session.get(Checkpoint,action.checkpoint_id)
-            if checkpoint.state=='CREATING':checkpoint.state='FAILED';checkpoint.error_code=code;checkpoint.completed_at=now()
+            integrity_errors={'CHECKPOINT_ARCHIVE_HASH_MISMATCH','CHECKPOINT_MANIFEST_INVALID','CHECKPOINT_SIGNATURE_INVALID',
+                              'CHECKPOINT_MISSING_OR_UNSAFE','CHECKPOINT_MANIFEST_MISMATCH'}
+            if checkpoint.state=='CREATING' or code in integrity_errors:
+                checkpoint.state='FAILED';checkpoint.error_code=code;checkpoint.completed_at=now()
         task.state='NEEDS_REVIEW';task.last_error_code=code;task.row_version+=1;task.notebook_sync_state='PENDING';task.updated_at=now()
         control=session.get(CheckpointControl,task.id);control.required=False;control.last_error_code=code
         audit(session,'worker','RECOVERY_OPERATION_FAILED',ctx.owner,task.id,operation_id=operation_id,code=code,uncertain=uncertain)
@@ -104,7 +117,7 @@ def process_control(settings,ctx,runtime,cluster):
             if not binding:raise CheckpointFailure('KERNEL_NOT_ACTIVE')
             with settings.session() as session,session.begin():
                 task=ctx.row(session);action=session.get(RecoveryAction,operation_id);operation=session.get(Operation,operation_id)
-                latest=session.scalar(select(Execution).where(Execution.task_id==task.id,Execution.state=='SUCCEEDED').order_by(Execution.sequence.desc()).limit(1))
+                latest=state_source(session,task)
                 if not latest:raise CheckpointFailure('SUCCESSFUL_NODE_REQUIRED')
                 count=session.scalar(select(func.count()).select_from(Checkpoint).where(Checkpoint.task_id==task.id))
                 if count>=limits['max_checkpoints_per_task']:raise CheckpointFailure('CHECKPOINT_RETENTION_LIMIT')
@@ -122,7 +135,7 @@ def process_control(settings,ctx,runtime,cluster):
             # The file may be published but a failed DB commit must never make
             # it AVAILABLE. Orphans are retained as unregistered evidence.
             with settings.session() as session,session.begin():ctx.row(session)
-            archive_hash,manifest=store.publish(checkpoint,files,exchange,captured['archive_hash'])
+            archive_hash,manifest=store.publish(checkpoint,files,exchange,captured['archive_hash'],policy)
             with settings.session() as session,session.begin():
                 task=ctx.row(session);checkpoint=session.get(Checkpoint,checkpoint.id)
                 checkpoint.state='AVAILABLE';checkpoint.archive_hash=archive_hash;checkpoint.manifest=manifest;checkpoint.completed_at=now()
