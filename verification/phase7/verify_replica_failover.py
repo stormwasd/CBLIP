@@ -45,6 +45,7 @@ def main():
     forwards = []
     clients = []
     previous = {name: replicas(name) for name in ('api', 'worker', 'gateway-a')}
+    gateway_name = 'gateway-a'
     def passed(name, **details):
         report['checks'].append({'name': name, 'status': 'PASS', **details})
         print('PASS: ' + name, flush=True)
@@ -147,13 +148,15 @@ def main():
         other.finish(item)
         peer_model, _ = ready(other, peer, item)
         old_kernel = model['kernel_id']
+        gateway_name = {'tasks-gateway-a': 'gateway-a', 'tasks-gateway-a2': 'gateway-a2'}[model['gateway_id']]
+        previous.setdefault(gateway_name, replicas(gateway_name))
         owned_pods = json.loads(k('get', 'pods', '-l', 'kernel_id=' + old_kernel, '-o', 'json'))['items']
         assert len(owned_pods) == 1 and owned_pods[0]['metadata']['labels'].get('project') == 'a'
-        scale('gateway-a', 0)
+        scale(gateway_name, 0)
         item, _ = other.submit(peer, 'assert value==-7\nvalue=-8', node='while-other-gateway-down')
         other.finish(item)
         assert other.get('/tasks/' + peer)['kernel_id'] == peer_model['kernel_id']
-        scale('gateway-a', previous['gateway-a'])
+        scale(gateway_name, previous[gateway_name])
         wait_for(lambda: (m := api.get('/tasks/' + tid))['state'] == 'NEEDS_REVIEW' or m['last_error_code'] == 'RUNTIME_UNAVAILABLE', 75)
         # Kernel manager memory is lost. Do not pretend another gateway adopted
         # it; fence the known owned Pod explicitly before checkpoint recovery.
@@ -172,8 +175,8 @@ def main():
         report['error'] = type(error).__name__ + ': ' + str(error)[:700]
     finally:
         try:
-            if replicas('gateway-a') != previous['gateway-a']:
-                scale('gateway-a', previous['gateway-a'])
+            if replicas(gateway_name) != previous[gateway_name]:
+                scale(gateway_name, previous[gateway_name])
         except Exception as error:
             report['cleanup_errors'].append('Gateway: ' + type(error).__name__)
         for client, tid in tasks:

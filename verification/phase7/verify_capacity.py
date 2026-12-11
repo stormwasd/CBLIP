@@ -119,8 +119,11 @@ def main():
                 terminated = row.get('status', {}).get('containerStatuses', [{}])[0].get('state', {}).get('terminated', {})
                 report['memory_fault']['pod_phase'] = row['status'].get('phase')
                 report['memory_fault']['termination_reason'] = terminated.get('reason')
-                return terminated if terminated.get('reason') == 'OOMKilled' else None
+                report['memory_fault']['exit_code'] = terminated.get('exitCode')
+                report['memory_fault']['signal'] = terminated.get('signal')
+                return terminated or None
             terminated = wait_for(oom, 90)
+            assert terminated.get('reason') == 'OOMKilled', 'Kernel terminated without a confirmed OOM reason: '+str(terminated.get('reason'))+' / '+str(terminated.get('exitCode'))
             peer_client, peer_tid = owned[1]
             peer = execute(peer_client, peer_tid, value)
             assert peer['task']['kernel_id'] == latest[1]['task']['kernel_id']
