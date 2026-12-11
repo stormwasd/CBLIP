@@ -123,7 +123,9 @@ def main():
             memory_max = subprocess.check_output(['docker','exec','cblip-runtime-k3s','cat',group_path+'/memory.max'],text=True).strip()
             assert memory_max == str(512*1024**2), 'Effective Kernel memory controller differs from its specification'
             def oom_events():
-                raw = subprocess.check_output(['docker','exec','cblip-runtime-k3s','cat',group_path+'/memory.events'],text=True)
+                # Pod parent retains aggregated counters after containerd
+                # removes the exited leaf cgroup. This Pod belongs to the fixture.
+                raw = subprocess.check_output(['docker','exec','cblip-runtime-k3s','cat',group_path.rsplit('/',1)[0]+'/memory.events'],text=True,stderr=subprocess.DEVNULL)
                 return {name:int(count) for name,count in (line.split() for line in raw.splitlines())}
             events_before = oom_events()
             execution, payload = client.submit(tid, 'payload=bytearray(640*1024*1024)\nfor offset in range(0,len(payload),4096): payload[offset]=1', node='owned-memory-over-limit')
