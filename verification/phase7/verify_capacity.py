@@ -112,8 +112,23 @@ def main():
             assert match, 'Cannot establish the effective memory safety budget'
             used = float(match[1]) * {'B': 1, 'KiB': 1024, 'MiB': 1024**2, 'GiB': 1024**3}[match[2]]
             assert maximum - used > 1024**3, 'Need at least 1GiB node-container headroom for isolated memory fault'
+            container_id = pod['status']['containerStatuses'][0]['containerID'].removeprefix('containerd://')
+            task_rows = subprocess.check_output(['docker','exec','cblip-runtime-k3s','ctr','-n','k8s.io','tasks','ls'],text=True).splitlines()
+            task_row = next(row.split() for row in task_rows[1:] if row.split()[0] == container_id)
+            assert task_row[1].isdigit()
+            groups = subprocess.check_output(['docker','exec','cblip-runtime-k3s','cat','/proc/'+task_row[1]+'/cgroup'],text=True)
+            cgroup = next(line.split(':',2)[2] for line in groups.splitlines() if line.startswith('0::'))
+            assert pod['metadata']['uid'] in cgroup or pod['metadata']['uid'].replace('-','_') in cgroup, 'Refuse reading unrelated cgroup'
+            group_path = '/sys/fs/cgroup' + cgroup
+            memory_max = subprocess.check_output(['docker','exec','cblip-runtime-k3s','cat',group_path+'/memory.max'],text=True).strip()
+            assert memory_max == str(512*1024**2), 'Effective Kernel memory controller differs from its specification'
+            def oom_events():
+                raw = subprocess.check_output(['docker','exec','cblip-runtime-k3s','cat',group_path+'/memory.events'],text=True)
+                return {name:int(count) for name,count in (line.split() for line in raw.splitlines())}
+            events_before = oom_events()
             execution, payload = client.submit(tid, 'payload=bytearray(640*1024*1024)\nfor offset in range(0,len(payload),4096): payload[offset]=1', node='owned-memory-over-limit')
-            report['memory_fault'] = {'requested_bytes': 640*1024*1024, 'pages_explicitly_touched': True}
+            report['memory_fault'] = {'requested_bytes': 640*1024*1024, 'pages_explicitly_touched': True,
+                'effective_memory_max_bytes':int(memory_max),'oom_events_before':events_before}
             def oom():
                 row = json.loads(k('get', 'pod', pod['metadata']['name'], '-o', 'json'))
                 terminated = row.get('status', {}).get('containerStatuses', [{}])[0].get('state', {}).get('terminated', {})
@@ -121,9 +136,12 @@ def main():
                 report['memory_fault']['termination_reason'] = terminated.get('reason')
                 report['memory_fault']['exit_code'] = terminated.get('exitCode')
                 report['memory_fault']['signal'] = terminated.get('signal')
+                try:report['memory_fault']['oom_events_after']=oom_events()
+                except subprocess.CalledProcessError:pass
                 return terminated or None
             terminated = wait_for(oom, 90)
-            assert terminated.get('reason') == 'OOMKilled', 'Kernel terminated without a confirmed OOM reason: '+str(terminated.get('reason'))+' / '+str(terminated.get('exitCode'))
+            oom_proven = report['memory_fault'].get('oom_events_after',{}).get('oom_kill',0) > events_before.get('oom_kill',0)
+            assert terminated.get('reason') == 'OOMKilled' or oom_proven, 'Kernel termination lacks both a runtime OOM reason and an actual cgroup OOM kill counter'
             peer_client, peer_tid = owned[1]
             peer = execute(peer_client, peer_tid, value)
             assert peer['task']['kernel_id'] == latest[1]['task']['kernel_id']
