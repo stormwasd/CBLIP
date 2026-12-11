@@ -27,6 +27,16 @@ def main():
     values = json.loads(path.read_text())
     values['images']['exporter'] = image
     path.write_text(json.dumps(values, indent=2) + '\n')
+    # This specific Helm-owned CM was repaired by the endpoint reconciler.
+    # Restore the release manager's ownership on this one field, not globally
+    # force ownership of unrelated workloads/resources during Helm upgrade.
+    cm=obj('cblip-ops','configmap','ops-config')
+    if cm['metadata'].get('annotations',{}).get('meta.helm.sh/release-name')!='cblip-ops':
+        raise ValueError('Refuse adopting an unrelated monitoring ConfigMap')
+    config={'nodes':values['nodes'],'db_host':values['database']['host'],'db_user':values['database']['user']}
+    resource={'apiVersion':'v1','kind':'ConfigMap','metadata':{'name':'ops-config','namespace':'cblip-ops'},
+              'data':{'config.json':json.dumps(config,sort_keys=True,separators=(',',':'))}}
+    k('apply','--server-side','--force-conflicts','--field-manager=helm','-f','-',body=json.dumps(resource))
     subprocess.run(['.deploy/tools/helm', 'upgrade', 'cblip-ops', 'deploy/helm/cblip-observability',
         '--namespace', 'cblip-ops', '--kubeconfig', '.deploy/ops/kubeconfig', '-f', str(path), '--wait', '--timeout', '4m'], check=True)
     print('PASS: observer updated without changing live compute or user workloads')

@@ -152,8 +152,8 @@ def main():
                                   lambda m: m[1] + json.dumps(host_ip + ':9108') + m[2], prometheus)
             changed = json.loads(cm['data']['config.json']) != content or desired_prom != prometheus
             def update_observer():
-                k('-n', 'cblip-ops', 'patch', 'configmap', 'ops-config', '--type=merge', '-p', json.dumps({
-                    'data': {'config.json': json.dumps(content), 'prometheus.yml': desired_prom}}))
+                k('-n', 'cblip-ops', 'patch', 'configmap', 'ops-config', '--field-manager=helm', '--type=merge', '-p', json.dumps({
+                    'data': {'config.json': json.dumps(content,sort_keys=True,separators=(',',':')), 'prometheus.yml': desired_prom}}))
                 # Exporter uses a subPath mount; restart only this owned monitor.
                 k('-n', 'cblip-ops', 'rollout', 'restart', 'deployment/ops-exporter')
                 # Prometheus lifecycle reload is delayed until its mounted file
