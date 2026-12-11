@@ -7,6 +7,7 @@ import argparse
 import concurrent.futures
 import json
 import math
+import re
 import subprocess
 import sys
 import time
@@ -31,6 +32,7 @@ def main():
               'requested_seconds': args.seconds, 'concurrent_tasks': args.concurrency, 'cleanup_errors': []}
     owned = []
     samples = []
+    rotations = 0
     def new():
         client = API('service-a')
         tid = client.task(prefix='phase7-capacity')
@@ -67,6 +69,17 @@ def main():
         latest = []
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.concurrency) as pool:
             while time.monotonic() - start < args.seconds:
+                if value == 80:
+                    # Respect the existing per-task execution/checkpoint ceiling
+                    # during longer configured runs; never silently raise policy.
+                    for client, tid in owned:
+                        client.stop(tid)
+                        client.http.close()
+                    owned.clear()
+                    for _ in range(args.concurrency):
+                        new()
+                    value = 0
+                    rotations += 1
                 latest = list(pool.map(lambda pair: execute(*pair, value), owned))
                 samples.extend({key: row[key] for key in ('value', 'execution_ms', 'execution_and_checkpoint_ms')} for row in latest)
                 value += 1
@@ -75,6 +88,7 @@ def main():
         elapsed = time.monotonic() - start
         report['observed_seconds'] = round(elapsed, 3)
         report['completed_executions'] = len(samples)
+        report['task_rotations_at_policy_limit'] = rotations
         report['errors_during_sample'] = 0
         report['observed_executions_per_second'] = round(len(samples) / elapsed, 4)
         def quantiles(key):
@@ -90,9 +104,14 @@ def main():
             kernel = baseline['task']['kernel_id']
             pod = json.loads(k('get', 'pods', '-l', 'kernel_id=' + kernel, '-o', 'json'))['items'][0]
             assert pod['spec']['containers'][0]['resources']['limits']['memory'] == '512Mi'
-            raw = subprocess.check_output(['docker', 'exec', 'cblip-runtime-k3s', 'cat', '/sys/fs/cgroup/memory.current'], text=True)
             maximum = int(subprocess.check_output(['docker', 'inspect', 'cblip-runtime-k3s', '--format', '{{.HostConfig.Memory}}'], text=True))
-            assert maximum - int(raw) > 1024**3, 'Need at least 1GiB node-container headroom for isolated memory fault'
+            # docker stats supports cgroup v1 and v2. Do not assume a v2-only
+            # memory.current path exists inside this project's nested K3s.
+            usage = subprocess.check_output(['docker', 'stats', '--no-stream', '--format', '{{.MemUsage}}', 'cblip-runtime-k3s'], text=True).split('/')[0].strip()
+            match = re.fullmatch(r'([0-9.]+)\s*(B|KiB|MiB|GiB)', usage)
+            assert match, 'Cannot establish the effective memory safety budget'
+            used = float(match[1]) * {'B': 1, 'KiB': 1024, 'MiB': 1024**2, 'GiB': 1024**3}[match[2]]
+            assert maximum - used > 1024**3, 'Need at least 1GiB node-container headroom for isolated memory fault'
             execution, payload = client.submit(tid, 'payload=bytearray(640*1024*1024)', node='owned-memory-over-limit')
             def oom():
                 row = json.loads(k('get', 'pod', pod['metadata']['name'], '-o', 'json'))
