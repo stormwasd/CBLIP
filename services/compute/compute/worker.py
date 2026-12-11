@@ -27,6 +27,13 @@ class LeaseLost(Exception):pass
 def db_now(session):return session.scalar(select(func.utc_timestamp(6)))
 
 
+def assert_gateway_owner(binding, project):
+    # A load balancer or a changed project route cannot adopt an existing
+    # gateway's in-memory Kernel manager. Keep the known binding for review.
+    if binding and binding.state != 'CLOSED' and binding.gateway_id != project['gateway_id']:
+        raise RuntimeMissing('GATEWAY_OWNERSHIP_MISMATCH')
+
+
 class Ownership:
     def __init__(self,settings,task_id,connection):
         self.settings,self.task_id,self.connection=settings,task_id,connection
@@ -260,6 +267,8 @@ def process(settings,ctx):
     runtime=Jupyter(settings,project_id)
     cluster=Kubernetes(settings)
     try:
+        with settings.session() as session:
+            assert_gateway_owner(session.get(Binding, ctx.task_id), settings.project(project_id))
         # One accepted execution per lease gives other tasks a scheduling turn.
         with settings.session() as session,session.begin():
             task=ctx.row(session)

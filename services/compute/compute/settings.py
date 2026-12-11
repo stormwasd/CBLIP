@@ -21,9 +21,21 @@ class Settings:
     backend_token_dir: str = os.getenv('COMPUTE_BACKEND_TOKEN_DIR', '/run/secrets/backend')
     storage_root: str = os.getenv('COMPUTE_STORAGE_ROOT', '/data')
     worker_threads: int = int(os.getenv('COMPUTE_WORKER_THREADS', '2'))
+    db_pool_size: int = int(os.getenv('COMPUTE_DB_POOL_SIZE', '8'))
+    db_pool_overflow: int = int(os.getenv('COMPUTE_DB_POOL_OVERFLOW', '4'))
     checkpoint_root: str = os.getenv('COMPUTE_CHECKPOINT_ROOT','/checkpoints')
     checkpoint_key_path: str = os.getenv('COMPUTE_CHECKPOINT_KEY_FILE','/run/secrets/checkpoint/key')
     project_storage_root: str = os.getenv('COMPUTE_PROJECT_STORAGE_ROOT','/projects')
+
+    def __post_init__(self):
+        if not 1 <= self.worker_threads <= 32:
+            raise ValueError('Worker threads must be between 1 and 32')
+        if not 1 <= self.db_pool_size <= 64 or not 0 <= self.db_pool_overflow <= 32:
+            raise ValueError('Database pool outside supported budget')
+        # Each worker can hold one named-lock connection, a transaction and a
+        # heartbeat transaction; leave four slots for polling/recycle work.
+        if self.db_pool_size + self.db_pool_overflow < 3 * self.worker_threads + 4:
+            raise ValueError('Database pool cannot support worker ownership and heartbeat budget')
 
     @cached_property
     def config(self):
@@ -38,7 +50,7 @@ class Settings:
                          password=Path(self.db_password_path).read_text().strip(),
                          host=self.db_host, port=self.db_port, database=self.db_name)
         return create_engine(url, isolation_level='READ COMMITTED', pool_pre_ping=True,
-                             pool_size=8, max_overflow=4, pool_timeout=5, pool_recycle=900,
+                             pool_size=self.db_pool_size, max_overflow=self.db_pool_overflow, pool_timeout=5, pool_recycle=900,
                              hide_parameters=True,
                              connect_args={'connect_timeout': 3, 'read_timeout': 5, 'write_timeout': 5,
                                            'charset': 'utf8mb4'})

@@ -1,0 +1,11 @@
+[Unit]
+Description=Check CBLIP endpoint drift after boot and every minute
+
+[Timer]
+OnBootSec=45s
+OnUnitActiveSec=60s
+AccuracySec=5s
+Unit=cblip-reconcile.service
+
+[Install]
+WantedBy=timers.target
