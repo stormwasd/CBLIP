@@ -1,0 +1,8 @@
+{
+  "replicas": {
+    "api": 2,
+    "worker": 2
+  },
+  "database_connection_ceiling_including_surge_and_reserve": 78,
+  "database_max_connections": 80
+}

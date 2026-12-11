@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "scope": "One actual scheduler-reserved NVIDIA slot and existing CUDA vector-add demo after driver refresh; no GPU throughput or multi-node acceptance.",
+  "result": {
+    "device": "NVIDIA GeForce RTX 5060 Ti",
+    "elements": 16384,
+    "max_absolute_error": 0.0,
+    "elapsed_ms": 29.28,
+    "backend": "CUDA Driver API, compiled PTX, no CPU fallback"
+  },
+  "verification_namespace_removed": true
+}

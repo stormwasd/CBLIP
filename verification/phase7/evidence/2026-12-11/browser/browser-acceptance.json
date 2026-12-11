@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "checked_at": "2026-12-11T10:01:26.963Z",
+  "checks": [
+    "Native username/password login succeeds",
+    "Dashboard has 15 panels and authenticated datasource returns healthy actual sources",
+    "All native panel headings render without browser or datasource HTTP errors"
+  ],
+  "page_errors": [],
+  "query_errors": [],
+  "scope": "Live native Grafana login, dashboard and actual Prometheus data; single-node development.",
+  "sources": [
+    "business",
+    "gpu",
+    "host",
+    "kubelet",
+    "kubernetes"
+  ],
+  "panel_count": 15
+}

@@ -1,0 +1,82 @@
+{
+  "status": "PASS_WITH_WARNINGS",
+  "findings": [
+    {
+      "level": "WARN",
+      "code": "HOST_DISK_LOW",
+      "message": "/ has less than 5% space; resolve before expansion"
+    },
+    {
+      "level": "WARN",
+      "code": "INOTIFY_BUDGET",
+      "message": "Host inotify instance ceiling is low; additional kubelets may fail. Do not modify global sysctl automatically."
+    },
+    {
+      "level": "WARN",
+      "code": "SINGLE_NODE",
+      "message": "Fewer than two Ready nodes; no node-failure HA evidence"
+    },
+    {
+      "level": "WARN",
+      "code": "LOCAL_STORAGE",
+      "message": "Project PVs use local/node-bound storage; cross-node recovery not established"
+    },
+    {
+      "level": "WARN",
+      "code": "NESTED_RESOURCE_BUDGET",
+      "message": "Node advertises host resources; use enclosing container CPU/memory limits for workload budget. Allocatable is not measured capacity."
+    },
+    {
+      "level": "WARN",
+      "code": "UNPINNED_LOCAL_VOLUME",
+      "message": "Local PVs without node affinity cannot be reused safely on a multi-node cluster; migrate/pin before adding nodes."
+    }
+  ],
+  "ready_nodes": 1,
+  "local_project_volumes": 12,
+  "ha_acceptance": false,
+  "captured_at": "2026-12-11T10:13:43.378980+00:00",
+  "source": "real Kubernetes API and host filesystem",
+  "disk": {
+    "/": {
+      "total": 315927355392,
+      "free": 6780772352
+    },
+    "/data/cubelet": {
+      "total": 404203003904,
+      "free": 193100025856
+    }
+  },
+  "inotify_max_user_instances": 128,
+  "effective_node_container_limits": {
+    "cpu_cores": 3.0,
+    "memory_bytes": 4294967296,
+    "pids": 2048
+  },
+  "registered_resources": [
+    {
+      "node": "cblip-runtime-node",
+      "allocatable": {
+        "cpu": "36",
+        "ephemeral-storage": "383992853408",
+        "hugepages-1Gi": "0",
+        "hugepages-2Mi": "0",
+        "memory": "131792876Ki",
+        "nvidia.com/gpu": "1",
+        "pods": "110"
+      }
+    }
+  ],
+  "local_volumes_without_node_affinity": [
+    "cblip-research-home-research-a",
+    "cblip-research-home-research-b",
+    "cblip-research-home-research-disabled",
+    "cblip-research-hub-state",
+    "cblip-research-quota-research-a",
+    "cblip-research-quota-research-b",
+    "cblip-research-quota-research-disabled",
+    "cblip-runtime-data",
+    "cblip-tasks-data"
+  ],
+  "active_research_pods": []
+}

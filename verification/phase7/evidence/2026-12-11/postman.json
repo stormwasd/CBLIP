@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "date": "2026-12-11",
+  "evidence_type": "real HTTP to Linux deployment; no mock/cloud upload",
+  "collections": [
+    {
+      "path": "postman/collections/compute-api",
+      "requests": 9,
+      "assertions": 18,
+      "failed": 0,
+      "exit_code": 0
+    },
+    {
+      "path": "postman/collections/operations",
+      "requests": 3,
+      "assertions": 4,
+      "failed": 0,
+      "exit_code": 0
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "started_at": "2026-12-11T09:59:12.311808+00:00",
+  "checks": [
+    {
+      "name": "Two tasks in one project are assigned to distinct dedicated EG/Jupyter routes and persist their actual gateway_id",
+      "status": "PASS"
+    },
+    {
+      "name": "Stopping the first EG leaves the second task in the same project computing on its original Kernel",
+      "status": "PASS"
+    },
+    {
+      "name": "Affected task stays on its persisted gateway route; old Pod is fenced and checkpoint recovery creates a new Kernel without repeating the file effect",
+      "status": "PASS"
+    }
+  ],
+  "cleanup_errors": [],
+  "source_checkout": "696745d00dc44c437828fc896d22479c3edba544",
+  "scope": "Actual two pinned EG/Jupyter routes for one project on a single node. No transparent Kernel-manager takeover or physical node HA claim.",
+  "finished_at": "2026-12-11T09:59:41.674549+00:00"
+}

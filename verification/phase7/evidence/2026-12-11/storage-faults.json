@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "captured_at": "2026-12-11T09:37:26.575567+00:00",
+  "checks": [
+    {
+      "name": "tiny",
+      "status": "PASS",
+      "code": "CHECKPOINT_STORAGE_LOW",
+      "published": false
+    },
+    {
+      "name": "readonly",
+      "status": "PASS",
+      "code": "CHECKPOINT_PUBLICATION_FAILED",
+      "published": false
+    }
+  ],
+  "scope": "Actual application checkpoint storage adapter in disposable tiny/read-only Linux tmpfs containers; no live user volume changes or shared-storage failover claim."
+}

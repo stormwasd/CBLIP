@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "date": "2026-12-11",
+  "checks": [
+    {
+      "type": "Windows unit/schema/protocol/gateway routing",
+      "passed": 33,
+      "command": "PYTHONPATH=services/compute .venv-compute/Scripts/python -m pytest services/compute/tests/test_gateway_routes.py services/compute/tests/test_schema_contract.py services/compute/tests/test_replica_safety.py services/compute/tests/test_deploy_limits.py services/compute/tests/test_idle_probe.py services/compute/tests/test_client_transport.py -q"
+    },
+    {
+      "type": "Windows deployment/Helm render/preflight/endpoint/budget checks",
+      "passed": 19,
+      "command": ".venv-phase1/Scripts/python -m unittest discover -s verification/phase7 -p test_*.py -q"
+    },
+    {
+      "type": "Linux application checkpoint store descriptor/filesystem tests in isolated container",
+      "passed": 7,
+      "scope": "No live DB or user volume mutation"
+    }
+  ]
+}

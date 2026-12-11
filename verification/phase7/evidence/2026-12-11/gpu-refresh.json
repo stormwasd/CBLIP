@@ -1,0 +1,6 @@
+{
+  "status": "PASS",
+  "host_driver_version": "580.196.07",
+  "active_gpu_pods": 0,
+  "scope": "Project CDI/plugin and utility collector recreated; host driver unchanged"
+}

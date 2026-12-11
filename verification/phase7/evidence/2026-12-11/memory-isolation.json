@@ -1,0 +1,194 @@
+{
+  "status": "PASS",
+  "started_at": "2026-12-11T10:00:50.562930+00:00",
+  "checks": [
+    {
+      "name": "Concurrent real tasks preserve ordered Python state, persisted files and one confirmed checkpoint per sampled node",
+      "status": "PASS"
+    },
+    {
+      "name": "A real 512Mi Kernel OOM leaves peer Kernel usable; explicit checkpoint recovery restores the failed task without replaying allocation",
+      "status": "PASS",
+      "termination_reason": "Error",
+      "exit_code": 137
+    }
+  ],
+  "source_checkout": "119bdf0e1befc34d6e8e47525fb49266d4a96342",
+  "scope": "Bounded actual same-node CPU task/checkpoint workload; selected fixture size. No production capacity, multi-node, GPU throughput or long-term SLA claim.",
+  "requested_seconds": 30,
+  "concurrent_tasks": 2,
+  "cleanup_errors": [],
+  "observed_seconds": 30.703,
+  "completed_executions": 26,
+  "task_rotations_at_policy_limit": 0,
+  "errors_during_sample": 0,
+  "observed_executions_per_second": 0.8468,
+  "execution_ms": {
+    "p50": 934.07,
+    "p95": 6316.31,
+    "max": 6335.32
+  },
+  "execution_and_checkpoint_ms": {
+    "p50": 1373.13,
+    "p95": 6787.93,
+    "max": 7201.85
+  },
+  "memory_fault": {
+    "requested_bytes": 671088640,
+    "pages_explicitly_touched": true,
+    "effective_memory_max_bytes": 536870912,
+    "oom_events_before": {
+      "low": 0,
+      "high": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0
+    },
+    "pod_phase": "Running",
+    "termination_reason": "Error",
+    "exit_code": 137,
+    "signal": null,
+    "oom_events_after": {
+      "low": 0,
+      "high": 0,
+      "max": 25,
+      "oom": 1,
+      "oom_kill": 3,
+      "oom_group_kill": 1
+    }
+  },
+  "samples": [
+    {
+      "value": 0,
+      "execution_ms": 6316.31,
+      "execution_and_checkpoint_ms": 6787.93
+    },
+    {
+      "value": 0,
+      "execution_ms": 6335.32,
+      "execution_and_checkpoint_ms": 7201.85
+    },
+    {
+      "value": 1,
+      "execution_ms": 927.98,
+      "execution_and_checkpoint_ms": 1363.16
+    },
+    {
+      "value": 1,
+      "execution_ms": 1317.73,
+      "execution_and_checkpoint_ms": 1762.37
+    },
+    {
+      "value": 2,
+      "execution_ms": 919.73,
+      "execution_and_checkpoint_ms": 1369.77
+    },
+    {
+      "value": 2,
+      "execution_ms": 887.25,
+      "execution_and_checkpoint_ms": 1339.19
+    },
+    {
+      "value": 3,
+      "execution_ms": 939.13,
+      "execution_and_checkpoint_ms": 1395.54
+    },
+    {
+      "value": 3,
+      "execution_ms": 912.46,
+      "execution_and_checkpoint_ms": 1373.13
+    },
+    {
+      "value": 4,
+      "execution_ms": 911.95,
+      "execution_and_checkpoint_ms": 1345.29
+    },
+    {
+      "value": 4,
+      "execution_ms": 937.63,
+      "execution_and_checkpoint_ms": 1375.42
+    },
+    {
+      "value": 5,
+      "execution_ms": 969.95,
+      "execution_and_checkpoint_ms": 1426.13
+    },
+    {
+      "value": 5,
+      "execution_ms": 946.87,
+      "execution_and_checkpoint_ms": 1406.3
+    },
+    {
+      "value": 6,
+      "execution_ms": 1330.32,
+      "execution_and_checkpoint_ms": 1368.54
+    },
+    {
+      "value": 6,
+      "execution_ms": 939.23,
+      "execution_and_checkpoint_ms": 1388.12
+    },
+    {
+      "value": 7,
+      "execution_ms": 907.77,
+      "execution_and_checkpoint_ms": 1366.16
+    },
+    {
+      "value": 7,
+      "execution_ms": 935.51,
+      "execution_and_checkpoint_ms": 1390.17
+    },
+    {
+      "value": 8,
+      "execution_ms": 951.66,
+      "execution_and_checkpoint_ms": 1402.37
+    },
+    {
+      "value": 8,
+      "execution_ms": 929.39,
+      "execution_and_checkpoint_ms": 1381.88
+    },
+    {
+      "value": 9,
+      "execution_ms": 906.26,
+      "execution_and_checkpoint_ms": 1345.31
+    },
+    {
+      "value": 9,
+      "execution_ms": 877.96,
+      "execution_and_checkpoint_ms": 1332.05
+    },
+    {
+      "value": 10,
+      "execution_ms": 983.31,
+      "execution_and_checkpoint_ms": 1014.31
+    },
+    {
+      "value": 10,
+      "execution_ms": 910.47,
+      "execution_and_checkpoint_ms": 1352.28
+    },
+    {
+      "value": 11,
+      "execution_ms": 913.46,
+      "execution_and_checkpoint_ms": 1370.58
+    },
+    {
+      "value": 11,
+      "execution_ms": 935.16,
+      "execution_and_checkpoint_ms": 1390.31
+    },
+    {
+      "value": 12,
+      "execution_ms": 934.07,
+      "execution_and_checkpoint_ms": 1387.36
+    },
+    {
+      "value": 12,
+      "execution_ms": 903.73,
+      "execution_and_checkpoint_ms": 1363.83
+    }
+  ],
+  "finished_at": "2026-12-11T10:02:33.782017+00:00"
+}

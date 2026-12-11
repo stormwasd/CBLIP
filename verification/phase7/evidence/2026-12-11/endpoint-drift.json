@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "started_at": "2026-12-11T09:57:22.097748+00:00",
+  "checks": [
+    {
+      "name": "Installed systemd timer corrects injected API endpoint drift while both ready replicas continue serving",
+      "status": "PASS",
+      "correction_seconds": 45.544,
+      "read_samples": 78
+    }
+  ],
+  "scope": "Actual timer repairs wrong API DB address with rolling availability; no host reboot or node failover claim.",
+  "finished_at": "2026-12-11T09:58:08.120205+00:00"
+}

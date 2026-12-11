@@ -1,6 +1,6 @@
 {
-  "status": "PHASE7_IN_PROGRESS",
-  "delivered_scope": "Monitoring Helm deployment, initial read-only preflight and real single-node monitoring/alert recovery",
+  "status": "PHASE7_IN_PROGRESS_SINGLE_NODE_RESILIENCE_VERIFIED",
+  "delivered_scope": "Monitoring, local endpoint reconciliation, budgeted API/Worker redundancy, same-project pinned EG shards, actual lease/gateway/database faults, Kernel OOM isolation and bounded continuity; independent node/DB/shared-storage HA remains unaccepted",
   "production_ha_accepted": false,
   "checks": [
     {
@@ -45,6 +45,72 @@
       "status": "EXPECTED_REJECTION",
       "evidence": "evidence/preflight-ha.json",
       "ha_accepted": false
+    },
+    {
+      "name": "December 11 local application and deployment checks",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-11/local-checks.json",
+      "evidence_type": "Windows units/rendering and Linux isolated filesystem tests; not live business acceptance"
+    },
+    {
+      "name": "Two API and two Worker coordination, lock loss and recovery",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-11/replica-failover.json",
+      "evidence_type": "actual single-node processes and remote Kernels"
+    },
+    {
+      "name": "Two same-project EG shards retain ownership and isolate a gateway outage",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-11/gateway-shards.json",
+      "evidence_type": "actual dedicated gateway/Jupyter routes and remote Kernels"
+    },
+    {
+      "name": "Installed timer repairs endpoint drift while ready replicas serve",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-11/endpoint-drift.json",
+      "evidence_type": "actual injected config drift, no host reboot"
+    },
+    {
+      "name": "Quiescent MySQL restart and same-key write recovery",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-11/database-outage.json",
+      "evidence_type": "actual single database stop/start, not replicated DB failover"
+    },
+    {
+      "name": "Low-capacity and read-only storage reject checkpoint publication",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-11/storage-faults.json",
+      "evidence_type": "actual application adapter in disposable tmpfs containers"
+    },
+    {
+      "name": "Actual 512Mi Kernel OOM, peer isolation and explicit recovery",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-11/memory-isolation.json",
+      "evidence_type": "actual owned Kernel cgroup OOM counters and live tasks"
+    },
+    {
+      "name": "CUDA calculation after host driver change",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-11/gpu-compute.json",
+      "evidence_type": "actual Kubernetes scheduler slot and CUDA Driver API"
+    },
+    {
+      "name": "Current native Grafana and live Postman regressions",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-11/postman.json",
+      "evidence_type": "actual HTTP and browser; no mock or cloud upload"
+    },
+    {
+      "name": "Bounded 10 minute continuity with real checkpoint verification",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-11/continuity.json",
+      "evidence_type": "actual small CPU fixtures; not production capacity or multi-day stability"
+    },
+    {
+      "name": "Current deployment snapshot, drift-free endpoints and preserved HA rejection",
+      "status": "PASS_WITH_WARNINGS",
+      "evidence": "evidence/2026-12-11/deployment-snapshot.json",
+      "evidence_type": "actual post-run snapshot; HA gate intentionally fails"
     }
   ],
   "remaining": [
@@ -53,15 +119,15 @@
       "status": "NOT_COMPLETE"
     },
     {
-      "scope": "New API/Worker multi-instance acceptance and EG ownership/routing failover",
-      "status": "NOT_COMPLETE"
+      "scope": "Independent-failure-domain service availability and automated node fencing; same-node API/Worker and pinned EG routing accepted separately",
+      "status": "PENDING_ENVIRONMENT"
     },
     {
       "scope": "Real multi-node scheduling, scale and resource-limit isolation",
       "status": "PENDING_ENVIRONMENT"
     },
     {
-      "scope": "Database, queue, shared-storage and node fault/recovery exercises",
+      "scope": "Replicated database failover and shared-storage network outage; quiescent DB and isolated adapter tests accepted separately",
       "status": "PENDING_ISOLATED_ENVIRONMENT"
     },
     {
@@ -76,5 +142,6 @@
       "scope": "SSO",
       "status": "DEFERRED_BY_USER"
     }
-  ]
+  ],
+  "updated_at": "2026-12-11"
 }

@@ -1,0 +1,95 @@
+{
+  "status": "PASS",
+  "started_at": "2026-12-11T10:13:15.405996+00:00",
+  "checks": [
+    {
+      "name": "All configured real sources have recent successful collections",
+      "status": "PASS",
+      "sources": [
+        "business",
+        "gpu",
+        "host",
+        "kubelet",
+        "kubernetes"
+      ]
+    },
+    {
+      "name": "Prometheus stores real host, container, business and configured GPU measurements",
+      "status": "PASS"
+    },
+    {
+      "name": "Promtool validates deployed configuration and alert rules",
+      "status": "PASS"
+    },
+    {
+      "name": "Operational service account cannot enumerate secrets, exec or delete research Pods",
+      "status": "PASS"
+    },
+    {
+      "name": "Live read-only SQL observer rejects even a zero-row DELETE",
+      "status": "PASS"
+    },
+    {
+      "name": "Authenticated Grafana dashboard and server-side Prometheus datasource return live data",
+      "status": "PASS",
+      "panels": 15
+    },
+    {
+      "name": "Previously active research Pod identities preserved",
+      "status": "PASS"
+    },
+    {
+      "name": "Existing five platform entries still respond without restarting user services",
+      "status": "PASS"
+    }
+  ],
+  "scope": "Actual single-node local deployment; no multi-node or database/storage HA claim.",
+  "source_checkout": "69f7122b59b683e5f383158c9c93170d3c5f847a",
+  "preserved_active_research_pods": 0,
+  "deployments": [
+    {
+      "name": "alertmanager",
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "quay.io/prometheus/alertmanager@sha256:03d4e362b9948eee910802ddac55f9175b320862a2de1fdef5206c3213875a09"
+      ]
+    },
+    {
+      "name": "grafana",
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "docker.io/grafana/grafana@sha256:1b8b4d34bde1e7c95dd639523a0dab6481f4d4e4b9727022c66f28cf3c708060"
+      ]
+    },
+    {
+      "name": "ops-exporter",
+      "desired": 2,
+      "ready": 2,
+      "images": [
+        "cblip-ops:69f7122b59b6"
+      ]
+    },
+    {
+      "name": "prometheus",
+      "desired": 1,
+      "ready": 1,
+      "images": [
+        "quay.io/prometheus/prometheus@sha256:9332054523223e2ddc18d8101799d54a4a8d823b030c53216f063a6c117773cd"
+      ]
+    }
+  ],
+  "active_alerts": [
+    {
+      "alertname": "CBLIPDiskSpaceLow",
+      "disk": "root",
+      "instance": "172.27.0.7:9108",
+      "job": "cblip-host",
+      "node": "cblip-runtime-node",
+      "platform": "cblip",
+      "severity": "critical"
+    }
+  ],
+  "finished_at": "2026-12-11T10:13:19.721665+00:00"
+}

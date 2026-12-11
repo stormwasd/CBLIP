@@ -1,0 +1,31 @@
+{
+  "status": "PASS",
+  "started_at": "2026-12-11T09:33:11.269809+00:00",
+  "source_checkout": "a033e6bc1683df09168065387de917320ab8f91a",
+  "checks": [
+    {
+      "name": "16 duplicate writes explicitly alternate between both API Pods; two Workers produce one effect and one valid checkpoint",
+      "status": "PASS"
+    },
+    {
+      "name": "Removing one API Pod preserves requests through the other and continues in the same Kernel",
+      "status": "PASS"
+    },
+    {
+      "name": "Loss of the task named-lock connection fences stale results; surviving Worker records UNKNOWN without replay",
+      "status": "PASS",
+      "observed_detection_seconds": 0.572
+    },
+    {
+      "name": "Explicit reconciled recovery restores the confirmed node and continues; uncertain side effect remains once",
+      "status": "PASS"
+    },
+    {
+      "name": "Pinned gateway loss leaves another project working; owned old Pod is fenced and checkpoint recovery creates a new generation without replay",
+      "status": "PASS"
+    }
+  ],
+  "cleanup_errors": [],
+  "scope": "Actual single-node 2 API / 2 Worker process redundancy and pinned per-project gateway loss. No independent node/DB/storage HA or production capacity claim.",
+  "finished_at": "2026-12-11T09:34:02.613109+00:00"
+}

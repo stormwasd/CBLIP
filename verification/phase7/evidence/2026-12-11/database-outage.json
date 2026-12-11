@@ -1,0 +1,18 @@
+{
+  "status": "PASS",
+  "started_at": "2026-12-11T09:35:52.701092+00:00",
+  "checks": [
+    {
+      "name": "Stopped database leaves process health up, readiness 503 and writes explicitly unconfirmed instead of false success",
+      "status": "PASS"
+    },
+    {
+      "name": "Database restart preserves task/execution/checkpoint counts; API reconnects and retrying the exact request key creates one Notebook",
+      "status": "PASS",
+      "observed_restore_seconds": 7.726
+    }
+  ],
+  "scope": "Actual quiescent single MySQL stop/start and durable data comparison; no DB HA, in-flight commit conclusion or automatic external-effect replay claim.",
+  "cleanup_errors": [],
+  "finished_at": "2026-12-11T09:36:10.643886+00:00"
+}

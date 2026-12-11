@@ -1,0 +1,267 @@
+{
+  "status": "PASS_CURRENT_SINGLE_NODE_SNAPSHOT",
+  "captured_at": "2026-12-11T10:13:39.602011+00:00",
+  "source_checkout": "69f7122b59b683e5f383158c9c93170d3c5f847a",
+  "branch": "dev",
+  "scope": "Actual current same-node development deployment; no SSO, capacity SLA or physical multi-node/DB/storage HA claim.",
+  "deployments": [
+    {
+      "namespace": "cblip-tasks",
+      "name": "api",
+      "desired": 2,
+      "available": 2,
+      "images": [
+        "cblip-compute:696745d00dc4"
+      ],
+      "strategy": {
+        "rollingUpdate": {
+          "maxSurge": 1,
+          "maxUnavailable": 0
+        },
+        "type": "RollingUpdate"
+      }
+    },
+    {
+      "namespace": "cblip-tasks",
+      "name": "gateway-a",
+      "desired": 1,
+      "available": 1,
+      "images": [
+        "cblip-tasks-runtime:stage3-v2"
+      ],
+      "strategy": {
+        "type": "Recreate"
+      }
+    },
+    {
+      "namespace": "cblip-tasks",
+      "name": "gateway-a2",
+      "desired": 1,
+      "available": 1,
+      "images": [
+        "cblip-tasks-runtime:stage3-v2"
+      ],
+      "strategy": {
+        "type": "Recreate"
+      }
+    },
+    {
+      "namespace": "cblip-tasks",
+      "name": "gateway-b",
+      "desired": 1,
+      "available": 1,
+      "images": [
+        "cblip-tasks-runtime:stage3-v2"
+      ],
+      "strategy": {
+        "type": "Recreate"
+      }
+    },
+    {
+      "namespace": "cblip-tasks",
+      "name": "jupyter-a",
+      "desired": 1,
+      "available": 1,
+      "images": [
+        "cblip-tasks-jupyter:78a3c1d44f0b"
+      ],
+      "strategy": {
+        "type": "Recreate"
+      }
+    },
+    {
+      "namespace": "cblip-tasks",
+      "name": "jupyter-a2",
+      "desired": 1,
+      "available": 1,
+      "images": [
+        "cblip-tasks-jupyter:78a3c1d44f0b"
+      ],
+      "strategy": {
+        "type": "Recreate"
+      }
+    },
+    {
+      "namespace": "cblip-tasks",
+      "name": "jupyter-b",
+      "desired": 1,
+      "available": 1,
+      "images": [
+        "cblip-tasks-jupyter:78a3c1d44f0b"
+      ],
+      "strategy": {
+        "type": "Recreate"
+      }
+    },
+    {
+      "namespace": "cblip-tasks",
+      "name": "viewer-a",
+      "desired": 1,
+      "available": 1,
+      "images": [
+        "cblip-tasks-viewer:a77adfa2d1c6"
+      ],
+      "strategy": {
+        "type": "Recreate"
+      }
+    },
+    {
+      "namespace": "cblip-tasks",
+      "name": "worker",
+      "desired": 2,
+      "available": 2,
+      "images": [
+        "cblip-compute:696745d00dc4"
+      ],
+      "strategy": {
+        "rollingUpdate": {
+          "maxSurge": 1,
+          "maxUnavailable": 0
+        },
+        "type": "RollingUpdate"
+      }
+    },
+    {
+      "namespace": "cblip-research",
+      "name": "gpu-inventory",
+      "desired": 2,
+      "available": 2,
+      "images": [
+        "cblip-research:5b2ce50c08da"
+      ],
+      "strategy": {
+        "rollingUpdate": {
+          "maxSurge": 1,
+          "maxUnavailable": 0
+        },
+        "type": "RollingUpdate"
+      }
+    },
+    {
+      "namespace": "cblip-research",
+      "name": "hub",
+      "desired": 1,
+      "available": 1,
+      "images": [
+        "cblip-research:5b2ce50c08da"
+      ],
+      "strategy": {
+        "type": "Recreate"
+      }
+    },
+    {
+      "namespace": "cblip-research",
+      "name": "proxy",
+      "desired": 1,
+      "available": 1,
+      "images": [
+        "cblip-research-proxy:5b2ce50c08da"
+      ],
+      "strategy": {
+        "type": "Recreate"
+      }
+    },
+    {
+      "namespace": "cblip-ops",
+      "name": "alertmanager",
+      "desired": 1,
+      "available": 1,
+      "images": [
+        "quay.io/prometheus/alertmanager@sha256:03d4e362b9948eee910802ddac55f9175b320862a2de1fdef5206c3213875a09"
+      ],
+      "strategy": {
+        "type": "Recreate"
+      }
+    },
+    {
+      "namespace": "cblip-ops",
+      "name": "grafana",
+      "desired": 1,
+      "available": 1,
+      "images": [
+        "docker.io/grafana/grafana@sha256:1b8b4d34bde1e7c95dd639523a0dab6481f4d4e4b9727022c66f28cf3c708060"
+      ],
+      "strategy": {
+        "type": "Recreate"
+      }
+    },
+    {
+      "namespace": "cblip-ops",
+      "name": "ops-exporter",
+      "desired": 2,
+      "available": 2,
+      "images": [
+        "cblip-ops:69f7122b59b6"
+      ],
+      "strategy": {
+        "rollingUpdate": {
+          "maxSurge": 1,
+          "maxUnavailable": 0
+        },
+        "type": "RollingUpdate"
+      }
+    },
+    {
+      "namespace": "cblip-ops",
+      "name": "prometheus",
+      "desired": 1,
+      "available": 1,
+      "images": [
+        "quay.io/prometheus/prometheus@sha256:9332054523223e2ddc18d8101799d54a4a8d823b030c53216f063a6c117773cd"
+      ],
+      "strategy": {
+        "type": "Recreate"
+      }
+    }
+  ],
+  "effective_node_container_limits": {
+    "cpu_cores": 3.0,
+    "memory_bytes": 4294967296,
+    "pids": 2048
+  },
+  "registered_nodes": [
+    {
+      "name": "cblip-runtime-node",
+      "allocatable": {
+        "cpu": "36",
+        "ephemeral-storage": "383992853408",
+        "hugepages-1Gi": "0",
+        "hugepages-2Mi": "0",
+        "memory": "131792876Ki",
+        "nvidia.com/gpu": "1",
+        "pods": "110"
+      },
+      "ready": true
+    }
+  ],
+  "disk_free_bytes": {
+    "/": 6780936192,
+    "/data/cubelet": 193100148736
+  },
+  "inotify_max_instances": 128,
+  "host_gpu": "NVIDIA GeForce RTX 5060 Ti, 580.196.07",
+  "reconciliation_timer": "active",
+  "reconciliation_service_result": "Result=success\nExecMainStatus=0",
+  "pdbs": [
+    {
+      "name": "cblip-api",
+      "min_available": 1,
+      "current_healthy": 2
+    },
+    {
+      "name": "cblip-worker",
+      "min_available": 1,
+      "current_healthy": 2
+    }
+  ],
+  "kernel_pods_remaining": 0,
+  "active_research_servers": 0,
+  "http": {
+    "18764": 200,
+    "18766": 200,
+    "18767": 200,
+    "18768": 200,
+    "18769": 200,
+    "18770": 200
+  }
+}
