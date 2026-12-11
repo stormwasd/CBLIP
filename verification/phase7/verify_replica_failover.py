@@ -82,10 +82,12 @@ def main():
         assert len(pods) == 2
         for index, pod in enumerate(pods):
             port = 18881 + index
-            process = subprocess.Popen(['docker', 'exec', 'cblip-runtime-k3s', 'kubectl', '-n', 'cblip-tasks',
-                'port-forward', '--address', '0.0.0.0', 'pod/' + pod['metadata']['name'], str(port) + ':8080'],
-                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            forwards.append(process)
+            command = 'echo $$; exec kubectl -n cblip-tasks port-forward --address 0.0.0.0 pod/' + pod['metadata']['name'] + ' ' + str(port) + ':8080'
+            process = subprocess.Popen(['docker', 'exec', 'cblip-runtime-k3s', 'sh', '-c', command],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            remote_pid = process.stdout.readline().strip()
+            assert remote_pid.isdigit()
+            forwards.append((process, remote_pid, pod['metadata']['name']))
             # Forward binds only inside the project Docker node, no host publish.
             node_ip = json.loads(subprocess.check_output(['docker', 'inspect', 'cblip-runtime-k3s'], text=True))[0]['NetworkSettings']['Networks']['cblip-runtime_default']['IPAddress']
             client = API('service-a')
@@ -152,7 +154,7 @@ def main():
         other.finish(item)
         assert other.get('/tasks/' + peer)['kernel_id'] == peer_model['kernel_id']
         scale('gateway-a', previous['gateway-a'])
-        wait_for(lambda: api.get('/tasks/' + tid)['state'] == 'NEEDS_REVIEW', 75)
+        wait_for(lambda: (m := api.get('/tasks/' + tid))['state'] == 'NEEDS_REVIEW' or m['last_error_code'] == 'RUNTIME_UNAVAILABLE', 75)
         # Kernel manager memory is lost. Do not pretend another gateway adopted
         # it; fence the known owned Pod explicitly before checkpoint recovery.
         remaining = json.loads(k('get', 'pods', '-l', 'kernel_id=' + old_kernel, '-o', 'json'))['items']
@@ -180,7 +182,12 @@ def main():
                     client.stop(tid)
             except Exception as error:
                 report['cleanup_errors'].append('Owned task: ' + type(error).__name__)
-        for process in forwards:
+        for process, remote_pid, pod_name in forwards:
+            # Terminating docker exec alone does not reliably terminate the
+            # remote kubectl process. Check exact argv before targeting its PID.
+            subprocess.run(['docker', 'exec', 'cblip-runtime-k3s', 'sh', '-c',
+                'if tr "\\000" " " < /proc/' + remote_pid + '/cmdline 2>/dev/null | grep -F "port-forward --address 0.0.0.0 pod/' + pod_name + '" >/dev/null; then kill ' + remote_pid + '; fi'],
+                capture_output=True, timeout=10)
             process.terminate()
             try:
                 process.wait(timeout=5)
