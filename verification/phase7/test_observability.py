@@ -16,6 +16,18 @@ from preflight import assess
 
 
 class MetricsTests(unittest.TestCase):
+    def test_device_plugin_daemonset_unavailability_is_counted(self):
+        collector=object.__new__(Kubernetes);collector.local=threading.local()
+        def listing(path):
+            if path.endswith('/daemonsets') and '/cblip-research/' in path:
+                return [{'spec':{'template':{'metadata':{'labels':{'component':'gpu-device-plugin'}}}},
+                         'status':{'desiredNumberScheduled':1,'numberAvailable':0}}]
+            return []
+        collector.listing=listing
+        rendered=collector.collect()
+        self.assertIn('cblip_component_desired_replicas{component="gpu-device-plugin",namespace="cblip-research"} 1.0',rendered)
+        self.assertIn('cblip_component_available_replicas{component="gpu-device-plugin",namespace="cblip-research"} 0.0',rendered)
+
     def test_source_failure_discards_stale_values_and_redacts_error(self):
         def failed():raise RuntimeError('PRIVATE_PASSWORD_FIXTURE')
         source=Source('db',lambda:sample('actual_usage',42));source.refresh()

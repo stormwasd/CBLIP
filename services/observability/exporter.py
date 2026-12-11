@@ -101,6 +101,10 @@ class Kubernetes:
                 component=deployment['spec']['template']['metadata'].get('labels',{}).get('component','other')
                 if not re.fullmatch('[a-z0-9-]{1,48}',component):component='other'
                 counts=desired.setdefault((namespace,component),[0,0]);counts[0]+=deployment['spec'].get('replicas',1);counts[1]+=deployment.get('status',{}).get('availableReplicas',0)
+            for daemonset in self.listing('/apis/apps/v1/namespaces/'+namespace+'/daemonsets'):
+                component=daemonset['spec']['template']['metadata'].get('labels',{}).get('component','other')
+                if not re.fullmatch('[a-z0-9-]{1,48}',component):component='other'
+                counts=desired.setdefault((namespace,component),[0,0]);counts[0]+=daemonset.get('status',{}).get('desiredNumberScheduled',0);counts[1]+=daemonset.get('status',{}).get('numberAvailable',0)
         for (namespace,component),(total,available) in desired.items():
             rows.append(sample('cblip_component_desired_replicas',total,namespace=namespace,component=component))
             rows.append(sample('cblip_component_available_replicas',available,namespace=namespace,component=component))
