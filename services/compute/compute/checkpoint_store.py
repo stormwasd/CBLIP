@@ -125,9 +125,10 @@ class CheckpointStore:
 
     def publish(self,checkpoint,files,name,expected_hash,expected_policy=None):
         maximum=self.limits['max_archive_bytes']
-        if shutil.disk_usage(self.root).free<maximum+self.limits['min_free_bytes']:raise CheckpointFailure('CHECKPOINT_STORAGE_LOW')
-        temporary=Path(tempfile.mkdtemp(prefix='.pending-',dir=self.root))
+        temporary=None
         try:
+            if shutil.disk_usage(self.root).free<maximum+self.limits['min_free_bytes']:raise CheckpointFailure('CHECKPOINT_STORAGE_LOW')
+            temporary=Path(tempfile.mkdtemp(prefix='.pending-',dir=self.root))
             with files.exchange(name) as source:
                 info=os.fstat(source)
                 if info.st_size>maximum:raise CheckpointFailure('CHECKPOINT_LIMIT_EXCEEDED')
@@ -152,7 +153,9 @@ class CheckpointStore:
             return actual,manifest
         except OSError:raise CheckpointFailure('CHECKPOINT_PUBLICATION_FAILED') from None
         finally:
-            if temporary.exists():shutil.rmtree(temporary)
+            if temporary is not None and temporary.exists():
+                try:shutil.rmtree(temporary)
+                except OSError:pass  # Keep the original publication error; never mark AVAILABLE.
 
     def verified(self,checkpoint,environment):
         if checkpoint.state!='AVAILABLE':raise CheckpointFailure('CHECKPOINT_NOT_AVAILABLE')

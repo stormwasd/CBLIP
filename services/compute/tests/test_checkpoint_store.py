@@ -5,6 +5,7 @@ import json
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -89,6 +90,13 @@ class CheckpointStoreTests(unittest.TestCase):
             with self.files.exchange('escape.zip'):pass
         self.files.remove('escape.zip')
         self.assertTrue((self.root/'key').exists())
+
+    def test_storage_probe_and_directory_failure_are_explicit(self):
+        for target in ['compute.checkpoint_store.shutil.disk_usage', 'compute.checkpoint_store.tempfile.mkdtemp']:
+            with patch(target, side_effect=OSError('owned-storage-fault')):
+                with self.assertRaisesRegex(CheckpointFailure, 'CHECKPOINT_PUBLICATION_FAILED'):
+                    self.store.publish(self.checkpoint, self.files, 'capture.zip', '0'*64)
+        self.assertFalse((self.store.root/self.checkpoint.id).exists())
 
 
 if __name__=='__main__':unittest.main(verbosity=2)
