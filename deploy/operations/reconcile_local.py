@@ -105,6 +105,8 @@ def main():
 
             for name in ('api', 'worker'):
                 deployment = obj('cblip-tasks', 'deployment', name)
+                if deployment['metadata'].get('labels', {}).get('app') != 'cblip-tasks':
+                    raise ValueError('Refuse unowned application endpoint mutation')
                 container = deployment['spec']['template']['spec']['containers'][0]
                 env = container['env']
                 old = next(e['value'] for e in env if e['name'] == 'COMPUTE_DB_HOST')
