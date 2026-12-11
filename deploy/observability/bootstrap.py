@@ -119,7 +119,7 @@ def main():
     subprocess.run([helm,'upgrade','--install','cblip-ops','deploy/helm/cblip-observability','--namespace',NS,
         '--kubeconfig',str(ROOT/'kubeconfig'),'-f',str(ROOT/'values.json'),'--wait','--timeout','5m'],check=True)
     ingress_image=run('docker','inspect','public.ecr.aws/docker/library/nginx:1.28-alpine','--format','{{.Id}}')
-    (ROOT/'nginx.conf').write_text('server { listen 8080; server_tokens off; location = /ops/metrics { proxy_pass http://'+node_ip+':30094/metrics; } location / { proxy_pass http://'+node_ip+':30093; proxy_http_version 1.1; proxy_set_header Host $http_host; proxy_set_header X-Forwarded-Proto $scheme; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_read_timeout 120s; } }\n')
+    (ROOT/'nginx.conf').write_text('server { listen 8080; server_tokens off; resolver 127.0.0.11 valid=10s ipv6=off; location = /ops/metrics { set $metrics_backend cblip-runtime-k3s:30094; proxy_pass http://$metrics_backend/metrics; } location / { set $grafana_backend cblip-runtime-k3s:30093; proxy_pass http://$grafana_backend; proxy_http_version 1.1; proxy_set_header Host $http_host; proxy_set_header X-Forwarded-Proto $scheme; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header Upgrade $http_upgrade; proxy_set_header Connection "upgrade"; proxy_read_timeout 120s; } }\n')
     if subprocess.run(['docker','inspect','cblip-ops-entry'],capture_output=True).returncode==0:
         owner=json.loads(run('docker','inspect','cblip-ops-entry','--format','{{json .Config.Labels}}'))
         if owner.get('com.cblip.project')!='CBLIP':raise RuntimeError('Refuse unrelated ingress')
