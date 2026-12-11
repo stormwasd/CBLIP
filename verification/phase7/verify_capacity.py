@@ -112,10 +112,13 @@ def main():
             assert match, 'Cannot establish the effective memory safety budget'
             used = float(match[1]) * {'B': 1, 'KiB': 1024, 'MiB': 1024**2, 'GiB': 1024**3}[match[2]]
             assert maximum - used > 1024**3, 'Need at least 1GiB node-container headroom for isolated memory fault'
-            execution, payload = client.submit(tid, 'payload=bytearray(640*1024*1024)', node='owned-memory-over-limit')
+            execution, payload = client.submit(tid, 'payload=bytearray(640*1024*1024)\nfor offset in range(0,len(payload),4096): payload[offset]=1', node='owned-memory-over-limit')
+            report['memory_fault'] = {'requested_bytes': 640*1024*1024, 'pages_explicitly_touched': True}
             def oom():
                 row = json.loads(k('get', 'pod', pod['metadata']['name'], '-o', 'json'))
                 terminated = row.get('status', {}).get('containerStatuses', [{}])[0].get('state', {}).get('terminated', {})
+                report['memory_fault']['pod_phase'] = row['status'].get('phase')
+                report['memory_fault']['termination_reason'] = terminated.get('reason')
                 return terminated if terminated.get('reason') == 'OOMKilled' else None
             terminated = wait_for(oom, 90)
             peer_client, peer_tid = owned[1]

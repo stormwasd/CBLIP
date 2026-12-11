@@ -153,7 +153,7 @@ def ensure_kernel(settings,ctx,runtime,cluster,allow_new=False):
         task=session.get(Task,ctx.task_id)
         binding=session.get(Binding,task.id)
         path=session.get(Notebook,task.notebook_id).storage_path
-        project=settings.project(task.project_id)
+        project=getattr(runtime,'project',settings.project(task.project_id))
     if binding and binding.state=='ACTIVE':
         model=runtime.request('GET','api/sessions/'+binding.session_id).json()
         if model['path']!=path or model['kernel']['id']!=binding.kernel_id:
@@ -264,11 +264,18 @@ def process(settings,ctx):
     with settings.session() as session:
         task=session.get(Task,ctx.task_id)
         project_id=task.project_id
-    runtime=Jupyter(settings,project_id)
+        binding=session.get(Binding,task.id)
+        gateway_id=binding.gateway_id if binding and binding.state!='CLOSED' else None
+    try:runtime=Jupyter(settings,project_id,ctx.task_id,gateway_id)
+    except RuntimeMissing:
+        with settings.session() as session:
+            already_reported=session.get(Task,ctx.task_id).last_error_code=='GATEWAY_OWNERSHIP_MISMATCH'
+        if not already_reported:review(settings,ctx,'GATEWAY_OWNERSHIP_MISMATCH')
+        return
     cluster=Kubernetes(settings)
     try:
         with settings.session() as session:
-            assert_gateway_owner(session.get(Binding, ctx.task_id), settings.project(project_id))
+            assert_gateway_owner(session.get(Binding, ctx.task_id), runtime.project)
         # One accepted execution per lease gives other tasks a scheduling turn.
         with settings.session() as session,session.begin():
             task=ctx.row(session)

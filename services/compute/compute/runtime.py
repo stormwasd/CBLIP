@@ -11,6 +11,7 @@ from pathlib import Path
 
 import httpx
 import websocket
+from .gateway_routes import resolve, GatewayRouteError
 
 
 class RuntimeUnavailable(Exception):
@@ -31,8 +32,11 @@ class ExecutionUnknown(Exception):
 
 
 class Jupyter:
-    def __init__(self,settings,project_id):
+    def __init__(self,settings,project_id,task_id=None,gateway_id=None):
         self.project=settings.project(project_id)
+        if task_id is not None:
+            try:self.project=resolve(self.project,task_id,gateway_id)
+            except GatewayRouteError:raise RuntimeMissing('GATEWAY_OWNERSHIP_MISMATCH') from None
         self.base=self.project['backend_url'].rstrip('/')
         self.token=Path(settings.backend_token_dir,project_id).read_text().strip()
         self.http=httpx.Client(base_url=self.base+'/',headers={'Authorization':'token '+self.token},
