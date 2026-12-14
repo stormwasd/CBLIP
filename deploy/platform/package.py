@@ -198,6 +198,8 @@ def compile_bundle(config):
             pod=resource['spec']['template']['spec'];pod['volumes'] += [{'name':'hub-source','configMap':{'name':'hub-source'}}]
             pod['containers'][0]['volumeMounts'] += [mount('hub-source','/opt/research/hub_config.py',subPath='hub_config.py',readOnly=True)]
             pod['containers'][0]['volumeMounts'] += [mount('hub-source','/opt/research/research_spawner.py',subPath='research_spawner.py',readOnly=True)]
+        if resource['kind']=='Deployment':
+            resource['spec']['template']['metadata'].setdefault('annotations',{})['cblip.io/config']=hashlib.sha256(json.dumps(cfg,sort_keys=True).encode()).hexdigest()
         for volume in resource.get('spec',{}).get('template',{}).get('spec',{}).get('volumes',[]):
             if volume.get('secret',{}).get('secretName')=='research-auth':volume['secret']['secretName']=secrets['research']
         for c in resource.get('spec',{}).get('template',{}).get('spec',{}).get('containers',[]):
