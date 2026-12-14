@@ -22,7 +22,7 @@ from manage import Manager, command
 
 NS='cblip-portable-compute';RNS='cblip-portable-research';RELEASE='cblip-portable'
 PRIVATE=ROOT/'.deploy/platform-verification'
-K=['docker','exec','cblip-runtime-k3s','kubectl']
+K=['docker','exec','-i','cblip-runtime-k3s','kubectl']
 
 
 def k(*args,body=None):return command([*K,*args],body).stdout.strip()
