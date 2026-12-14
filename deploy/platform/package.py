@@ -70,6 +70,14 @@ def validate(config):
         raise ValueError('Database budget insufficient including rolling surges and reserve')
     runtime=config['runtime']
     if set(runtime)!={'projects','environment','policy','checkpoint_limits','recycling'}:raise ValueError('Explicit reviewed runtime policy required')
+    sample=json.loads((ROOT/'deploy/platform/environment.example.json').read_text(encoding='utf-8'))['runtime']
+    for group in ['policy','checkpoint_limits','recycling']:
+        if set(runtime[group])!=set(sample[group]):raise ValueError('Runtime '+group+' must include all reviewed fields')
+    spec=importlib.util.spec_from_file_location('portable_compute_limits',ROOT/'deploy/compute/prepare.py')
+    limits=importlib.util.module_from_spec(spec);spec.loader.exec_module(limits)
+    limits.apply_overrides(copy.deepcopy(runtime),{'policy':{k:v for k,v in runtime['policy'].items() if k!='id'},
+        'checkpoint_limits':runtime['checkpoint_limits'],'recycling':runtime['recycling']})
+    if not re.fullmatch('[a-zA-Z0-9_.-]{1,64}',runtime['environment']['id']):raise ValueError('Invalid immutable environment ID')
     projects=runtime['projects']
     if not projects or len({p['id'] for p in projects})!=len(projects) or len({p['kernel_project'] for p in projects})!=len(projects):raise ValueError('Project IDs and storage scopes must be distinct')
     for project in projects:
