@@ -9,6 +9,8 @@ import hashlib
 import json
 import os
 import subprocess
+import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from package import ROOT, compile_bundle
@@ -69,7 +71,35 @@ class Manager:
         if 'QUIESCENT' not in self.k('-n',self.ns,'exec','deployment/api','--','python','-c',code):raise ValueError('Cannot prove compute quiescence')
         research=json.loads(self.k('-n',self.config['researchNamespace'],'get','pods','-l','component=singleuser-server','-o','json'))['items']
         if research:raise ValueError('Active research servers: finish/stop explicitly before platform upgrade')
+    @contextmanager
+    def maintenance(self):
+        """Close normal Service admission, drain HTTP, then recheck all work.
+
+        Admin direct Pod connections must be excluded by the operator's
+        maintenance window. A crashed coordinator leaves the lock for review.
+        """
+        name='cblip-maintenance-lock';closed=[]
+        resource={'apiVersion':'v1','kind':'ConfigMap','metadata':{'name':name,'namespace':self.ns,
+            'labels':{'cblip.io/installation':self.release}},'data':{'release':self.release}}
+        self.k('create','-f','-',body=json.dumps(resource))
+        try:
+            for ns,service in [(self.ns,'api'),(self.config['researchNamespace'],'proxy')]:
+                current=self.get(ns,'service',service)
+                if not current:continue
+                if current['metadata'].get('annotations',{}).get('meta.helm.sh/release-name')!=self.release:raise ValueError('Unowned maintenance Service')
+                self.k('-n',ns,'patch','service',service,'--type=merge','-p',json.dumps({'spec':{'selector':{'cblip.io/maintenance':'closed'}}}))
+                closed.append((ns,service))
+            if closed:time.sleep(16)  # Drain bounded existing HTTP/DB operations.
+            self.quiescent()
+            yield
+        finally:
+            for ns,service in closed:
+                self.k('-n',ns,'patch','service',service,'--type=merge','-p',json.dumps({'spec':{'selector':{'cblip.io/maintenance':None}}}))
+            self.k('-n',self.ns,'delete','configmap',name)
     def migrate(self):
+        self.preflight()
+        with self.maintenance():self._migrate()
+    def _migrate(self):
         self.preflight();self.quiescent()
         cm=next(r for r in self.bundle['manifests'] if r['kind']=='ConfigMap' and r['metadata']['name']=='compute-config')
         api=next(r for r in self.bundle['manifests'] if r['kind']=='Deployment' and r['metadata']['name']=='api')
@@ -95,13 +125,15 @@ class Manager:
         self.k('-n',self.ns,'delete','job',name,'--wait=true')
         self.k('-n',self.ns,'delete','configmap',name)
     def apply(self,path):
-        self.preflight();self.quiescent()
-        result=command([*self.helm,'upgrade','--install',self.release,str(ROOT/'deploy/helm/cblip-platform'),
-            '-n',self.ns,'-f',str(path),'--wait','--timeout','4m'])
+        self.preflight()
+        with self.maintenance():
+            result=command([*self.helm,'upgrade','--install',self.release,str(ROOT/'deploy/helm/cblip-platform'),
+                '-n',self.ns,'-f',str(path),'--wait','--timeout','4m'])
         print(result.stdout)
     def rollback(self,revision):
-        self.preflight();self.quiescent()
-        result=command([*self.helm,'rollback',self.release,str(revision),'-n',self.ns,'--wait','--timeout','4m'])
+        self.preflight()
+        with self.maintenance():
+            result=command([*self.helm,'rollback',self.release,str(revision),'-n',self.ns,'--wait','--timeout','4m'])
         print(result.stdout)
 
 

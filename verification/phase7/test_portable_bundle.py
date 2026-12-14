@@ -3,6 +3,7 @@ import importlib.util
 import json
 import sys
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[2]
@@ -51,6 +52,19 @@ class BundleTests(unittest.TestCase):
         m=Manager(self.config(),'cblip-test');m.get=lambda *args:{'kind':'Deployment'}
         m.k=lambda *args,**kw:'QUIESCENT' if 'exec' in args else json.dumps({'items':[{'metadata':{'name':'active'}}]})
         with self.assertRaisesRegex(ValueError,'Active research'):m.quiescent()
+    def test_maintenance_restores_service_admission_on_failed_quiescence(self):
+        m=Manager(self.config(),'cblip-test');calls=[]
+        m.k=lambda *args,**kw:calls.append((args,kw)) or ''
+        m.get=lambda *args:{'metadata':{'annotations':{'meta.helm.sh/release-name':'cblip-test'}}}
+        def active():raise ValueError('Active research')
+        m.quiescent=active
+        with patch('manage.time.sleep'):
+            with self.assertRaisesRegex(ValueError,'Active research'):
+                with m.maintenance():self.fail('Maintenance must not enter')
+        self.assertEqual(sum('closed' in str(kw) for args,kw in calls),0)  # body travels in argv, not logged data
+        self.assertEqual(sum('closed' in str(args) for args,kw in calls),2)
+        self.assertEqual(sum('null' in str(args) for args,kw in calls),2)
+        self.assertIn('delete',calls[-1][0])
 
 
 if __name__=='__main__':unittest.main()

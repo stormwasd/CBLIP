@@ -20,7 +20,7 @@ def main():
         if raw and json.loads(raw)['metadata'].get('labels',{}).get('cblip.io/installation')!=RELEASE:
             raise ValueError('Refuse unowned fixture namespace')
     # Only this exact release and these exact namespaces are eligible.
-    history=run([str(ROOT/'.deploy/tools/helm'),'--kubeconfig',str(ROOT/'.deploy/platform-verification/kubeconfig'),'list','-n',NS,'-a','-o','json'])
+    history=run([str(ROOT/'.deploy/tools/helm'),'--kubeconfig',str(ROOT/'.deploy/platform-verification/kubeconfig'),'list','-n',NS,'-o','json'])
     if any(row['name']==RELEASE for row in json.loads(history)):
         run([str(ROOT/'.deploy/tools/helm'),'--kubeconfig',str(ROOT/'.deploy/platform-verification/kubeconfig'),'uninstall',RELEASE,'-n',NS,'--wait','--timeout','2m'])
     for ns in [NS,RNS]:run([*K,'delete','namespace',ns,'--ignore-not-found=true','--wait=true','--timeout=100s'])
