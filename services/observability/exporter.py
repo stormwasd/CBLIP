@@ -90,13 +90,19 @@ class Kubernetes:
             if not continuation:return result
         raise ValueError('Kubernetes pagination bound exceeded')
 
+    @property
+    def namespaces(self):
+        values=getattr(self,'config',{}).get('namespaces',sorted(NAMESPACES))
+        if not values or len(values)>16 or any(not isinstance(n,str) or not re.fullmatch('[a-z0-9][a-z0-9-]{0,61}[a-z0-9]|[a-z0-9]',n) for n in values):raise ValueError('Invalid monitored namespace list')
+        return set(values)
+
     def collect(self):
         self.local.deadline=time.monotonic()+12
         rows=[];nodes=self.listing('/api/v1/nodes')
         pods=[]
-        for namespace in sorted(NAMESPACES):pods.extend(self.listing('/api/v1/namespaces/'+namespace+'/pods'))
+        for namespace in sorted(self.namespaces):pods.extend(self.listing('/api/v1/namespaces/'+namespace+'/pods'))
         desired={}
-        for namespace in sorted(NAMESPACES):
+        for namespace in sorted(self.namespaces):
             for deployment in self.listing('/apis/apps/v1/namespaces/'+namespace+'/deployments'):
                 component=deployment['spec']['template']['metadata'].get('labels',{}).get('component','other')
                 if not re.fullmatch('[a-z0-9-]{1,48}',component):component='other'
@@ -120,7 +126,7 @@ class Kubernetes:
             if phase not in {'Succeeded','Failed'}:
                 for name,value in pod_requests(pod).items():gpu_requested[name]=gpu_requested.get(name,0)+value
         for (namespace,phase),count in phase_counts.items():rows.append(sample('cblip_pods',count,namespace=namespace,phase=phase))
-        for namespace in sorted(NAMESPACES):
+        for namespace in sorted(self.namespaces):
             rows.append(sample('cblip_running_kernel_pods',sum(1 for p in pods if p['metadata']['namespace']==namespace and p['metadata'].get('labels',{}).get('component')=='kernel' and p.get('status',{}).get('phase')=='Running'),namespace=namespace))
         for (namespace,component),(total,ready) in component_counts.items():
             rows.append(sample('cblip_component_pods',total,namespace=namespace,component=component))
@@ -145,7 +151,7 @@ class Kubernetes:
             data=self.get('/api/v1/nodes/'+node+'/proxy/stats/summary')
             for pod in data.get('pods',[]):
                 ref=pod['podRef'];namespace=ref['namespace']
-                if namespace not in NAMESPACES:continue
+                if namespace not in self.namespaces:continue
                 # Aggregate by namespace: no personal username/Pod/Task IDs in labels.
                 cpu=pod.get('cpu',{});memory=pod.get('memory',{})
                 if 'usageNanoCores' not in cpu or 'workingSetBytes' not in memory:continue
@@ -167,7 +173,7 @@ TABLES={'tasks','executions','kernel_bindings','checkpoints','recovery_actions',
 def business(config):
     import pymysql
     with pymysql.connect(host=config['db_host'],user=config['db_user'],password=Path('/run/ops-db/password').read_text().strip(),
-        database='cblip_tasks',connect_timeout=3,read_timeout=3,write_timeout=3,autocommit=True) as connection:
+        database=config.get('db_name','cblip_tasks'),port=int(config.get('db_port',3306)),connect_timeout=3,read_timeout=3,write_timeout=3,autocommit=True) as connection:
         with connection.cursor() as cursor:
             cursor.execute('SET SESSION MAX_EXECUTION_TIME=1500')
             cursor.execute('START TRANSACTION READ ONLY')

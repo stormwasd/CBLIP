@@ -9,11 +9,14 @@ nodeSelector:
   kubernetes.io/os: linux
   kubernetes.io/arch: amd64
 nodes: []
+monitoredNamespaces: [cblip-runtime, cblip-tasks, cblip-research, cblip-ops]
 apiCidrs: []
 apiPorts: [443, 6443]
 database:
   host: ""
   user: cblip_observer
+  name: cblip_tasks
+  port: 3306
   existingSecret: ops-db
   external: false
 metricsSecret: ops-metrics-auth

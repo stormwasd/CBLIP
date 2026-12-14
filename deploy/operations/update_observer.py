@@ -33,7 +33,9 @@ def main():
     cm=obj('cblip-ops','configmap','ops-config')
     if cm['metadata'].get('annotations',{}).get('meta.helm.sh/release-name')!='cblip-ops':
         raise ValueError('Refuse adopting an unrelated monitoring ConfigMap')
-    config={'nodes':values['nodes'],'db_host':values['database']['host'],'db_user':values['database']['user']}
+    config={'nodes':values['nodes'],'db_host':values['database']['host'],'db_user':values['database']['user'],
+        'db_name':values['database'].get('name','cblip_tasks'),'db_port':values['database'].get('port',3306),
+        'namespaces':values.get('monitoredNamespaces',['cblip-runtime','cblip-tasks','cblip-research','cblip-ops'])}
     resource={'apiVersion':'v1','kind':'ConfigMap','metadata':{'name':'ops-config','namespace':'cblip-ops'},
               'data':{'config.json':json.dumps(config,sort_keys=True,separators=(',',':'))}}
     k('apply','--server-side','--force-conflicts','--field-manager=helm','-f','-',body=json.dumps(resource))

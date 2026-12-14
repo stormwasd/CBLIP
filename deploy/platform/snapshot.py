@@ -93,6 +93,7 @@ def verify(source,signing_key,max_bytes=5*1024**3):
     envelope=json.loads((source/'manifest.json').read_bytes());manifest=envelope['manifest']
     expected=hmac.new(signing_key,canonical(manifest),hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected,envelope['signature']) or manifest['format']!='cblip-migration-1':raise ValueError('Invalid snapshot signature/format')
+    if not manifest['roots'] or any(not isinstance(n,str) or not re.fullmatch('[a-z][a-z0-9-]{0,40}',n) for n in manifest['roots']):raise ValueError('Invalid volume root names')
     if manifest['total_bytes']>max_bytes or len(manifest['files'])>100000:raise ValueError('Snapshot exceeds restore bounds')
     if sha(source/'data.tar')!=manifest['archive_sha256']:raise ValueError('Archive hash mismatch')
     seen=set();total=0
@@ -118,10 +119,13 @@ def extract(source,destination,signing_key,max_bytes=5*1024**3):
     for name in manifest['roots']:(destination/'volumes'/name).mkdir(parents=True,mode=0o700)
     with tarfile.open(Path(source)/'data.tar','r:') as archive:
         for member in archive:
+            record=manifest['files'].get(member.name)
+            if not member.isfile() or not record or member.size!=record['size']:raise ValueError('Snapshot changed after verification')
             path=destination.joinpath(*checked_name(member.name).parts);path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
             with path.open('xb') as target,archive.extractfile(member) as stream:
                 for block in iter(lambda:stream.read(1024**2),b''):target.write(block)
             path.chmod(0o600)
+            if sha(path)!=record['sha256']:raise ValueError('Snapshot member changed during extraction')
     return {'status':'PASS_EXTRACTED_NOT_ACTIVATED','roots':manifest['roots'],'files':len(manifest['files']),
             'database_imported':False,'note':'Import database.sql only into an independently verified empty DB; transfer Secret keys separately before activation.'}
 

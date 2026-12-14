@@ -4,7 +4,7 @@ metadata:
   name: ops-config
   labels: {app: cblip-ops}
 data:
-  config.json: {{ dict "nodes" .Values.nodes "db_host" .Values.database.host "db_user" .Values.database.user | toJson | quote }}
+  config.json: {{ dict "nodes" .Values.nodes "db_host" .Values.database.host "db_user" .Values.database.user "db_name" .Values.database.name "db_port" .Values.database.port "namespaces" .Values.monitoredNamespaces | toJson | quote }}
   prometheus.yml: |
 {{ tpl (.Files.Get "files/prometheus.yml") . | indent 4 }}
   rules.yml: |

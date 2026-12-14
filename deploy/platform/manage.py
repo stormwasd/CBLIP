@@ -128,12 +128,12 @@ class Manager:
         self.preflight()
         with self.maintenance():
             result=command([*self.helm,'upgrade','--install',self.release,str(ROOT/'deploy/helm/cblip-platform'),
-                '-n',self.ns,'-f',str(path),'--wait','--timeout','4m'])
+                '-n',self.ns,'-f',str(path),'--server-side=false','--wait','--timeout','4m'])
         print(result.stdout)
     def rollback(self,revision):
         self.preflight()
         with self.maintenance():
-            result=command([*self.helm,'rollback',self.release,str(revision),'-n',self.ns,'--wait','--timeout','4m'])
+            result=command([*self.helm,'rollback',self.release,str(revision),'-n',self.ns,'--server-side=false','--wait','--timeout','4m'])
         print(result.stdout)
 
 

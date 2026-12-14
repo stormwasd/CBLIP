@@ -16,6 +16,15 @@ from preflight import assess
 
 
 class MetricsTests(unittest.TestCase):
+    def test_portable_namespace_scope_filters_usage(self):
+        reader=object.__new__(Kubernetes);reader.config={'nodes':['node-a'],'namespaces':['portable-project']};reader.local=threading.local()
+        reader.get=lambda path:{'node':{},'pods':[
+            {'podRef':{'namespace':'portable-project'},'cpu':{'usageNanoCores':100000000},'memory':{'workingSetBytes':123}},
+            {'podRef':{'namespace':'cblip-tasks'},'cpu':{'usageNanoCores':999999999},'memory':{'workingSetBytes':999}}]}
+        result=reader.usage()
+        self.assertIn('portable-project',result);self.assertNotIn('cblip-tasks',result)
+        reader.config['namespaces']=['../../bad']
+        with self.assertRaises(ValueError):reader.usage()
     def test_device_plugin_daemonset_unavailability_is_counted(self):
         collector=object.__new__(Kubernetes);collector.local=threading.local()
         def listing(path):
