@@ -1,0 +1,14 @@
+{
+  "status": "PASS",
+  "date": "2026-12-14",
+  "source_checkout": "71cd9d68cd9f4543172ba4d0b9c596e02ca9b17e",
+  "scope": "Windows unit/config/render regression; simulated storage identity, capacity, Pod-state and missing-mount restore inputs, not a host reboot test.",
+  "phase7_tests": {
+    "run": 40,
+    "passed": 38,
+    "skipped": 2,
+    "skip_reason": "Unix FIFO tests unavailable on Windows; previous separate Linux evidence retained."
+  },
+  "mount_recovery_guards": 4,
+  "command": ".venv-phase1/Scripts/python -m unittest discover -s verification/phase7 -p test_*.py -q"
+}

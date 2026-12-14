@@ -1,0 +1,15 @@
+{
+  "status": "PASS_NATIVE_RESEARCH_ENTRY",
+  "captured_at": "2026-12-14T08:44:00.711653+00:00",
+  "source_checkout": "d7e169f4b60e6e7a0e0d1f97f45f1ce9500f9a5e",
+  "scope": "Actual native Hub login and authenticated JupyterLab HTTP page; not a browser visual test or host reboot.",
+  "login_http": 200,
+  "lab_http": 200,
+  "pod_uid": "7f8ff47d-c0ba-4acd-9758-3651c1d03175",
+  "gpu_requested": "1",
+  "init_storage_guard_exit": 0,
+  "timer_cycle": "2026-12-14T08:43:58.024583+00:00",
+  "timer_changes": [],
+  "personal_pod_preserved": true,
+  "reboot_exercised": false
+}

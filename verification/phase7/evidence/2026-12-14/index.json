@@ -12,6 +12,9 @@
     "portable-install-upgrade-rollback.json": "8a32204f3fe62bd5ee8576735de41adf776844a3def9ad8da7b6183d8ff68ba5",
     "preflight-ha.json": "0efaf2bdf115d900d607ee7ec7ceef01447b1b173c8dc31eb4bf8140a7898fae",
     "preflight-local.json": "9c9e8aabdfbfa330aeba9b95377221e707828b13a60d4c7d9ad3f674ebeefee6",
+    "research-gpu-after-remount.json": "24730fb71bf28975a578398184c9341a9c0ce801b3797870512a355e1fd82b22",
+    "research-native-entry-and-timer.json": "e45dc4b8619204597f7ffe514a4db38774360bf31e87f3d00d7a2a7f4a97a16a",
+    "research-storage-local-tests.json": "c13d5670581b5162bf1803dc8970cc37349799568ee9aa63a72812b351fbc91c",
     "snapshot-filesystem-tests.json": "a84d976510058be015843b94c4384f789edece9e616088f51eae51de040635a2",
     "snapshot-restore.json": "d99155bd335e30e6aef0da7edeecb06031405eebe83307c1996053ecadd9a85c"
   },

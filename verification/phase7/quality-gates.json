@@ -161,6 +161,24 @@
       "tests": 8,
       "evidence": "evidence/2026-12-14/snapshot-filesystem-tests.json",
       "evidence_type": "Actual Linux temporary filesystem tests, including FIFOs; no live business volume or SQL mutation"
+    },
+    {
+      "name": "Research local storage restart regression: actual remount followed by successful GPU server and CUDA calculation",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-14/research-gpu-after-remount.json",
+      "evidence_type": "Actual remount of existing owned filesystems and GPU Pod execution; no deliberate host reboot"
+    },
+    {
+      "name": "Native research login/Lab HTTP and automatic mount-health timer cycle preserve active server",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-14/research-native-entry-and-timer.json",
+      "evidence_type": "Actual authenticated HTTP and healthy timer check, not browser rendering or injected reboot"
+    },
+    {
+      "name": "Research mount ownership, capacity, active-Pod guard and simulated missing-mount restore regression",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-14/research-storage-local-tests.json",
+      "evidence_type": "Windows local regression: 38 passed, 2 Unix FIFO skips; restore branch uses simulated Docker/mount operations"
     }
   ],
   "remaining": [

@@ -1,0 +1,14 @@
+{
+  "status": "PASS_GPU_RESEARCH_READY",
+  "user": "research-a",
+  "init_storage_guard_exit": 0,
+  "gpu_scheduler_slots": 1,
+  "calculation": {
+    "device": "NVIDIA GeForce RTX 5060 Ti",
+    "elements": 16384,
+    "max_absolute_error": 0.0,
+    "elapsed_ms": 163.95,
+    "backend": "CUDA Driver API, compiled PTX, no CPU fallback"
+  },
+  "server_left_running_for_user": true
+}
