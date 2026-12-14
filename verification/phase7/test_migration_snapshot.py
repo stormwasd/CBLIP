@@ -36,6 +36,12 @@ class MigrationTests(unittest.TestCase):
     def test_traversal_paths_rejected(self):
         for name in ['../escape','/etc/passwd','volumes/compute/../../escape','C:/escape','a\\b']:
             with self.assertRaises(ValueError):snapshot.checked_name(name)
+    def test_hub_cookie_secret_is_transferred_separately(self):
+        (self.data/'cookie_secret').write_text('private-session-material')
+        snapshot.create({'hub':str(self.data)},self.dump,self.archive,self.key)
+        manifest=snapshot.verify(self.archive,self.key)
+        self.assertNotIn('volumes/hub/cookie_secret',manifest['files'])
+        self.assertEqual(manifest['excluded_secrets'],['volumes/hub/cookie_secret'])
 
 
 if __name__=='__main__':unittest.main()

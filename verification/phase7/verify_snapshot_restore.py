@@ -60,11 +60,13 @@ def main():
     assert counts['tasks']>0 and counts['checkpoints']>0
     for root,source in roots.items():
         for path in Path(source).rglob('*'):
+            if root=='hub' and path.relative_to(source).as_posix() in {'cookie_secret','jupyterhub_cookie_secret'}:continue
             if path.is_file():assert sha(path)==sha(destination/'volumes'/root/path.relative_to(source))
     assert (destination/'volumes/research-a/portable-research.txt').read_text()=='persistent'
     report={'status':'PASS','captured_at':datetime.now(timezone.utc).isoformat(),
         'scope':'Actual independently owned fixture MySQL export/import into a new empty schema and signed file archive extraction; no production database failover or physical cross-node storage claim.',
-        'snapshot':captured,'restored_counts':counts,'source_files_unchanged':True,'credentials_in_archive':False,
+        'snapshot':captured,'restored_counts':counts,'source_files_unchanged':True,'kubernetes_secrets_in_archive':False,
+        'hub_cookie_secret_excluded':True,'contains_private_application_state':True,
         'signing_key_transferred_separately':True,'fresh_target_schema':'cblip_portable_restored'}
     (private/'snapshot-report.json').write_text(json.dumps(report,indent=2)+'\n')
     print(json.dumps(report,indent=2))

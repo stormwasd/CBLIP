@@ -44,7 +44,7 @@ def create(roots,dump,destination,signing_key,max_bytes=5*1024**3):
     dump=Path(dump)
     if dump.is_symlink() or not dump.is_file() or dump.stat().st_size==0:raise ValueError('Nonempty regular logical database dump required')
     destination.mkdir(mode=0o700)
-    manifest={'format':'cblip-migration-1','roots':sorted(sources),'files':{},'total_bytes':0}
+    manifest={'format':'cblip-migration-1','roots':sorted(sources),'files':{},'total_bytes':0,'excluded_secrets':[]}
     try:
         with tarfile.open(destination/'data.tar','w') as archive:
             def add(path,name):
@@ -68,6 +68,9 @@ def create(roots,dump,destination,signing_key,max_bytes=5*1024**3):
                     if any((Path(directory)/d).is_symlink() for d in dirs):raise ValueError('Symlink directory in migration source')
                     for filename in sorted(files):
                         path=Path(directory)/filename
+                        if name=='hub' and path.relative_to(root).as_posix() in {'cookie_secret','jupyterhub_cookie_secret'}:
+                            manifest['excluded_secrets'].append('volumes/'+name+'/'+filename)
+                            continue
                         if path.is_symlink():raise ValueError('Symlink file in migration source')
                         add(path,'volumes/'+name+'/'+path.relative_to(root).as_posix())
             add(dump,'database.sql')
