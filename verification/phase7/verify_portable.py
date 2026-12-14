@@ -78,17 +78,20 @@ def main():
         container=json.loads(command(['docker','inspect','cblip-runtime-k3s']).stdout)[0]
         root=Path(next(m['Source'] for m in container['Mounts'] if m['Destination']=='/cblip-storage'))
         assert str(root).startswith('/data/') and root!=Path('/data')
+        run_id=str(time.time_ns())
+        fixture_root=root/'portable-verification'/run_id
+        (PRIVATE/'fixture-data.json').write_text(json.dumps({'root':str(fixture_root)})+'\n')
         node=model('get','nodes')['items'][0];hostname=node['metadata']['labels']['kubernetes.io/hostname']
         node_ip=container['NetworkSettings']['Networks']['cblip-runtime_default']['IPAddress']
         for ns in [NS,RNS]:apply({'apiVersion':'v1','kind':'Namespace','metadata':{'name':ns,'labels':{'cblip.io/installation':RELEASE}}})
         def pvc(ns,name):
-            path=root/'portable-verification'/ns/name;path.mkdir(parents=True,exist_ok=True);path.chmod(0o700)
+            path=fixture_root/ns/name;path.mkdir(parents=True,exist_ok=True);path.chmod(0o700)
             if name=='task-data':
                 for directory in ['projects/a','checkpoints']:(path/directory).mkdir(parents=True,exist_ok=True)
             volume=ns+'-'+name
             apply({'apiVersion':'v1','kind':'PersistentVolume','metadata':{'name':volume,'labels':{'cblip.io/installation':RELEASE}},'spec':{
                 'capacity':{'storage':'1Gi'},'accessModes':['ReadWriteOnce'],'persistentVolumeReclaimPolicy':'Retain','storageClassName':'',
-                'claimRef':{'namespace':ns,'name':name},'hostPath':{'path':'/cblip-storage/portable-verification/'+ns+'/'+name,'type':'Directory'},
+                'claimRef':{'namespace':ns,'name':name},'hostPath':{'path':'/cblip-storage/portable-verification/'+run_id+'/'+ns+'/'+name,'type':'Directory'},
                 'nodeAffinity':{'required':{'nodeSelectorTerms':[{'matchExpressions':[{'key':'kubernetes.io/hostname','operator':'In','values':[hostname]}]}]}}}})
             apply({'apiVersion':'v1','kind':'PersistentVolumeClaim','metadata':{'name':name,'namespace':ns,'labels':{'cblip.io/installation':RELEASE}},'spec':{
                 'volumeName':volume,'storageClassName':'','accessModes':['ReadWriteOnce'],'resources':{'requests':{'storage':'1Gi'}}}})

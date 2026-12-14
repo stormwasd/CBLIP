@@ -28,7 +28,9 @@ def main():
     assert sql("SELECT COUNT(*) FROM cblip_portable.kernel_bindings WHERE state <> 'CLOSED'")=='0'
     assert sql("SELECT COUNT(*) FROM cblip_portable.executions WHERE state IN ('QUEUED','PREPARING','DISPATCHING','RUNNING')")=='0'
     cluster=json.loads(run(['docker','inspect','cblip-runtime-k3s']))[0]
-    data=Path(next(m['Source'] for m in cluster['Mounts'] if m['Destination']=='/cblip-storage'))/'portable-verification'
+    root=Path(next(m['Source'] for m in cluster['Mounts'] if m['Destination']=='/cblip-storage'))/'portable-verification'
+    data=Path(json.loads((private/'fixture-data.json').read_text())['root'])
+    assert data.resolve().is_relative_to(root.resolve()) and data!=root
     raw=json.loads(run(['docker','exec','cblip-runtime-k3s','kubectl','-n','cblip-portable-compute','get','secret','checkpoint-key','-o','json']))
     signing=base64.b64decode(raw['data']['key']).strip()
     dump=private/'database.sql'
