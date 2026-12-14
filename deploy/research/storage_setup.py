@@ -32,9 +32,9 @@ finally: os.close(fd)
 if matches[0].with_name('dio').read_text().strip()!='1':raise RuntimeError('Direct loop I/O was not enabled')
 print('Project volume direct I/O enabled')
 '''
-    subprocess.run(['docker','run','--rm','-i','--network','none','--privileged','--user','0',
+    subprocess.run(['docker','run','--rm','--pull=never','-i','--network','none','--privileged','--user','0',
         '--label','app=cblip-research','--label','component=volume-maintenance',
-        '-e','VOLUME_USER='+user,image,'python','-'],input=code,text=True,check=True)
+        '-e','VOLUME_USER='+user,image,'python','-'],input=code,text=True,check=True,timeout=45)
 
 
 def run(*args,**kwargs):return subprocess.check_output(args,text=True,**kwargs).strip()
