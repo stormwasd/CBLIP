@@ -121,6 +121,7 @@ def extract(source,destination,signing_key,max_bytes=5*1024**3):
     if destination.exists():raise ValueError('Restore destination must not exist; never overwrite live files')
     destination.mkdir(parents=False,mode=0o700)
     for name in manifest['roots']:(destination/'volumes'/name).mkdir(parents=True,mode=0o700)
+    restored=set()
     with tarfile.open(Path(source)/'data.tar','r:') as archive:
         for member in archive:
             record=manifest['files'].get(member.name)
@@ -130,6 +131,8 @@ def extract(source,destination,signing_key,max_bytes=5*1024**3):
                 for block in iter(lambda:stream.read(1024**2),b''):target.write(block)
             path.chmod(0o600)
             if sha(path)!=record['sha256']:raise ValueError('Snapshot member changed during extraction')
+            restored.add(member.name)
+    if restored!=set(manifest['files']):raise ValueError('Snapshot incomplete after verification')
     return {'status':'PASS_EXTRACTED_NOT_ACTIVATED','roots':manifest['roots'],'files':len(manifest['files']),
             'database_imported':False,'note':'Import database.sql only into an independently verified empty DB; transfer Secret keys separately before activation.'}
 

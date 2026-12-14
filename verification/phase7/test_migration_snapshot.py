@@ -1,9 +1,11 @@
 import json
 import os
 import sys
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'deploy/platform'))
 import snapshot
@@ -31,6 +33,12 @@ class MigrationTests(unittest.TestCase):
         target=self.root/'refused'
         with self.assertRaises(ValueError):snapshot.extract(self.archive,target,self.key)
         self.assertFalse(target.exists())
+    def test_archive_losing_members_after_verification_cannot_report_success(self):
+        self.create();manifest=snapshot.verify(self.archive,self.key)
+        with tarfile.open(self.archive/'data.tar','w'):pass
+        with patch('snapshot.verify',return_value=manifest):
+            with self.assertRaisesRegex(ValueError,'incomplete after verification'):
+                snapshot.extract(self.archive,self.root/'partial',self.key)
     def test_limit_and_nested_destination_refused(self):
         with self.assertRaises(ValueError):snapshot.create({'compute':str(self.data)},self.dump,self.data/'nested',self.key)
         with self.assertRaises(ValueError):snapshot.create({'compute':str(self.data)},self.dump,self.archive,self.key,max_bytes=2)
