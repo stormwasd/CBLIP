@@ -85,11 +85,6 @@ def main():
         report = {'status': 'FAIL', 'observed_at': datetime.now(timezone.utc).isoformat(),
                   'apply': args.apply, 'changes': [], 'scope': 'Owned single-node Docker endpoints; no workload data or user Pod mutation'}
         try:
-            # Local loop mounts disappear with K3s container restart. Restore
-            # only existing owned filesystems, never stale home directories.
-            sys.path.insert(0, str(ROOT / 'deploy/research'))
-            from storage_reconcile import reconcile
-            report['changes'].extend(reconcile(ROOT, apply=args.apply))
             report['scope'] = 'Owned local endpoints and existing private filesystem remounts; no user Pod replacement, formatting or old-home copy'
             cluster_ip = docker_ip('cblip-runtime-k3s')
             db_ip = docker_ip('cblip-tasks-mysql')
@@ -192,6 +187,11 @@ def main():
             research.update(api_cidrs=cidrs, api_ports=ports)
             if args.apply:
                 research_path.write_text(json.dumps(research, indent=2) + '\n')
+            # Repair endpoints even if a blocked/invalid personal mount later
+            # needs manual attention. Never remount underneath personal Pods.
+            sys.path.insert(0, str(ROOT / 'deploy/research'))
+            from storage_reconcile import reconcile
+            report['changes'].extend(reconcile(ROOT, apply=args.apply))
             after = {p['metadata']['uid'] for p in json.loads(k('-n', 'cblip-research', 'get', 'pods',
                      '-l', 'component=singleuser-server', '-o', 'json'))['items']}
             assert before <= after, 'Active user server was replaced'
