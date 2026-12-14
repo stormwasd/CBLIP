@@ -169,6 +169,13 @@ def main():
         config['releaseMarker']='upgrade-v2';manager=Manager(config,RELEASE,K,helm);values.write_text(json.dumps(manager.bundle));manager.apply(values)
         manager.rollback(1)
         assert model('-n',NS,'get','configmap','compute-config')['data']['release-marker']=='initial'
+        # kubectl port-forward pins a Pod even when targeting a Service. The
+        # rollout intentionally replaces that Pod; create new verification
+        # tunnels rather than treating the dead tunnel as an app failure.
+        api.close();hub.close()
+        api_url=forward(NS,'api',18885,8080);hub_url=forward(RNS,'proxy',18886,8000)
+        api=httpx.Client(base_url=api_url,headers={'Authorization':'Bearer '+token},trust_env=False,timeout=15)
+        hub=httpx.Client(base_url=hub_url,headers={'Authorization':'token '+operator},trust_env=False,timeout=60)
         cp2=execute("from pathlib import Path\nassert value==84\nassert Path('portable.txt').read_text()=='84'\nvalue=126\nprint(value)",'B')
         assert cp2!=cp
         hub.post('/hub/api/users/research-a/server',json={'profile':'cpu'})
