@@ -36,7 +36,7 @@ class ResearchSpawner(KubeSpawner):
             if error.status==409:
                 existing=await self.api.read_namespaced_pod(pod.metadata.name,self.namespace)
                 labels=existing.metadata.labels or {}
-                if labels.get('hub.jupyter.org/username')!=self.user.name or labels.get('app')!='cblip-research':
+                if labels.get('hub.jupyter.org/username')!=self.user.name or labels.get('app')!=self.namespace:
                     raise web.HTTPError(409,'同名计算资源归属不一致，已停止自动替换，请联系运维') from None
                 await self.stop(True)
                 return False

@@ -1,0 +1,6 @@
+{{- if not .Values.manifests }}{{ fail "Use deploy/platform/package.py compile with an explicit environment configuration" }}{{ end }}
+{{- range .Values.manifests }}
+{{- if not (has .kind (list "ConfigMap" "Deployment" "Service" "ServiceAccount" "Role" "RoleBinding" "ClusterRole" "ClusterRoleBinding" "NetworkPolicy" "PodDisruptionBudget" "ResourceQuota")) }}{{ fail "Platform bundle cannot own Secrets, namespaces, persistent volumes, claims or migration Jobs" }}{{ end }}
+---
+{{ toYaml . }}
+{{- end }}

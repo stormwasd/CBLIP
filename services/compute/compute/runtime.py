@@ -196,7 +196,7 @@ class Jupyter:
 class Kubernetes:
     def __init__(self,settings):
         self.settings=settings
-        self.namespace='cblip-tasks'
+        self.namespace=os.environ.get('COMPUTE_NAMESPACE','cblip-tasks')
         self.token_path=Path('/var/run/secrets/kubernetes.io/serviceaccount/token')
         ca='/var/run/secrets/kubernetes.io/serviceaccount/ca.crt'
         self.http=httpx.Client(base_url='https://'+os.environ['KUBERNETES_SERVICE_HOST']+':'+

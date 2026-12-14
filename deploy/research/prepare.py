@@ -17,6 +17,7 @@ NAMESPACE='cblip-research'
 
 def resources(image,proxy_image,users,settings=None):
     if settings is None:raise ValueError('Explicit deployment settings required')
+    NAMESPACE=settings.get('namespace','cblip-research')
     if not all(re.fullmatch(r'[a-z][a-z0-9-]{1,30}',u) for u in users):raise ValueError('Invalid private-space identity')
     items=[{'apiVersion':'v1','kind':'Namespace','metadata':{'name':NAMESPACE,'labels':{'app':NAMESPACE}}}]
     def add(kind,name,spec=None,**extra):

@@ -1,0 +1,109 @@
+{
+  "profile": "local",
+  "computeNamespace": "cblip-compute-test",
+  "researchNamespace": "cblip-research-test",
+  "images": {
+    "api": "registry.example/cblip/api@sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "runtime": "registry.example/cblip/runtime@sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "jupyter": "registry.example/cblip/jupyter@sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "research": "registry.example/cblip/research@sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "proxy": "registry.example/cblip/proxy@sha256:1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "imagePullPolicy": "IfNotPresent",
+  "database": {
+    "host": "mysql.example.internal",
+    "port": 3306,
+    "name": "cblip_tasks",
+    "user": "cblip",
+    "maxConnections": 80
+  },
+  "storage": {
+    "taskClaim": "task-data",
+    "hubClaim": "hub-state",
+    "homeClaims": {
+      "research-a": "home-research-a"
+    },
+    "shared": false
+  },
+  "secrets": {
+    "auth": "compute-auth",
+    "db": "compute-db",
+    "backends": "compute-backends",
+    "checkpoint": "checkpoint-key",
+    "viewer": "viewer-auth",
+    "research": "research-auth"
+  },
+  "runtime": {
+    "projects": [
+      {
+        "id": "project-a",
+        "workspace_id": "workspace-a",
+        "display_name": "Project A",
+        "kernel_project": "a",
+        "gateway_count": 1,
+        "viewer_url": null
+      }
+    ],
+    "environment": {
+      "id": "runtime-stage3-v2",
+      "image_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
+    },
+    "policy": {
+      "id": "default-v1",
+      "max_tasks_per_project": 8,
+      "max_active_kernels": 4,
+      "max_pending_per_task": 8,
+      "max_pending_per_project": 24,
+      "max_executions_per_task": 100,
+      "max_execution_seconds": 60,
+      "max_code_bytes": 65536,
+      "max_output_bytes": 262144,
+      "max_file_bytes": 4194304,
+      "max_notebook_bytes": 33554432,
+      "lease_seconds": 20,
+      "heartbeat_seconds": 3
+    },
+    "checkpoint_limits": {
+      "max_archive_bytes": 33554432,
+      "max_file_bytes": 8388608,
+      "max_business_bytes": 16384,
+      "max_checkpoints_per_task": 128,
+      "max_control_operations_per_task": 256,
+      "max_operation_seconds": 45,
+      "min_free_bytes": 268435456
+    },
+    "recycling": {
+      "scan_seconds": 5,
+      "batch_size": 32,
+      "observation_max_age_seconds": 60
+    }
+  },
+  "research": {
+    "gpuMode": "disabled",
+    "maxServers": 2,
+    "cpuLimit": 1,
+    "memoryLimit": "512M",
+    "maxKernels": 2
+  },
+  "apiCidrs": [
+    "10.43.0.1/32",
+    "192.0.2.20/32"
+  ],
+  "apiPorts": [
+    443,
+    6443
+  ],
+  "nodes": [
+    "test-node"
+  ],
+  "nodeSelector": {
+    "kubernetes.io/os": "linux",
+    "kubernetes.io/arch": "amd64",
+    "kubernetes.io/hostname": "test-node"
+  },
+  "replicas": {
+    "api": 2,
+    "worker": 2
+  },
+  "releaseMarker": "initial"
+}

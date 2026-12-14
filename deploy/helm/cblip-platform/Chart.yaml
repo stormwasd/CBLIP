@@ -1,0 +1,6 @@
+apiVersion: v2
+name: cblip-platform
+description: CBLIP compiled runtime bundle; existing Secrets and PVCs remain independently owned
+type: application
+version: 0.1.0
+appVersion: '0.7.0'
