@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "captured_at": "2026-12-14T02:47:20.682251+00:00",
+  "scope": "Actual independently owned fixture MySQL export/import into a new empty schema and signed file archive extraction; no production database failover or physical cross-node storage claim.",
+  "snapshot": {
+    "status": "PASS_SNAPSHOT",
+    "files": 12,
+    "bytes": 193694
+  },
+  "restored_counts": {
+    "tasks": 1,
+    "executions": 2,
+    "kernel_bindings": 1,
+    "checkpoints": 3,
+    "operations": 5,
+    "schema_migrations": 3
+  },
+  "source_files_unchanged": true,
+  "kubernetes_secrets_in_archive": false,
+  "hub_cookie_secret_excluded": true,
+  "contains_private_application_state": true,
+  "signing_key_transferred_separately": true,
+  "fresh_target_schema": "cblip_portable_restored"
+}

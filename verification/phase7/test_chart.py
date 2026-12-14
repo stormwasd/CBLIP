@@ -13,6 +13,16 @@ CHART=ROOT/'deploy/helm/cblip-observability'
 
 @unittest.skipUnless(HELM.exists(),'Use the checksum-verified Helm binary')
 class ChartTests(unittest.TestCase):
+    def test_portable_monitor_namespaces_and_database_are_in_contract_and_rbac(self):
+        values=self.values();values['monitoredNamespaces']=['portable-compute','portable-research']
+        values['database'].update(name='portable_database',port=3307)
+        result=self.render(values);self.assertEqual(result.returncode,0,result.stderr)
+        docs=list(yaml.safe_load_all(result.stdout))
+        roles=[r for r in docs if r['kind']=='Role']
+        self.assertEqual({r['metadata']['namespace'] for r in roles},{'portable-compute','portable-research'})
+        config=json.loads(next(r for r in docs if r['kind']=='ConfigMap')['data']['config.json'])
+        self.assertEqual(config['namespaces'],values['monitoredNamespaces'])
+        self.assertEqual(config['db_name'],'portable_database');self.assertEqual(config['db_port'],3307)
     def values(self):return {'images':{k:'test:locked' for k in ['exporter','prometheus','grafana','alertmanager']},
         'nodes':['node-a'],'apiCidrs':['10.43.0.1/32'],'hostAgent':'172.27.0.9:9108','database':{'host':'172.27.0.3'}}
     def render(self,values):

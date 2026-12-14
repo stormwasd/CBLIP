@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "captured_at": "2026-12-14T02:53:48.135591+00:00",
+  "source_checkout": "448fa274610d637524ddbe801f25421849bd4afe",
+  "passed": 8,
+  "scope": "Linux temporary filesystem snapshot roundtrip, integrity/tamper/traversal/limit/overwrite guards, cookie exclusion, actual source/archive/manifest FIFO refusal and missing-member extraction refusal; no live business volume mutation.",
+  "command": "python -m unittest discover -s verification/phase7 -p test_migration_snapshot.py -v"
+}

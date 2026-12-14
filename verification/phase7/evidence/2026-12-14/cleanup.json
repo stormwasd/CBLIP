@@ -1,0 +1,9 @@
+{
+  "status": "PASS_OWNED_FIXTURES_REMOVED",
+  "removed_namespaces": [
+    "cblip-portable-compute",
+    "cblip-portable-research"
+  ],
+  "data_directories_retained": true,
+  "live_project_resources_modified": false
+}

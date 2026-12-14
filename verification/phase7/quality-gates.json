@@ -1,6 +1,6 @@
 {
-  "status": "PHASE7_IN_PROGRESS_SINGLE_NODE_RESILIENCE_VERIFIED",
-  "delivered_scope": "Monitoring, local endpoint reconciliation, budgeted API/Worker redundancy, same-project pinned EG shards, actual lease/gateway/database faults, Kernel OOM isolation and bounded continuity; independent node/DB/shared-storage HA remains unaccepted",
+  "status": "PHASE7_IN_PROGRESS_PORTABLE_SINGLE_NODE_VERIFIED",
+  "delivered_scope": "Monitoring, same-node API/Worker redundancy and pinned gateway fault isolation; portable compute/research Helm install/upgrade/rollback and signed fixture DB/file restore verified in isolated namespaces on the existing node. Independent nodes, DB/shared-storage HA and production capacity remain unaccepted.",
   "production_ha_accepted": false,
   "checks": [
     {
@@ -111,12 +111,62 @@
       "status": "PASS_WITH_WARNINGS",
       "evidence": "evidence/2026-12-11/deployment-snapshot.json",
       "evidence_type": "actual post-run snapshot; HA gate intentionally fails"
+    },
+    {
+      "name": "December 14 local configuration/render and compute regression checks",
+      "status": "PASS",
+      "tests": 67,
+      "evidence": "evidence/2026-12-14/local-checks.json",
+      "evidence_type": "Windows units and Helm rendering with simulated inputs, not live business acceptance"
+    },
+    {
+      "name": "Portable Helm install, explicit migration, upgrade/rollback, restored Kernel state and research files",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-14/portable-install-upgrade-rollback.json",
+      "evidence_type": "Actual fresh CPU-only compute/research namespaces on the existing single node with independent credentials, PVCs and schema"
+    },
+    {
+      "name": "Signed file archive and real fixture MySQL export/import into a new empty schema",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-14/snapshot-restore.json",
+      "evidence_type": "Actual same-machine fixture roundtrip; not target-machine activation, replicated DB failover or production RPO/RTO"
+    },
+    {
+      "name": "Current monitoring permissions, real telemetry and Grafana datasource regression",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-14/operations-live.json",
+      "evidence_type": "Actual existing deployment; new monitoring namespace/DB configuration parameters only locally rendered"
+    },
+    {
+      "name": "Owned portable fixtures removed, no cluster RBAC/PV/namespace remnants",
+      "status": "PASS",
+      "evidence": "evidence/2026-12-14/cleanup-postcheck.json",
+      "evidence_type": "Actual cleanup plus read-only postcheck; offline fixture directories retained"
+    },
+    {
+      "name": "Original six entries, replica readiness, timer and effective resources after cleanup",
+      "status": "PASS_WITH_WARNINGS",
+      "evidence": "evidence/2026-12-14/deployment-snapshot.json",
+      "evidence_type": "Actual single-node post-run snapshot; root disk remains low"
+    },
+    {
+      "name": "Current HA preflight preserves refusal of single-node local-storage environment",
+      "status": "EXPECTED_REJECTION",
+      "evidence": "evidence/2026-12-14/preflight-ha.json",
+      "ha_accepted": false
+    },
+    {
+      "name": "Linux snapshot roundtrip and special-file/partial-extraction guards",
+      "status": "PASS",
+      "tests": 8,
+      "evidence": "evidence/2026-12-14/snapshot-filesystem-tests.json",
+      "evidence_type": "Actual Linux temporary filesystem tests, including FIFOs; no live business volume or SQL mutation"
     }
   ],
   "remaining": [
     {
-      "scope": "Whole-platform Helm migration and portable install",
-      "status": "NOT_COMPLETE"
+      "scope": "Portable deployment activation on a separate target machine/cluster; current-node isolated Helm install/upgrade/rollback accepted separately",
+      "status": "PENDING_TARGET_ENVIRONMENT"
     },
     {
       "scope": "Independent-failure-domain service availability and automated node fencing; same-node API/Worker and pinned EG routing accepted separately",
@@ -143,5 +193,5 @@
       "status": "DEFERRED_BY_USER"
     }
   ],
-  "updated_at": "2026-12-11"
+  "updated_at": "2026-12-14"
 }

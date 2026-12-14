@@ -1,0 +1,25 @@
+{
+  "status": "PASS",
+  "date": "2026-12-14",
+  "scope": "Local Windows tests and render/lint only; includes simulated inputs, not live multi-node/business acceptance.",
+  "checks": [
+    {
+      "type": "Phase7 portable bundle, migration archive, monitoring, Helm render, endpoint, budget and preflight units",
+      "passed": 34,
+      "command": ".venv-phase1/Scripts/python -m unittest discover -s verification/phase7 -p test_*.py -q",
+      "run": 36,
+      "skipped": 2,
+      "skip_reason": "Actual Unix FIFO tests run separately on Linux; Windows has no os.mkfifo."
+    },
+    {
+      "type": "Compute routes/schema/replica-safety/deploy-limits/idle-probe/client-transport regression",
+      "passed": 33,
+      "command": "PYTHONPATH=services/compute .venv-compute/Scripts/python -m pytest services/compute/tests/test_gateway_routes.py services/compute/tests/test_schema_contract.py services/compute/tests/test_replica_safety.py services/compute/tests/test_deploy_limits.py services/compute/tests/test_idle_probe.py services/compute/tests/test_client_transport.py -q"
+    },
+    {
+      "type": "Portable platform chart lint",
+      "status": "PASS",
+      "command": ".deploy/tools/helm.exe lint deploy/helm/cblip-platform -f .deploy/portable-unit.json"
+    }
+  ]
+}

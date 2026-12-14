@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "started_at": "2026-12-14T02:43:25.853240+00:00",
+  "checks": [
+    {
+      "name": "Fresh Helm install and explicit schema migration succeed in separate compute/research namespaces using digest images and independent Secrets/PVCs",
+      "status": "PASS"
+    },
+    {
+      "name": "Isolated API executes a real EG/Kubernetes Kernel, publishes a checkpoint and reads its persisted file in the new namespace",
+      "status": "PASS"
+    },
+    {
+      "name": "Independent native research Hub starts a CPU-only personal server with private PVC and no Kubernetes token; file persists for recreation",
+      "status": "PASS"
+    },
+    {
+      "name": "Helm upgrade and rollback retain schema/PVCs; suspended task restores Python state into a new Kernel and research file survives server recreation",
+      "status": "PASS"
+    },
+    {
+      "name": "Uninstall leaves independently owned PVCs and credential/signing-key Secrets intact",
+      "status": "PASS"
+    }
+  ],
+  "source_checkout": "23162f842696225957fc69721344e4a9712a7d62",
+  "scope": "Fresh CPU-only compute/research Helm namespaces with independent credentials/PVCs/schema on the existing single node; no physical multi-node or production HA acceptance.",
+  "retained_prerequisite_namespaces": [
+    "cblip-portable-compute",
+    "cblip-portable-research"
+  ],
+  "cleanup_policy": "Only isolated data/credentials/PVs/schema retained for inspection; application release uninstalled, personal/Kernel Pods stopped.",
+  "finished_at": "2026-12-14T02:47:17.880256+00:00"
+}

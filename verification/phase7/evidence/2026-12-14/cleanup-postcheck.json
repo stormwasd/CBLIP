@@ -1,0 +1,12 @@
+{
+  "status": "PASS_NO_PORTABLE_FIXTURES_REMAIN",
+  "captured_at": "2026-12-14T02:49:03.102844+00:00",
+  "source_checkout": "23162f842696225957fc69721344e4a9712a7d62",
+  "remaining": {
+    "namespaces": [],
+    "clusterroles": [],
+    "clusterrolebindings": [],
+    "pv": []
+  },
+  "scope": "Read-only post-cleanup check of exact fixture namespaces, cluster RBAC and PV objects. Offline fixture data directories retained."
+}
