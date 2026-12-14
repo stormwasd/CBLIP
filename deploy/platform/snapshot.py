@@ -49,7 +49,10 @@ def create(roots,dump,destination,signing_key,max_bytes=5*1024**3):
         with tarfile.open(destination/'data.tar','w') as archive:
             def add(path,name):
                 checked_name(name)
-                fd=os.open(path,os.O_RDONLY|getattr(os,'O_NOFOLLOW',0))
+                # Reject FIFOs/devices before opening, then open nonblocking so
+                # a file replaced by a FIFO cannot stall the offline capture.
+                if not stat.S_ISREG(path.lstat().st_mode):raise ValueError('Only regular files can be archived')
+                fd=os.open(path,os.O_RDONLY|getattr(os,'O_NOFOLLOW',0)|getattr(os,'O_NONBLOCK',0))
                 try:
                     info=os.fstat(fd)
                     if not stat.S_ISREG(info.st_mode):raise ValueError('Only regular files can be archived')
@@ -89,6 +92,7 @@ def create(roots,dump,destination,signing_key,max_bytes=5*1024**3):
 def verify(source,signing_key,max_bytes=5*1024**3):
     source=Path(source)
     if source.is_symlink() or (source/'data.tar').is_symlink() or (source/'manifest.json').is_symlink():raise ValueError('Symlink snapshot refused')
+    if any(not stat.S_ISREG((source/name).lstat().st_mode) for name in ['data.tar','manifest.json']):raise ValueError('Snapshot archive and manifest must be regular files')
     if (source/'manifest.json').stat().st_size>16*1024**2:raise ValueError('Manifest exceeds bound')
     envelope=json.loads((source/'manifest.json').read_bytes());manifest=envelope['manifest']
     expected=hmac.new(signing_key,canonical(manifest),hashlib.sha256).hexdigest()

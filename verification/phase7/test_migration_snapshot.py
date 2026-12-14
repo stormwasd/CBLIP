@@ -1,4 +1,5 @@
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -42,6 +43,20 @@ class MigrationTests(unittest.TestCase):
         manifest=snapshot.verify(self.archive,self.key)
         self.assertNotIn('volumes/hub/cookie_secret',manifest['files'])
         self.assertEqual(manifest['excluded_secrets'],['volumes/hub/cookie_secret'])
+    @unittest.skipUnless(hasattr(os,'mkfifo'),'Requires actual Unix FIFO')
+    def test_fifo_source_is_rejected_without_waiting_for_a_writer(self):
+        os.mkfifo(self.data/'pipe')
+        with self.assertRaisesRegex(ValueError,'regular files'):self.create()
+    @unittest.skipUnless(hasattr(os,'mkfifo'),'Requires actual Unix FIFO')
+    def test_fifo_archive_and_manifest_are_rejected_without_reading(self):
+        for name in ['data.tar','manifest.json']:
+            with self.subTest(name=name):
+                if self.archive.exists():
+                    for path in self.archive.iterdir():path.unlink()
+                    self.archive.rmdir()
+                self.create()
+                path=self.archive/name;path.unlink();os.mkfifo(path)
+                with self.assertRaisesRegex(ValueError,'regular files'):snapshot.verify(self.archive,self.key)
 
 
 if __name__=='__main__':unittest.main()
