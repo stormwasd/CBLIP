@@ -47,7 +47,10 @@ def main():
     for p in ('project-a','project-b'):secret('secrets/backend/'+p)
     actions=['tasks:read','tasks:create','tasks:execute','tasks:cancel','tasks:complete','tasks:checkpoint','tasks:recover','tasks:manage']
     principals=[]
-    for name,project,grants in (('service-a','project-a',actions),('service-b','project-b',actions),('reader-a','project-a',['tasks:read'])):
+    principals_spec=(('service-a','project-a',actions),('service-b','project-b',actions),
+        ('reader-a','project-a',['tasks:read']),
+        ('batch-ui-a','project-a',['tasks:read','tasks:create','tasks:execute']))
+    for name,project,grants in principals_spec:
         token=secret('secrets/'+name+'.token')
         principals.append({'subject':name,'source_system':'AUTOMATION','token_sha256':hashlib.sha256(token.encode()).hexdigest(),'projects':{project:grants}})
     (root/'secrets/auth/grants.json').write_text(json.dumps({'principals':principals},indent=2)+'\n')

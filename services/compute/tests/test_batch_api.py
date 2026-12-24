@@ -43,12 +43,16 @@ class LocalSettings:
                 'lease_seconds':20,'heartbeat_seconds':3},
             'checkpoint_limits':{'max_checkpoints_per_task':100},'recycling':{}}
         self.token='test-project-a-token'
+        self.batch_token='test-batch-ui-token'
         (root/'runtime.json').write_text(json.dumps(self.config),encoding='utf-8')
         grants={'principals':[{'subject':'a','source_system':'TEST',
             'token_sha256':hashlib.sha256(self.token.encode()).hexdigest(),
             'projects':{'project-a':['tasks:read','tasks:create','tasks:execute']}},
             {'subject':'b','source_system':'TEST','token_sha256':hashlib.sha256(b'project-b-token').hexdigest(),
-            'projects':{'project-b':['tasks:read','tasks:create','tasks:execute']}}]}
+            'projects':{'project-b':['tasks:read','tasks:create','tasks:execute']}},
+            {'subject':'batch-ui-a','source_system':'TEST',
+            'token_sha256':hashlib.sha256(self.batch_token.encode()).hexdigest(),
+            'projects':{'project-a':['tasks:read','tasks:create','tasks:execute']}}]}
         (root/'auth.json').write_text(json.dumps(grants),encoding='utf-8')
         self._engine=create_engine('sqlite://',connect_args={'check_same_thread':False},poolclass=StaticPool)
         Base.metadata.create_all(self.engine)
@@ -110,5 +114,10 @@ def test_batch_upload_order_auth_limits_and_portal(tmp_path):
             assert rejected.status_code==429 and rejected.json()['code']=='BATCH_QUEUE_LIMIT'
             client.headers['Authorization']='Bearer project-b-token'
             assert client.get('/api/v1/batches/'+batch_id).status_code==404
+            client.headers['Authorization']='Bearer '+settings.batch_token
+            assert client.get('/api/v1/resource-policies').status_code==200
+            denied=client.post('/api/v1/tasks/'+task_id+'/events',json={
+                'event':'COMPLETE','expected_version':1,'reason':'scope check'})
+            assert denied.status_code==403
     finally:
         settings.engine.dispose()
