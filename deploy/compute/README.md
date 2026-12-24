@@ -30,7 +30,7 @@ bash deploy/compute/bootstrap.sh > .deploy/compute/evidence/bootstrap.log 2>&1
 
 prepare.py只在忽略目录生成Token、数据库密码、检查点签名密钥及带哈希授权配置。持久化secret目录不删除、不重新随机生成既有密码；Token不放入URL或Git。0002仅新增检查点/策略/操作/核对表，保留0001；API/Worker启动与readyz检查schema及已登记环境。发布使用明确--upgrade-environment，要求新环境ID且无活动绑定/执行；旧任务不改环境，历史Notebook仍可读。
 
-当前环境runtime-stage3-v2、Kernel镜像cblip-tasks-runtime:stage3-v2；新Kernel代码需新环境ID/镜像标签。不要修改已登记标签指向不同内容，也不要删除签名密钥，否则旧备份无法验证。私有备份与数据库应一致备份；目前没有主备或跨节点存储切换。
+当前环境runtime-stage8-v1、Kernel镜像cblip-tasks-runtime:stage8-v1；新Kernel代码需新环境ID/镜像标签。不要修改已登记标签指向不同内容，也不要删除签名密钥，否则旧备份无法验证。私有备份与数据库应一致备份；目前没有主备或跨节点存储切换。
 
 运维限额可在.deploy/compute/overrides.json中配置policy/checkpoint_limits；只接受整数及已知范围，不能借配置修改项目归属、路径或镜像。默认32MiB/检查点、8MiB/指定文件、128检查点/任务、256控制操作/任务、控制操作45秒、最低空闲256MiB。上限可配置不表示已达到该容量。达到留存上限会阻塞并报错，不自动删历史。
 

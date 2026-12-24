@@ -45,7 +45,7 @@
       }
     ],
     "environment": {
-      "id": "runtime-stage3-v2",
+      "id": "runtime-stage8-v1",
       "image_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
     },
     "resource_profiles": [

@@ -6,9 +6,12 @@ test -z "$(git status --porcelain --untracked-files=no)"
 # Refuse to replace the task runtime while an owned operation may still run.
 # An administrator must finish/reconcile tasks first; deployment is not failover.
 preflight() {
-if docker exec cblip-runtime-k3s kubectl -n cblip-tasks get deployment/api >/dev/null 2>&1; then
-  docker exec cblip-runtime-k3s kubectl -n cblip-tasks exec deployment/api -- python -c \
-    "from compute.settings import Settings;from sqlalchemy import text;s=Settings();c=s.engine.connect();assert c.scalar(text(\"SELECT COUNT(*) FROM kernel_bindings WHERE state <> 'CLOSED'\"))==0,'Active or uncertain bindings: refuse deployment';assert c.scalar(text(\"SELECT COUNT(*) FROM executions WHERE state IN ('QUEUED','PREPARING','DISPATCHING','RUNNING')\"))==0,'Pending executions: refuse deployment';assert c.scalar(text(\"SELECT COUNT(*) FROM operations WHERE state IN ('PENDING','RUNNING')\"))==0,'Pending operations: refuse deployment'"
+if docker inspect cblip-tasks-mysql >/dev/null 2>&1; then
+  state="$(docker exec cblip-tasks-mysql sh -c 'MYSQL_PWD="$(cat /run/secrets/root_password)" mysql -uroot --batch --skip-column-names cblip_tasks -e "SELECT (SELECT COUNT(*) FROM kernel_bindings WHERE state <> '\''CLOSED'\'') active_bindings, (SELECT COUNT(*) FROM executions WHERE state IN ('\''QUEUED'\'','\''PREPARING'\'','\''DISPATCHING'\'','\''RUNNING'\'')) pending_executions, (SELECT COUNT(*) FROM operations WHERE state IN ('\''PENDING'\'','\''RUNNING'\'')) pending_operations"')"
+  read -r active_bindings pending_executions pending_operations <<<"$state"
+  test "$active_bindings" = 0 || { echo 'Active or uncertain bindings exist; refuse deployment'; exit 1; }
+  test "$pending_executions" = 0 || { echo 'Pending executions exist; refuse deployment'; exit 1; }
+  test "$pending_operations" = 0 || { echo 'Pending operations exist; refuse deployment'; exit 1; }
 fi
 }
 preflight
@@ -24,9 +27,9 @@ export TASK_JUPYTER_IMAGE="cblip-tasks-jupyter:$(git rev-parse --short=12 HEAD)"
 bridge_base="$(docker inspect cblip-runtime-bridge-lab --format '{{.Image}}')"
 docker tag "$bridge_base" cblip-tasks-jupyter-base:verified
 docker build -f services/compute/Dockerfile -t "$TASK_API_IMAGE" .
-docker build -f deploy/compute/Dockerfile.runtime -t cblip-tasks-runtime:stage3-v2 .
+docker build -f deploy/compute/Dockerfile.runtime -t cblip-tasks-runtime:stage8-v1 .
 docker build -f deploy/compute/Dockerfile.jupyter --build-arg CBLIP_JUPYTER_BASE=cblip-tasks-jupyter-base:verified -t "$TASK_JUPYTER_IMAGE" .
-export TASK_RUNTIME_ID="$(docker inspect cblip-tasks-runtime:stage3-v2 --format '{{.Id}}')"
+export TASK_RUNTIME_ID="$(docker inspect cblip-tasks-runtime:stage8-v1 --format '{{.Id}}')"
 # The local database image is fixed by its actual cached immutable image ID.
 export CBLIP_MYSQL_IMAGE="$(docker inspect mysql:8.4 --format '{{.Id}}')"
 export TASK_MYSQL_IP=127.0.0.1
@@ -53,7 +56,7 @@ if [[ -f .deploy/coredns-image.tar ]]; then
   docker exec cblip-runtime-k3s kubectl -n kube-system rollout restart deployment/coredns
 fi
 docker exec cblip-runtime-k3s kubectl -n kube-system rollout status deployment/coredns --timeout=90s
-for image in "$TASK_API_IMAGE" "$TASK_JUPYTER_IMAGE" cblip-tasks-runtime:stage3-v2; do
+for image in "$TASK_API_IMAGE" "$TASK_JUPYTER_IMAGE" cblip-tasks-runtime:stage8-v1; do
   docker save "$image" | docker exec -i cblip-runtime-k3s ctr images import -
 done
 preflight

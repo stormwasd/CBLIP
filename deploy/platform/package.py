@@ -154,7 +154,7 @@ def compile_bundle(config):
             # by both gateway and Jupyter. No credentials enter the bundle.
             backend={'name':'backend','secret':{'secretName':secrets['backends'],'items':[{'key':project['id'],'path':'token'}]}}
             template=(ROOT/'deploy/compute/kernel-pod.yaml.j2').read_text(encoding='utf-8')
-            template=template.replace('image: cblip-tasks-runtime:stage3-v2','image: '+images['runtime']).replace('imagePullPolicy: Never','imagePullPolicy: '+pull)
+            template=template.replace('image: cblip-tasks-runtime:stage8-v1','image: '+images['runtime']).replace('imagePullPolicy: Never','imagePullPolicy: '+pull)
             template=template.replace('claimName: task-data','claimName: '+cfg['storage']['taskClaim'])
             profile=cfg['runtime']['resource_profiles'][0]
             resource_line=('resources: {requests: {cpu: '+profile['cpu_request']+', memory: '+profile['memory_request']+

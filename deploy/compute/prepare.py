@@ -58,8 +58,8 @@ def main():
                          'storage_scope':'projects/'+suffix,'backend_url':'http://jupyter-'+suffix+':8888',
                          'kernel_name':'project_'+suffix,'kernel_project':suffix,'gateway_id':'tasks-gateway-'+suffix,
                          'viewer_url':'http://192.168.0.24:18768/tasks/lab/tree/' if suffix=='a' else None})
-    config={'projects':projects,'environment':{'id':'runtime-stage3-v2','image_digest':os.environ['TASK_RUNTIME_ID'],
-             'kernel_image':'cblip-tasks-runtime:stage3-v2'},
+    config={'projects':projects,'environment':{'id':'runtime-stage8-v1','image_digest':os.environ['TASK_RUNTIME_ID'],
+             'kernel_image':'cblip-tasks-runtime:stage8-v1'},
             'resource_profiles':[{'id':'default-v1','display_name':'标准 CPU Kernel','cpu_request':'100m',
                 'cpu_limit':'1','memory_request':'128Mi','memory_limit':'512Mi','gpu_resource':None}],
             'recycling':{'scan_seconds':5,'batch_size':32,'observation_max_age_seconds':60},
@@ -124,7 +124,7 @@ def main():
     for suffix in ('a','b'):
         backend={'name':'backend','secret':{'secretName':'backend-'+suffix}}
         mount=[{'name':'backend','mountPath':'/run/backend','readOnly':True}]
-        gateway=deployment('gateway-'+suffix,'cblip-tasks-runtime:stage3-v2','gateway-'+suffix,mount,[backend],
+        gateway=deployment('gateway-'+suffix,'cblip-tasks-runtime:stage8-v1','gateway-'+suffix,mount,[backend],
              env={'EG_NAMESPACE':namespace,'EG_SHARED_NAMESPACE':'True','EG_KERNEL_LAUNCH_TIMEOUT':'60','TASK_KERNEL_NAME':'project_'+suffix},service_account='gateway',memory='512Mi')
         gateway['readinessProbe']={'tcpSocket':{'port':8888},'initialDelaySeconds':5,'periodSeconds':3}
         service('gateway-'+suffix,8888,8888)
