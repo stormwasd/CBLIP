@@ -716,7 +716,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Registered immutable runtime, admission limits and checkpoint_limits. Operator overrides are validated from private .deploy/compute/overrides.json; configuration is not measured production capacity."
+        "description": "Registered runtime, admission limits, configured resource profiles and checkpoint limits. Batch execution duration is selected per batch within max_batch_execution_seconds. Operator settings are not measured production capacity."
       }
     },
     "/api/v1/notebooks": {
@@ -7681,6 +7681,935 @@
         ],
         "description": "Project/action scoped management. Kernel state is a timestamped Worker observation, not a fresh API-side cluster query. Rule/context writes require tasks:manage, Idempotency-Key and expected_version. Default ACTIVE and protected waiting/debug cannot be recycled. New execution withdraws only unstarted automatic recycling; already started controls return 409. Idle RELEASE saves first and confirms the old Pod gone; maximum age only records attention when safety conditions fail."
       }
+    },
+    "/api/v1/batches": {
+      "post": {
+        "tags": [
+          "script batches"
+        ],
+        "summary": "Create Batch",
+        "operationId": "create_batch_api_v1_batches_post",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScriptBatchCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "task_id",
+                    "state",
+                    "script_count"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "422": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "400": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "401": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "403": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "404": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "409": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "412": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "413": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "429": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "503": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceBearer": []
+          }
+        ],
+        "description": "Project/action scoped batch upload. Scripts are queued in the submitted order. Each script has its own execution record and configured deadline. A failed or uncertain script stops later scripts when stop_on_failure is enabled; a dispatched script is never replayed automatically."
+      },
+      "get": {
+        "tags": [
+          "script batches"
+        ],
+        "summary": "List Batches",
+        "operationId": "list_batches_api_v1_batches_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "422": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "400": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "401": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "403": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "404": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "409": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "412": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "413": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "429": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "503": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceBearer": []
+          }
+        ],
+        "description": "Project/action scoped batch upload. Scripts are queued in the submitted order. Each script has its own execution record and configured deadline. A failed or uncertain script stops later scripts when stop_on_failure is enabled; a dispatched script is never replayed automatically."
+      }
+    },
+    "/api/v1/batches/{batch_id}": {
+      "get": {
+        "tags": [
+          "script batches"
+        ],
+        "summary": "Get Batch",
+        "operationId": "get_batch_api_v1_batches__batch_id__get",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "422": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "400": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "401": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "403": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "404": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "409": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "412": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "413": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "429": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "503": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceBearer": []
+          }
+        ],
+        "description": "Project/action scoped batch upload. Scripts are queued in the submitted order. Each script has its own execution record and configured deadline. A failed or uncertain script stops later scripts when stop_on_failure is enabled; a dispatched script is never replayed automatically."
+      }
+    },
+    "/api/v1/resource-policies": {
+      "get": {
+        "tags": [
+          "policy"
+        ],
+        "summary": "Resource Policies",
+        "operationId": "resource_policies_api_v1_resource_policies_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "422": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "400": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "401": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "403": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "404": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "409": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "412": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "413": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "429": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "503": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceBearer": []
+          }
+        ],
+        "description": "Returns configured compute resource profiles and execution ceilings visible to the project token."
+      }
     }
   },
   "components": {
@@ -8351,6 +9280,91 @@
           "reason"
         ],
         "title": "RuntimeContextUpdate"
+      },
+      "ScriptBatchCreate": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Project Id"
+          },
+          "display_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "resource_policy_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Resource Policy Id"
+          },
+          "max_execution_seconds": {
+            "type": "integer",
+            "maximum": 604800.0,
+            "minimum": 1.0,
+            "title": "Max Execution Seconds"
+          },
+          "scripts": {
+            "items": {
+              "$ref": "#/components/schemas/ScriptUpload"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Scripts"
+          },
+          "stop_on_failure": {
+            "type": "boolean",
+            "title": "Stop On Failure",
+            "default": true
+          },
+          "side_effect_policy": {
+            "type": "string",
+            "enum": [
+              "PURE",
+              "RECONCILABLE",
+              "MANUAL_REVIEW"
+            ],
+            "title": "Side Effect Policy",
+            "default": "MANUAL_REVIEW"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "project_id",
+          "display_name",
+          "resource_policy_id",
+          "max_execution_seconds",
+          "scripts"
+        ],
+        "title": "ScriptBatchCreate"
+      },
+      "ScriptUpload": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "code": {
+            "type": "string",
+            "maxLength": 65536,
+            "minLength": 1,
+            "title": "Code"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "code"
+        ],
+        "title": "ScriptUpload"
       }
     },
     "securitySchemes": {

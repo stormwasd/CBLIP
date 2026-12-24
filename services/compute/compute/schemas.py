@@ -20,6 +20,38 @@ class TaskCreate(StrictModel):
     resource_policy_id: str = Field(min_length=1,max_length=64)
 
 
+class ScriptUpload(StrictModel):
+    name: str = Field(min_length=1,max_length=128)
+    code: str = Field(min_length=1,max_length=65536)
+
+    @field_validator('name')
+    @classmethod
+    def validate_script_name(cls,value):
+        from pathlib import PurePath
+        if (value!=PurePath(value).name or '/' in value or '\\' in value or '\x00' in value or
+                value.startswith('.') or not value.lower().endswith('.py')):
+            raise ValueError('Use a simple Python filename ending in .py')
+        return value
+
+
+class ScriptBatchCreate(StrictModel):
+    project_id: str = Field(min_length=1,max_length=64)
+    display_name: str = Field(min_length=1,max_length=200)
+    resource_policy_id: str = Field(min_length=1,max_length=64)
+    max_execution_seconds: int = Field(ge=1,le=604800)
+    scripts: list[ScriptUpload] = Field(min_length=1,max_length=100)
+    stop_on_failure: bool = True
+    side_effect_policy: Literal['PURE','RECONCILABLE','MANUAL_REVIEW'] = 'MANUAL_REVIEW'
+
+    @model_validator(mode='after')
+    def validate_scripts(self):
+        names=[item.name.casefold() for item in self.scripts]
+        if len(set(names))!=len(names):raise ValueError('Script filenames must be unique')
+        if sum(len(item.code.encode()) for item in self.scripts)>5*1024*1024:
+            raise ValueError('Combined script size exceeds 5 MiB')
+        return self
+
+
 class ExecutionSubmit(StrictModel):
     execution_key: str = Field(pattern=r'^[A-Za-z0-9_.:-]{1,128}$')
     node_key: str = Field(min_length=1,max_length=128)

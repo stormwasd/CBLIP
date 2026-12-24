@@ -48,6 +48,17 @@
       "id": "runtime-stage3-v2",
       "image_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111"
     },
+    "resource_profiles": [
+      {
+        "id": "default-v1",
+        "display_name": "标准 CPU Kernel",
+        "cpu_request": "100m",
+        "cpu_limit": "1",
+        "memory_request": "128Mi",
+        "memory_limit": "512Mi",
+        "gpu_resource": null
+      }
+    ],
     "policy": {
       "id": "default-v1",
       "max_tasks_per_project": 8,
@@ -56,6 +67,7 @@
       "max_pending_per_project": 24,
       "max_executions_per_task": 100,
       "max_execution_seconds": 60,
+      "max_batch_execution_seconds": 604800,
       "max_code_bytes": 65536,
       "max_output_bytes": 262144,
       "max_file_bytes": 4194304,

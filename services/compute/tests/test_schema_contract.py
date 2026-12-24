@@ -7,13 +7,21 @@ import pytest
 from pydantic import ValidationError
 from compute.domain import digest, document_for_task
 from compute.models import Execution, Notebook, Task
-from compute.schemas import ExecutionSubmit, TaskCreate
+from compute.schemas import ExecutionSubmit, ScriptBatchCreate, TaskCreate
 
 
 def test_client_cannot_choose_arbitrary_runtime_or_physical_paths():
     data={'notebook_id':'nb_123','business_task_key':'order-001','environment_id':'fixed-v1','resource_policy_id':'policy-v1','host_path':'/etc'}
     with pytest.raises(ValidationError):TaskCreate(**data)
     with pytest.raises(ValidationError):ExecutionSubmit(execution_key='one',node_key='A',notebook_revision='anything',code='a=42',side_effect_policy='PURE')
+
+
+def test_script_batch_limits_and_filename_safety():
+    common={'project_id':'project-a','display_name':'batch','resource_policy_id':'default-v1',
+            'max_execution_seconds':7200,'scripts':[{'name':'处理数据.py','code':'print(1)'}]}
+    assert ScriptBatchCreate(**common).scripts[0].name=='处理数据.py'
+    with pytest.raises(ValidationError):ScriptBatchCreate(**{**common,'scripts':[{'name':'../bad.py','code':'pass'}]})
+    with pytest.raises(ValidationError):ScriptBatchCreate(**{**common,'scripts':[{'name':'same.py','code':'pass'},{'name':'SAME.py','code':'pass'}]})
 
 
 def test_idempotency_hash_covers_code_and_is_independent_of_json_order():

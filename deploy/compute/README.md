@@ -40,6 +40,8 @@ MySQL位于本项目Docker网络，配置中保存经检查的私网IP；若手�
 
 ## 使用
 
+浏览器批量上传入口为`http://192.168.0.24:18767/tasks/submit`。使用具有项目任务创建和执行授权的项目服务令牌登录。批次页面允许上传多个`.py`文件、设置单脚本时限并查看每个脚本的输出；当前工程Kernel使用项目部署中的CPU资源规格。
+
 ```bash
 # 在服务器使用私有Token文件，密码无需复制到命令行。
 python3 services/compute/client.py demo

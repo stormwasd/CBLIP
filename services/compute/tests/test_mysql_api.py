@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 
 from compute.api import create_app
-from compute.models import (Base, Execution, Migration, Project, SystemState, Task, now)
+from compute.models import (Base, Execution, Migration, Project, ScriptBatch, SystemState, Task, now)
 from compute.models import Binding, Operation
 from compute.settings import Settings
 from compute.worker import LeaseLost, Ownership, candidate_ids, sync_notebook
@@ -26,8 +26,12 @@ def settings():
     config={'projects':[{'id':'project-a','workspace_id':'workspace-a','display_name':'Local A','storage_scope':'projects/a',
              'viewer_url':None},{'id':'project-b','workspace_id':'workspace-b','display_name':'Local B','storage_scope':'projects/b','viewer_url':None}],
             'environment':{'id':'runtime-stage2-v1','image_digest':'local-test-image'},
+            'resource_profiles':[{'id':'default-v1','display_name':'CPU standard','cpu_request':'100m',
+                'cpu_limit':'1','memory_request':'128Mi','memory_limit':'512Mi','gpu_resource':None}],
             'policy':{'id':'default-v1','max_tasks_per_project':100,'max_pending_per_task':8,'max_pending_per_project':200,
-             'max_code_bytes':65536,'max_executions_per_task':100,'max_notebook_bytes':33554432,'lease_seconds':20,'heartbeat_seconds':3}}
+             'max_code_bytes':65536,'max_executions_per_task':100,'max_notebook_bytes':33554432,
+             'max_execution_seconds':60,'max_batch_execution_seconds':3600,
+             'max_output_bytes':262144,'max_file_bytes':4194304,'lease_seconds':20,'heartbeat_seconds':3}}
     grants={'principals':[{'subject':'test-a','source_system':'TEST','token_sha256':hashlib.sha256(token.encode()).hexdigest(),
               'projects':{'project-a':['tasks:read','tasks:create','tasks:execute','tasks:cancel','tasks:complete','tasks:checkpoint','tasks:recover','tasks:manage']}},
              {'subject':'test-b','source_system':'TEST','token_sha256':hashlib.sha256(b'local-project-b').hexdigest(),
@@ -39,7 +43,7 @@ def settings():
                 db_host=os.getenv('LOCAL_MYSQL_HOST','127.0.0.1'),db_port=int(os.getenv('LOCAL_MYSQL_PORT','18869')),db_password_path=str(root/'password'))
     Base.metadata.create_all(instance.engine)
     with instance.session() as s,s.begin():
-        for version in ('0001','0002','0003'):
+        for version in ('0001','0002','0003','0004'):
             if not s.get(Migration,version):s.add(Migration(version=version))
         if not s.get(SystemState,1):s.add(SystemState(id=1,environment_id='runtime-stage2-v1',image_digest='local-test-image'))
         for p in config['projects']:
@@ -102,6 +106,31 @@ def test_identity_scope_and_structured_errors(api):
     r=api.post('/api/v1/tasks/'+tid+'/executions',json=payload(),headers={'Authorization':'Bearer local-reader','Idempotency-Key':'no'})
     assert r.status_code==403
     assert all(t['project_id']=='project-a' for t in api.get('/api/v1/tasks').json()['items'])
+
+
+def test_script_batch_creation_scope_and_limits(api,settings):
+    payload={'project_id':'project-a','display_name':'nightly import','resource_policy_id':'default-v1',
+             'max_execution_seconds':3000,'scripts':[{'name':'01_load.py','code':'value=42'},
+                 {'name':'02_check.py','code':'assert value==42'}],'stop_on_failure':True,
+             'side_effect_policy':'MANUAL_REVIEW'}
+    response=api.post('/api/v1/batches',json=payload,headers={'Idempotency-Key':'batch-test-001'})
+    assert response.status_code==202,response.text
+    batch_id=response.json()['id'];task_id=response.json()['task_id'];api.owned_tasks.append(task_id)
+    detail=api.get('/api/v1/batches/'+batch_id).json()
+    assert [item['name'] for item in detail['scripts']]==['01_load.py','02_check.py']
+    assert [item['execution']['sequence'] for item in detail['scripts']]==[1,2]
+    assert api.get('/api/v1/batches/'+batch_id,headers={'Authorization':'Bearer local-project-b'}).status_code==404
+    too_long={**payload,'max_execution_seconds':3601}
+    assert api.post('/api/v1/batches',json=too_long,headers={'Idempotency-Key':'batch-test-002'}).status_code==422
+    with settings.session() as session:
+        row=session.scalar(select(ScriptBatch).where(ScriptBatch.id==batch_id))
+        assert row.max_execution_seconds==3000
+
+
+def test_script_batch_portal_serves_uncached_html(api):
+    response=api.get('/tasks/submit')
+    assert response.status_code==200 and '脚本批次' in response.text
+    assert response.headers['Cache-Control']=='no-store'
 
 
 def test_parallel_idempotency_and_execution_key_use_one_row(api,settings):

@@ -69,10 +69,20 @@ def validate(config):
     if (replicas['api']+1)*8+(replicas['worker']+1)*10+24>db['maxConnections']:
         raise ValueError('Database budget insufficient including rolling surges and reserve')
     runtime=config['runtime']
-    if set(runtime)!={'projects','environment','policy','checkpoint_limits','recycling'}:raise ValueError('Explicit reviewed runtime policy required')
+    if set(runtime)!={'projects','environment','policy','resource_profiles','checkpoint_limits','recycling'}:raise ValueError('Explicit reviewed runtime policy required')
     sample=json.loads((ROOT/'deploy/platform/environment.example.json').read_text(encoding='utf-8'))['runtime']
     for group in ['policy','checkpoint_limits','recycling']:
         if set(runtime[group])!=set(sample[group]):raise ValueError('Runtime '+group+' must include all reviewed fields')
+    profiles=runtime['resource_profiles']
+    if not isinstance(profiles,list) or len(profiles)!=1 or set(profiles[0])!={'id','display_name','cpu_request','cpu_limit','memory_request','memory_limit','gpu_resource'}:
+        raise ValueError('One reviewed compute resource profile is required')
+    profile=profiles[0]
+    if (profile['id']!=runtime['policy']['id'] or profile['gpu_resource'] is not None or
+        any(not isinstance(profile[key],str) or not re.fullmatch(r'(?:[1-9][0-9]*m|[1-9][0-9]*(?:\.[0-9]+)?)',profile[key])
+            for key in ('cpu_request','cpu_limit')) or
+        any(not isinstance(profile[key],str) or not re.fullmatch(r'[1-9][0-9]*(?:Mi|Gi)',profile[key])
+            for key in ('memory_request','memory_limit'))):
+        raise ValueError('Current task kernel supports a configured CPU profile only')
     spec=importlib.util.spec_from_file_location('portable_compute_limits',ROOT/'deploy/compute/prepare.py')
     limits=importlib.util.module_from_spec(spec);spec.loader.exec_module(limits)
     limits.apply_overrides(copy.deepcopy(runtime),{'policy':{k:v for k,v in runtime['policy'].items() if k!='id'},
@@ -146,6 +156,10 @@ def compile_bundle(config):
             template=(ROOT/'deploy/compute/kernel-pod.yaml.j2').read_text(encoding='utf-8')
             template=template.replace('image: cblip-tasks-runtime:stage3-v2','image: '+images['runtime']).replace('imagePullPolicy: Never','imagePullPolicy: '+pull)
             template=template.replace('claimName: task-data','claimName: '+cfg['storage']['taskClaim'])
+            profile=cfg['runtime']['resource_profiles'][0]
+            resource_line=('resources: {requests: {cpu: '+profile['cpu_request']+', memory: '+profile['memory_request']+
+                '}, limits: {cpu: \''+profile['cpu_limit']+'\', memory: '+profile['memory_limit']+'}}')
+            template=template.replace("resources: {requests: {cpu: 100m, memory: 128Mi}, limits: {cpu: '1', memory: 512Mi}}",resource_line)
             template=template.replace('  restartPolicy: Never','  nodeSelector: '+json.dumps(selector)+'\n  restartPolicy: Never')
             kernelspec={'language':'python','display_name':'Managed '+project['id'],'metadata':{'process_proxy':{
                 'class_name':'enterprise_gateway.services.processproxies.k8s.KubernetesProcessProxy','config':{'image_name':images['runtime']}}},

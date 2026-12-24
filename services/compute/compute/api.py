@@ -13,7 +13,7 @@ from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, Header, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 
@@ -28,6 +28,7 @@ from .models import Binding, Checkpoint, CheckpointControl, RecoveryAction
 from .lifecycle import activity,context_for
 from .management_api import register as register_management
 from .recycling import cancel_pending
+from .batch_api import register as register_batches
 
 
 def create_app(settings=None):
@@ -59,9 +60,9 @@ def create_app(settings=None):
         request.state.request_id=provided if re.fullmatch(r'[A-Za-z0-9_.-]{1,64}',provided) else uuid.uuid4().hex
         # Also checked after reading so a forged Content-Length cannot bypass it.
         if request.method in {'POST','PUT','PATCH'}:
-            limit=131072
+            limit=6*1024*1024 if request.url.path=='/api/v1/batches' else 131072
             if request.headers.get('content-length','').isdigit() and int(request.headers['content-length'])>limit:
-                response=failure(request,413,'REQUEST_TOO_LARGE','Request exceeds 128 KiB')
+                response=failure(request,413,'REQUEST_TOO_LARGE','Request exceeds the endpoint body limit')
             else:
                 data=bytearray()
                 try:
@@ -74,7 +75,7 @@ def create_app(settings=None):
                     response.headers['X-Request-ID']=request.state.request_id
                     return response
                 if len(data)>limit:
-                    response=failure(request,413,'REQUEST_TOO_LARGE','Request exceeds 128 KiB')
+                    response=failure(request,413,'REQUEST_TOO_LARGE','Request exceeds the endpoint body limit')
                 else:
                     request._body=bytes(data)
                     response=await call_next(request)
@@ -161,6 +162,11 @@ def create_app(settings=None):
     def health():
         return {'status':'ok','service':'cblip-compute','version':'0.5.0'}
 
+    @app.get('/tasks/submit',response_class=HTMLResponse,include_in_schema=False)
+    def batch_portal():
+        page=Path(__file__).with_name('batch_portal.html')
+        return HTMLResponse(page.read_text(encoding='utf-8'),headers={'Cache-Control':'no-store'})
+
     @app.get('/readyz',tags=['health'])
     def ready():
         with settings.session() as session:
@@ -178,11 +184,21 @@ def create_app(settings=None):
         return {'items':[{'id':p['id'],'display_name':p['display_name'],'workspace_id':p['workspace_id']}
                          for p in settings.config['projects'] if 'tasks:read' in actor.get('projects',{}).get(p['id'],[])], 'next_cursor':None}
 
+    @app.get('/api/v1/resource-policies',tags=['policy'])
+    def resource_policies(actor=Depends(identity)):
+        visible=any('tasks:read' in grants for grants in actor.get('projects',{}).values())
+        if not visible:raise DomainError(403,'ACTION_FORBIDDEN','No project read grant is available')
+        return {'items':[{**settings.policy,'environment':settings.config['environment'],
+                'resource_profiles':settings.config.get('resource_profiles',[]),
+                'checkpoint_limits':settings.config.get('checkpoint_limits',{}),
+                'capacity_is_measured':False}]}
+
     @app.get('/api/v1/resource-policies/{policy_id}',tags=['policy'])
     def policy(policy_id:str,actor=Depends(identity)):
         if policy_id!=settings.policy['id']:
             raise DomainError(404,'RESOURCE_NOT_FOUND','Unknown resource policy')
         return {**settings.policy,'environment':settings.config['environment'],
+                'resource_profiles':settings.config.get('resource_profiles',[]),
                 'checkpoint_limits':settings.config.get('checkpoint_limits',{}),'capacity_is_measured':False}
 
     @app.post('/api/v1/notebooks',status_code=201,tags=['notebooks'])
@@ -419,6 +435,7 @@ def create_app(settings=None):
 
     register_recovery(app,settings,identity,task_for,project_lock,write,cached,remember)
     register_management(app,settings,identity,allowed,task_for,project_lock,write,cached,remember)
+    register_batches(app,settings,identity,allowed,write,cached,remember,project_lock)
     return app
 
 

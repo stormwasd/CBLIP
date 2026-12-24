@@ -12,6 +12,7 @@ from sqlalchemy import exists, func, select, text
 from .domain import (ACTIVE_EXECUTIONS, TERMINAL_TASKS, audit, document_for_task)
 from .models import (Binding, CheckpointControl, Execution, ExecutionReconciliation, Migration,
                      Notebook, Operation, RecoveryAction, SystemState, Task, now)
+from .models import ScriptBatch
 from .recovery_worker import enqueue_auto, process_control
 from .lifecycle import activity,observe
 from .recycling import loop as recycle_loop
@@ -324,8 +325,11 @@ def process(settings,ctx):
                 with settings.session() as session,session.begin():
                     ctx.row(session)
                     session.get(Execution,execution.id).state='RUNNING'
+            with settings.session() as session:
+                batch=session.scalar(select(ScriptBatch).where(ScriptBatch.task_id==ctx.task_id))
+                execution_timeout=batch.max_execution_seconds if batch else settings.policy['max_execution_seconds']
             result=runtime.execute(binding.session_id,binding.kernel_id,execution.message_id,execution.sent_code,
-                      settings.policy['max_execution_seconds'],settings.policy['max_output_bytes'],ctx.lost,ctx.cancel,on_sent)
+                      execution_timeout,settings.policy['max_output_bytes'],ctx.lost,ctx.cancel,on_sent)
         except ExecutionUnknown as error:
             with settings.session() as session,session.begin():
                 task=ctx.row(session);item=session.get(Execution,execution.id)
@@ -333,6 +337,15 @@ def process(settings,ctx):
                 task.state='NEEDS_REVIEW';task.last_error_code=error.code
                 task.notebook_sync_state='PENDING';task.row_version+=1;task.updated_at=now()
                 observe(session,task,'UNKNOWN',error.code)
+                batch=session.scalar(select(ScriptBatch).where(ScriptBatch.task_id==task.id))
+                if batch and batch.stop_on_failure:
+                    for queued in session.scalars(select(Execution).where(
+                            Execution.task_id==task.id,Execution.state=='QUEUED')):
+                        queued.state='CANCELLED';queued.completed_at=now()
+                    task.requested_terminal='CANCELLED'
+                    session.add(Operation(id='op_'+uuid.uuid4().hex,task_id=task.id,kind='CANCEL',
+                        reason='Script batch stopped after an unconfirmed execution',
+                        request_id='batch-'+batch.id[-24:]))
                 audit(session,'worker','EXECUTION_UNKNOWN',item.id,task.id,execution_id=item.id,code=error.code)
         else:
             with settings.session() as session,session.begin():
@@ -347,6 +360,24 @@ def process(settings,ctx):
                 if item.state=='SUCCEEDED':enqueue_auto(session,task,item)
                 elif item.state=='FAILED' and session.get(CheckpointControl,task.id):
                     task.state='NEEDS_REVIEW';task.last_error_code='PYTHON_NODE_FAILED'
+                batch=session.scalar(select(ScriptBatch).where(ScriptBatch.task_id==task.id))
+                if batch and item.state=='FAILED' and batch.stop_on_failure:
+                    for queued in session.scalars(select(Execution).where(
+                            Execution.task_id==task.id,Execution.state=='QUEUED')):
+                        queued.state='CANCELLED';queued.completed_at=now()
+                    task.requested_terminal='CANCELLED'
+                    session.add(Operation(id='op_'+uuid.uuid4().hex,task_id=task.id,kind='CANCEL',
+                        reason='Script batch stopped after a failed script',request_id='batch-'+batch.id[-24:]))
+                elif batch and not task.requested_terminal and task.state!='NEEDS_REVIEW':
+                    pending=session.scalar(select(func.count()).select_from(Execution).where(
+                        Execution.task_id==task.id,Execution.state.in_({'QUEUED','PREPARING'})))
+                    if item.state in {'SUCCEEDED','FAILED'} and pending==0:
+                        task.requested_terminal='COMPLETED'
+                    if task.requested_terminal:
+                        operation=Operation(id='op_'+uuid.uuid4().hex,task_id=task.id,
+                            kind='CANCEL' if task.requested_terminal=='CANCELLED' else 'COMPLETE',
+                            reason='Script batch reached its terminal state',request_id='batch-'+batch.id[-24:])
+                        session.add(operation)
                 audit(session,'worker','EXECUTION_FINISHED',item.id,task.id,execution_id=item.id,state=item.state)
         if process_control(settings,ctx,runtime,cluster):return
         sync_notebook(settings,ctx,runtime)

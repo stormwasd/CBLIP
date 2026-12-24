@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>脚本批次</title>
+  <style>
+    :root{font-family:Inter,"Microsoft YaHei",sans-serif;color:#17212b;background:#f4f6f8;font-size:15px}
+    body{margin:0}.shell{max-width:1040px;margin:32px auto;padding:0 20px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+    h1{font-size:25px;margin:0 0 6px}p{margin:0;color:#607080}.card{background:white;border:1px solid #dce2e8;border-radius:10px;padding:22px;margin:14px 0}
+    h2{font-size:17px;margin:0 0 16px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}label{display:block;font-weight:600;margin-bottom:6px}
+    input,select,button{font:inherit}input[type=text],input[type=password],input[type=number],select{width:100%;box-sizing:border-box;border:1px solid #bbc6d0;border-radius:6px;padding:10px;background:white}
+    input[type=file]{max-width:100%}.hint{font-size:13px;color:#637282;margin-top:6px}.row{margin-bottom:14px}.actions{display:flex;gap:10px;align-items:center}
+    button{border:0;border-radius:6px;padding:10px 16px;background:#1769aa;color:white;cursor:pointer}button.secondary{background:#e8edf2;color:#253544}button:disabled{opacity:.55;cursor:wait}
+    .message{min-height:22px;margin:12px 0;color:#a12c22}.ok{color:#176b42}.files{margin:10px 0 0;padding-left:22px;color:#415261}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e4e8ec;vertical-align:top}th{font-size:13px;color:#516171}
+    .pill{font-size:12px;padding:3px 8px;border-radius:12px;background:#edf1f4}.toolbar{display:flex;gap:10px;align-items:center}.small{font-size:13px;color:#607080}
+    @media(max-width:700px){.grid{grid-template-columns:1fr}.shell{margin:18px auto;padding:0 12px}.card{padding:16px}.top{align-items:flex-start;gap:12px;flex-direction:column}}
+  </style>
+</head>
+<body>
+<main class="shell">
+  <header class="top"><div><h1>脚本批次</h1><p>上传 Python 脚本，配置运行时限并查看批次结果。</p></div><div class="toolbar"><span id="who" class="small"></span><button id="logout" class="secondary" hidden>退出</button></div></header>
+  <section id="login" class="card">
+    <h2>登录项目服务</h2>
+    <div class="grid"><div class="row"><label for="token">项目服务访问令牌</label><input id="token" type="password" autocomplete="off" placeholder="粘贴分配给你的任务服务令牌"><div class="hint">令牌只保存在当前页面内存中，关闭页面后需要重新登录。</div></div><div class="row" style="align-self:end"><button id="loginButton">登录</button></div></div>
+    <div id="loginMessage" class="message"></div>
+  </section>
+  <div id="workspace" hidden>
+    <section class="card">
+      <h2>新建脚本批次</h2>
+      <div class="grid">
+        <div class="row"><label for="project">项目</label><select id="project"></select></div>
+        <div class="row"><label for="batchName">批次名称</label><input id="batchName" type="text" maxlength="200" placeholder="例如：每日数据处理"></div>
+        <div class="row"><label for="files">Python 脚本</label><input id="files" type="file" accept=".py,text/x-python" multiple><div id="fileHint" class="hint">脚本按选择顺序依次运行，每个脚本最多 64 KiB。</div><ol id="fileList" class="files"></ol></div>
+        <div class="row"><label for="seconds">单个脚本最长运行时间（秒）</label><input id="seconds" type="number" min="1" step="1" value="60"><div id="timeHint" class="hint"></div></div>
+        <div class="row"><label for="profile">计算资源规格</label><select id="profile"></select><div id="resourceHint" class="hint"></div></div>
+      </div>
+      <div class="row"><label><input id="stopOnFailure" type="checkbox" checked> 任一脚本失败后停止后续脚本</label></div>
+      <div class="actions"><button id="submit">提交批次</button><span id="submitMessage" class="message"></span></div>
+    </section>
+    <section class="card"><div class="top"><h2>批次记录</h2><button id="refresh" class="secondary">刷新</button></div><div class="table-wrap"><table><thead><tr><th>批次</th><th>状态</th><th>脚本进度</th><th>脚本结果</th><th>任务</th></tr></thead><tbody id="batches"></tbody></table></div><div id="listMessage" class="message"></div></section>
+  </div>
+</main>
+<script>
+let accessToken='';
+let maxSeconds=60;
+let maxBatchScripts=1;
+let projectRows=[];
+let refreshTimer=null;
+const el=id=>document.getElementById(id);
+async function api(path,options={}){
+  const response=await fetch(path,{...options,headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json',...(options.headers||{})}});
+  const body=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(body.message||body.detail||('HTTP '+response.status));
+  return body;
+}
+function displayStatus(value){return ({QUEUED:'排队中',RUNNING:'运行中',SUCCEEDED:'已完成',FAILED:'失败',CANCELLED:'已取消',NEEDS_REVIEW:'待核对',PREPARING:'准备中',DISPATCHING:'提交中'})[value]||value||'—'}
+function newRequestKey(){return 'portal-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,14);}
+async function login(){
+  accessToken=el('token').value.trim();
+  try{
+    const [me,projects,policies]=await Promise.all([api('/api/v1/me'),api('/api/v1/projects'),api('/api/v1/resource-policies')]);
+    const policy=policies.items?.[0];if(!policy)throw new Error('当前账号没有可用的任务资源策略');
+    projectRows=projects.items||[];maxSeconds=policy.max_batch_execution_seconds||policy.max_execution_seconds||60;
+    maxBatchScripts=Math.min(policy.max_pending_per_task||1,policy.max_executions_per_task||1,policy.max_pending_per_project||1);
+    el('files').setAttribute('max',String(maxBatchScripts));el('fileHint').textContent=`脚本按选择顺序依次运行，单个上限 64 KiB，当前批次最多 ${maxBatchScripts} 个。管理员可以调整队列上限。`;
+    if(!projectRows.length)throw new Error('当前账号没有可用项目');
+    el('project').innerHTML=projectRows.map(p=>`<option value="${escapeHtml(p.id)}">${escapeHtml(p.display_name)}</option>`).join('');
+    el('seconds').max=String(maxSeconds);el('seconds').value=String(Math.min(3600,maxSeconds));
+    el('timeHint').textContent='管理员设置的上限为 '+maxSeconds+' 秒。';
+    const profiles=policy.resource_profiles||[];window.resourceProfiles=profiles;
+    if(!profiles.length)throw new Error('当前项目没有可用的计算资源规格');
+    el('profile').innerHTML=profiles.map(profile=>`<option value="${escapeHtml(profile.id)}">${escapeHtml(profile.display_name)}</option>`).join('');
+    updateResourceHint();
+    el('who').textContent=me.subject;el('login').hidden=true;el('workspace').hidden=false;el('logout').hidden=false;
+    await refreshBatches();refreshTimer=setInterval(refreshBatches,5000);
+  }catch(error){accessToken='';el('loginMessage').textContent=error.message;}
+}
+function updateResourceHint(){const profile=(window.resourceProfiles||[]).find(row=>row.id===el('profile').value);if(profile)el('resourceHint').textContent=`CPU 请求 ${profile.cpu_request}，上限 ${profile.cpu_limit}，内存请求 ${profile.memory_request}，上限 ${profile.memory_limit}。GPU ${profile.gpu_resource||'未分配'}。`;}
+function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderFiles(){const files=[...el('files').files];el('fileList').innerHTML=files.map(file=>`<li>${escapeHtml(file.name)}（${file.size} 字节）</li>`).join('');}
+async function submitBatch(){
+  const button=el('submit');button.disabled=true;el('submitMessage').textContent='';
+  try{
+    const files=[...el('files').files];if(!files.length)throw new Error('请先选择 Python 脚本');
+    if(files.length>maxBatchScripts)throw new Error('当前批次最多可提交 '+maxBatchScripts+' 个脚本');
+    const scripts=[];let total=0;
+    for(const file of files){if(!file.name.toLowerCase().endsWith('.py'))throw new Error('只支持 .py 文件');const code=await file.text();const size=new TextEncoder().encode(code).length;if(size>65536)throw new Error(file.name+' 超过 64 KiB');total+=size;scripts.push({name:file.name,code});}
+    if(total>5*1024*1024)throw new Error('脚本总大小超过 5 MiB');
+    const seconds=Number(el('seconds').value);if(!Number.isInteger(seconds)||seconds<1||seconds>maxSeconds)throw new Error('运行时限必须在 1 到 '+maxSeconds+' 秒之间');
+    const batch=await api('/api/v1/batches',{method:'POST',headers:{'Idempotency-Key':newRequestKey()},body:JSON.stringify({project_id:el('project').value,display_name:el('batchName').value.trim()||'Python脚本批次',resource_policy_id:el('profile').value,max_execution_seconds:seconds,scripts,stop_on_failure:el('stopOnFailure').checked,side_effect_policy:'MANUAL_REVIEW'})});
+    el('submitMessage').className='message ok';el('submitMessage').textContent='已提交 '+batch.id+'，共 '+batch.script_count+' 个脚本。';el('files').value='';renderFiles();await refreshBatches();
+  }catch(error){el('submitMessage').className='message';el('submitMessage').textContent=error.message;}
+  finally{button.disabled=false;}
+}
+async function refreshBatches(){
+  try{const result=await api('/api/v1/batches');const rows=result.items||[];el('batches').innerHTML=rows.map(batch=>{const done=batch.scripts.filter(item=>['SUCCEEDED','FAILED','CANCELLED','UNKNOWN'].includes(item.state)).length;const names=batch.scripts.map(item=>`<details><summary>${escapeHtml(item.name)} · ${displayStatus(item.state)}</summary><pre>${escapeHtml(item.execution?.output_preview||item.execution?.error_name||'暂无输出')}</pre></details>`).join('');return `<tr><td>${escapeHtml(batch.display_name)}<div class="small">${escapeHtml(batch.id)}</div></td><td><span class="pill">${displayStatus(batch.state)}</span></td><td>${done}/${batch.scripts.length}</td><td>${names}</td><td><a href="/tasks/lab/tree/tasks/${encodeURIComponent(batch.task.notebook_id)}/task.ipynb" target="_blank" rel="noopener">查看完整 Notebook</a></td></tr>`}).join('');el('listMessage').textContent=rows.length?'':'暂无批次';}
+  catch(error){el('listMessage').textContent=error.message;}
+}
+el('loginButton').addEventListener('click',login);el('token').addEventListener('keydown',event=>{if(event.key==='Enter')login();});
+el('logout').addEventListener('click',()=>{accessToken='';if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;el('workspace').hidden=true;el('login').hidden=false;el('logout').hidden=true;el('who').textContent='';el('token').value='';});
+el('files').addEventListener('change',renderFiles);el('profile').addEventListener('change',updateResourceHint);el('submit').addEventListener('click',submitBatch);el('refresh').addEventListener('click',refreshBatches);
+</script>
+</body>
+</html>

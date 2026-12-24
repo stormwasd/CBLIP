@@ -7,7 +7,7 @@ from sqlalchemy.dialects.mysql import DATETIME, LONGTEXT
 from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
-SCHEMA_VERSIONS=frozenset({'0001','0002','0003'})
+SCHEMA_VERSIONS=frozenset({'0001','0002','0003','0004'})
 
 
 def now():
@@ -79,6 +79,17 @@ class Task(Base):
     last_checked_at=Column(DATETIME(fsp=6))
     __table_args__=(UniqueConstraint('project_id','source_system','business_task_key',name='uq_business_task'),
                    Index('ix_task_state_updated','state','updated_at'))
+
+
+class ScriptBatch(Base):
+    __tablename__='script_batches'
+    id=Column(String(40), primary_key=True)
+    task_id=Column(String(40), nullable=False, unique=True, index=True)
+    display_name=Column(String(200), nullable=False)
+    scripts=Column(JSON, nullable=False)
+    max_execution_seconds=Column(Integer, nullable=False)
+    stop_on_failure=Column(Boolean, nullable=False, default=True)
+    created_at=Column(DATETIME(fsp=6), nullable=False, default=now)
 
 
 class Binding(Base):

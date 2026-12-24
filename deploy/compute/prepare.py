@@ -12,7 +12,8 @@ def apply_overrides(config,overrides):
     ranges={
       'policy':{'max_tasks_per_project':(1,10000),'max_active_kernels':(1,1000),
         'max_pending_per_task':(1,10000),'max_pending_per_project':(1,100000),'max_executions_per_task':(1,100000),
-        'max_execution_seconds':(1,86400),'max_code_bytes':(1,65536),'max_output_bytes':(1024,16777216),
+        'max_execution_seconds':(1,86400),'max_batch_execution_seconds':(1,604800),
+        'max_code_bytes':(1,65536),'max_output_bytes':(1024,16777216),
         'max_file_bytes':(1,67108864),'max_notebook_bytes':(1048576,268435456),
         'lease_seconds':(10,600),'heartbeat_seconds':(1,60)},
       'checkpoint_limits':{'max_archive_bytes':(1048576,134217728),'max_file_bytes':(1,67108864),
@@ -59,12 +60,15 @@ def main():
                          'viewer_url':'http://192.168.0.24:18768/tasks/lab/tree/' if suffix=='a' else None})
     config={'projects':projects,'environment':{'id':'runtime-stage3-v2','image_digest':os.environ['TASK_RUNTIME_ID'],
              'kernel_image':'cblip-tasks-runtime:stage3-v2'},
+            'resource_profiles':[{'id':'default-v1','display_name':'标准 CPU Kernel','cpu_request':'100m',
+                'cpu_limit':'1','memory_request':'128Mi','memory_limit':'512Mi','gpu_resource':None}],
             'recycling':{'scan_seconds':5,'batch_size':32,'observation_max_age_seconds':60},
             'checkpoint_limits':{'max_archive_bytes':33554432,'max_file_bytes':8388608,'max_business_bytes':16384,
              'max_checkpoints_per_task':128,'max_control_operations_per_task':256,'max_operation_seconds':45,'min_free_bytes':268435456},
             'policy':{'id':'default-v1','max_tasks_per_project':8,'max_active_kernels':4,
              'max_pending_per_task':8,'max_pending_per_project':24,'max_executions_per_task':100,
-             'max_execution_seconds':60,'max_code_bytes':65536,'max_output_bytes':262144,
+             'max_execution_seconds':60,'max_batch_execution_seconds':604800,
+             'max_code_bytes':65536,'max_output_bytes':262144,
              'max_file_bytes':4194304,'max_notebook_bytes':33554432,'lease_seconds':20,'heartbeat_seconds':3}}
     overrides_path=root/'overrides.json'
     apply_overrides(config,json.loads(overrides_path.read_text()) if overrides_path.exists() else {})
@@ -158,7 +162,7 @@ def main():
     pod['restartPolicy']='Never';pod['containers']=[dict(pod['containers'][0],name='migrate',command=['python','-m','compute.migrate','--upgrade-environment'],volumeMounts=common_mounts)]
     pod['volumes']=common_volumes
     pod['automountServiceAccountToken']=False;pod.pop('serviceAccountName',None)
-    resources.append({'apiVersion':'batch/v1','kind':'Job','metadata':{'name':'schema-0003','namespace':namespace},
+    resources.append({'apiVersion':'batch/v1','kind':'Job','metadata':{'name':'schema-0004','namespace':namespace},
                      'spec':{'backoffLimit':1,'activeDeadlineSeconds':120,'template':{'spec':pod}}})
     for suffix in ('a','b'):
         resources.append({'apiVersion':'networking.k8s.io/v1','kind':'NetworkPolicy',

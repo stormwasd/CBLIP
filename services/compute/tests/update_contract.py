@@ -16,7 +16,7 @@ def main():
     spec['components']['schemas'].update(generated['components']['schemas'])
     spec['components']['schemas']['CheckpointPolicy']['properties']['python_names']['items'].update(minLength=1,maxLength=100,
         description='Explicit application variable. Python identifier; reserved and underscore-prefixed names are rejected.')
-    spec['paths']['/api/v1/resource-policies/{policy_id}']['get']['description']='Registered immutable runtime, admission limits and checkpoint_limits. Operator overrides are validated from private .deploy/compute/overrides.json; configuration is not measured production capacity.'
+    spec['paths']['/api/v1/resource-policies/{policy_id}']['get']['description']='Registered runtime, admission limits, configured resource profiles and checkpoint limits. Batch execution duration is selected per batch within max_batch_execution_seconds. Operator settings are not measured production capacity.'
     spec['paths']['/api/v1/tasks/{task_id}/executions']['post']['description']='202 durably accepts one intent. The same key/content returns the original execution. A suspended task restores its valid checkpoint before new code; uncertain outcomes require explicit reconciliation and are never automatically replayed.'
     operation_schema={'type':'object','required':['id','kind','state','resource_id','request_id'],
          'properties':{'id':{'type':'string'},'kind':{'type':'string'},'state':{'type':'string','enum':['PENDING','RUNNING','SUCCEEDED','FAILED','NEEDS_REVIEW']},
@@ -32,12 +32,15 @@ def main():
     spec['components']['schemas']['CheckpointView']=checkpoint_schema
     for route,definition in generated['paths'].items():
         management=route in {'/api/v1/kernels','/api/v1/recycle-records'} or route.endswith(('/kernel','/runtime-context','/recycle-rule'))
-        if not management and 'checkpoint' not in route and not route.endswith(('/releases','/restarts','/recoveries')):continue
+        batch=route=='/api/v1/batches' or route=='/api/v1/batches/{batch_id}'
+        policy_list=route=='/api/v1/resource-policies'
+        if not management and not batch and not policy_list and 'checkpoint' not in route and not route.endswith(('/releases','/restarts','/recoveries')):continue
         definition=copy.deepcopy(definition)
         for method,operation in definition.items():
             if method not in {'get','post'}:continue
             operation['security']=[{'ServiceBearer':[]}]
-            operation['description']=('Project/action scoped management. Kernel state is a timestamped Worker observation, not a fresh API-side cluster query. '
+            operation['description']=('Returns configured compute resource profiles and execution ceilings visible to the project token.') if policy_list else ('Project/action scoped batch upload. Scripts are queued in the submitted order. Each script has its own execution record and configured deadline. '
+                 'A failed or uncertain script stops later scripts when stop_on_failure is enabled; a dispatched script is never replayed automatically.') if batch else ('Project/action scoped management. Kernel state is a timestamped Worker observation, not a fresh API-side cluster query. '
                  'Rule/context writes require tasks:manage, Idempotency-Key and expected_version. Default ACTIVE and protected waiting/debug cannot be recycled. '
                  'New execution withdraws only unstarted automatic recycling; already started controls return 409. Idle RELEASE saves first and confirms the old Pod gone; maximum age only records attention when safety conditions fail.') if management else 'Project/action scoped. POST records a durable intent only; query the operation for completion. A failed/unknown result never authorizes automatic code replay.'
             for parameter in operation.get('parameters',[]):
@@ -50,6 +53,9 @@ def main():
             if management:
                 required=['items','next_cursor'] if route in {'/api/v1/kernels','/api/v1/recycle-records'} else ['version','business_state'] if route.endswith('/runtime-context') else ['version','enabled'] if route.endswith('/recycle-rule') else ['task_id','generation','runtime_context','observation_stale']
                 schema={'type':'object','required':required}
+            elif batch and success=='202':schema={'type':'object','required':['id','task_id','state','script_count']}
+            elif batch:schema={'type':'object','required':['items']}
+            elif policy_list:schema={'type':'object','required':['items'],'properties':{'items':{'type':'array','items':{'type':'object'}}}}
             elif success=='202':schema={'$ref':'#/components/schemas/RecoveryOperation'}
             elif route=='/api/v1/checkpoints/{checkpoint_id}':schema={'$ref':'#/components/schemas/CheckpointView'}
             elif route.endswith('/checkpoints'):schema={'type':'object','required':['items','next_cursor'],'properties':{
