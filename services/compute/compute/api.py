@@ -6,12 +6,13 @@ import mimetypes
 import os
 import re
 import stat
+import time
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import quote
 
-from fastapi import Depends, FastAPI, Header, Query, Request
+from fastapi import Cookie, Depends, FastAPI, Header, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from sqlalchemy import func, select
@@ -21,7 +22,7 @@ from .domain import (ACTIVE_EXECUTIONS, TERMINAL_TASKS, DomainError, audit, dige
                      document_for_task, execution_view, notebook_view, operation_view, task_view)
 from .models import (Execution, Idempotency, Migration, Notebook, Operation, Project, Task,
                      now, uid)
-from .schemas import CancellationCreate, ExecutionSubmit, NotebookCreate, TaskCreate, TaskEvent
+from .schemas import CancellationCreate, ExecutionSubmit, NotebookCreate, SessionLogin, TaskCreate, TaskEvent
 from .settings import Settings
 from .recovery_api import pending_action, register as register_recovery
 from .models import Binding, Checkpoint, CheckpointControl, RecoveryAction
@@ -98,17 +99,54 @@ def create_app(settings=None):
         details=[{'location':list(e['loc']),'type':e['type'],'message':e['msg']} for e in error.errors()]
         return failure(request,422,'INVALID_REQUEST','Request does not match the implemented contract',details=details)
 
-    def identity(authorization: str = Header(default='')):
-        if not authorization.startswith('Bearer '):
-            raise DomainError(401,'AUTH_REQUIRED','A service bearer token is required')
-        token=authorization[7:]
-        if len(token)>200:
-            raise DomainError(401,'AUTH_REQUIRED','Invalid service token')
-        hashed=hashlib.sha256(token.encode()).hexdigest()
-        for principal in json.loads(Path(settings.auth_path).read_text())['principals']:
-            if hmac.compare_digest(hashed,principal['token_sha256']):
-                return principal
-        raise DomainError(401,'AUTH_REQUIRED','Invalid or revoked service token')
+    def identity(authorization: str = Header(default=''),cblip_session: str = Cookie(default='')):
+        grants=json.loads(Path(settings.auth_path).read_text())
+        principals=grants['principals']
+        if authorization.startswith('Bearer '):
+            token=authorization[7:]
+            if len(token)>200:raise DomainError(401,'AUTH_REQUIRED','Invalid service token')
+            hashed=hashlib.sha256(token.encode()).hexdigest()
+            for principal in principals:
+                if hmac.compare_digest(hashed,principal['token_sha256']):
+                    return {**principal,'auth_method':'service-token'}
+        elif cblip_session:
+            try:
+                subject,expires,signature=cblip_session.split('.',2)
+                message=subject+'.'+expires
+                expected=hmac.new(bytes.fromhex(grants['session_key']),message.encode(),hashlib.sha256).hexdigest()
+                if int(expires)>=int(time.time()) and hmac.compare_digest(signature,expected):
+                    principal=next((row for row in principals if row['subject']==subject),None)
+                    if principal:return {**principal,'auth_method':'password-session'}
+            except (KeyError,ValueError):pass
+        raise DomainError(401,'AUTH_REQUIRED','Login is required or the session has expired')
+
+    @app.post('/api/v1/session/login',tags=['identity'])
+    def login(body:SessionLogin,response:Response):
+        grants=json.loads(Path(settings.auth_path).read_text())
+        user=grants.get('password_users',{}).get(body.username)
+        if not user or not user.get('enabled',False):
+            raise DomainError(401,'AUTH_FAILED','Username or password is incorrect')
+        try:
+            actual=hashlib.scrypt(body.password.encode(),salt=bytes.fromhex(user['salt']),n=16384,r=8,p=1).hex()
+        except (KeyError,ValueError):
+            raise DomainError(401,'AUTH_FAILED','Username or password is incorrect') from None
+        if not hmac.compare_digest(actual,user['password_hash']):
+            raise DomainError(401,'AUTH_FAILED','Username or password is incorrect')
+        principal=next((row for row in grants['principals'] if row['subject']==user['subject']),None)
+        if not principal:raise DomainError(401,'AUTH_FAILED','Username or password is incorrect')
+        expires=int(time.time())+12*60*60;message=principal['subject']+'.'+str(expires)
+        signature=hmac.new(bytes.fromhex(grants['session_key']),message.encode(),hashlib.sha256).hexdigest()
+        cookie_secure=os.getenv('COMPUTE_SESSION_COOKIE_SECURE','false').lower()=='true'
+        response.set_cookie('cblip_session',message+'.'+signature,max_age=12*60*60,
+                            httponly=True,secure=cookie_secure,samesite='strict',path='/api/v1')
+        return {'subject':principal['subject'],'username':body.username,'expires_at':expires,
+                'projects':principal['projects']}
+
+    @app.post('/api/v1/session/logout',tags=['identity'])
+    def logout(response:Response,actor=Depends(identity)):
+        cookie_secure=os.getenv('COMPUTE_SESSION_COOKIE_SECURE','false').lower()=='true'
+        response.delete_cookie('cblip_session',path='/api/v1',httponly=True,secure=cookie_secure,samesite='strict')
+        return {'status':'logged_out'}
 
     def allowed(actor,project_id,action):
         grants=actor.get('projects',{}).get(project_id,[])
@@ -177,7 +215,7 @@ def create_app(settings=None):
     @app.get('/api/v1/me',tags=['identity'])
     def me(actor=Depends(identity)):
         return {'subject':actor['subject'],'source_system':actor['source_system'],
-                'projects':actor['projects'],'identity_mode':'development-service-token'}
+                'projects':actor['projects'],'identity_mode':actor.get('auth_method','service-token')}
 
     @app.get('/api/v1/projects',tags=['identity'])
     def projects(actor=Depends(identity)):

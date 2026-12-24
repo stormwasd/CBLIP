@@ -34,12 +34,17 @@ def main():
         management=route in {'/api/v1/kernels','/api/v1/recycle-records'} or route.endswith(('/kernel','/runtime-context','/recycle-rule'))
         batch=route=='/api/v1/batches' or route=='/api/v1/batches/{batch_id}'
         policy_list=route=='/api/v1/resource-policies'
-        if not management and not batch and not policy_list and 'checkpoint' not in route and not route.endswith(('/releases','/restarts','/recoveries')):continue
+        session=route in {'/api/v1/session/login','/api/v1/session/logout'}
+        if not management and not batch and not policy_list and not session and 'checkpoint' not in route and not route.endswith(('/releases','/restarts','/recoveries')):continue
         definition=copy.deepcopy(definition)
         for method,operation in definition.items():
             if method not in {'get','post'}:continue
-            operation['security']=[{'ServiceBearer':[]}]
-            operation['description']=('Returns configured compute resource profiles and execution ceilings visible to the project token.') if policy_list else ('Project/action scoped batch upload. Scripts are queued in the submitted order. Each script has its own execution record and configured deadline. '
+            if session and route.endswith('/session/login'):
+                operation.pop('security',None)
+                operation['description']='Validates an enabled local development username and password and starts a twelve-hour HttpOnly SameSite=Strict session. Production use requires HTTPS.'
+            else:
+                operation['security']=[{'ServiceBearer':[]}]
+            operation['description']=('Validates an enabled local development username and password and starts a twelve-hour HttpOnly SameSite=Strict session. Production use requires HTTPS.') if session and route.endswith('/session/login') else ('Ends the current browser session.') if session else ('Returns configured compute resource profiles and execution ceilings visible to the project token.') if policy_list else ('Project/action scoped batch upload. Scripts are queued in the submitted order. Each script has its own execution record and configured deadline. '
                  'A failed or uncertain script stops later scripts when stop_on_failure is enabled; a dispatched script is never replayed automatically.') if batch else ('Project/action scoped management. Kernel state is a timestamped Worker observation, not a fresh API-side cluster query. '
                  'Rule/context writes require tasks:manage, Idempotency-Key and expected_version. Default ACTIVE and protected waiting/debug cannot be recycled. '
                  'New execution withdraws only unstarted automatic recycling; already started controls return 409. Idle RELEASE saves first and confirms the old Pod gone; maximum age only records attention when safety conditions fail.') if management else 'Project/action scoped. POST records a durable intent only; query the operation for completion. A failed/unknown result never authorizes automatic code replay.'

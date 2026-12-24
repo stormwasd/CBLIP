@@ -21,8 +21,9 @@
 <main class="shell">
   <header class="top"><div><h1>脚本批次</h1><p>上传 Python 脚本，配置运行时限并查看批次结果。</p></div><div class="toolbar"><span id="who" class="small"></span><button id="logout" class="secondary" hidden>退出</button></div></header>
   <section id="login" class="card">
-    <h2>登录项目服务</h2>
-    <div class="grid"><div class="row"><label for="token">项目服务访问令牌</label><input id="token" type="password" autocomplete="off" placeholder="粘贴分配给你的任务服务令牌"><div class="hint">令牌只保存在当前页面内存中，关闭页面后需要重新登录。</div></div><div class="row" style="align-self:end"><button id="loginButton">登录</button></div></div>
+    <h2>账号登录</h2>
+    <div class="grid"><div class="row"><label for="username">科研账号</label><input id="username" type="text" autocomplete="username" placeholder="例如 research-a"></div><div class="row"><label for="password">密码</label><input id="password" type="password" autocomplete="current-password"></div></div>
+    <div class="actions"><button id="loginButton">登录</button></div>
     <div id="loginMessage" class="message"></div>
   </section>
   <div id="workspace" hidden>
@@ -42,14 +43,13 @@
   </div>
 </main>
 <script>
-let accessToken='';
 let maxSeconds=60;
 let maxBatchScripts=1;
 let projectRows=[];
 let refreshTimer=null;
 const el=id=>document.getElementById(id);
 async function api(path,options={}){
-  const response=await fetch(path,{...options,headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json',...(options.headers||{})}});
+  const response=await fetch(path,{...options,credentials:'same-origin',headers:{'Content-Type':'application/json',...(options.headers||{})}});
   const body=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(body.message||body.detail||('HTTP '+response.status));
   return body;
@@ -57,8 +57,8 @@ async function api(path,options={}){
 function displayStatus(value){return ({QUEUED:'排队中',RUNNING:'运行中',SUCCEEDED:'已完成',FAILED:'失败',CANCELLED:'已取消',NEEDS_REVIEW:'待核对',PREPARING:'准备中',DISPATCHING:'提交中'})[value]||value||'—'}
 function newRequestKey(){return 'portal-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,14);}
 async function login(){
-  accessToken=el('token').value.trim();
   try{
+    const session=await api('/api/v1/session/login',{method:'POST',body:JSON.stringify({username:el('username').value.trim(),password:el('password').value})});
     const [me,projects,policies]=await Promise.all([api('/api/v1/me'),api('/api/v1/projects'),api('/api/v1/resource-policies')]);
     const policy=policies.items?.[0];if(!policy)throw new Error('当前账号没有可用的任务资源策略');
     projectRows=projects.items||[];maxSeconds=policy.max_batch_execution_seconds||policy.max_execution_seconds||60;
@@ -72,9 +72,9 @@ async function login(){
     if(!profiles.length)throw new Error('当前项目没有可用的计算资源规格');
     el('profile').innerHTML=profiles.map(profile=>`<option value="${escapeHtml(profile.id)}">${escapeHtml(profile.display_name)}</option>`).join('');
     updateResourceHint();
-    el('who').textContent=me.subject;el('login').hidden=true;el('workspace').hidden=false;el('logout').hidden=false;
+    el('who').textContent=session.username||me.subject;el('password').value='';el('login').hidden=true;el('workspace').hidden=false;el('logout').hidden=false;
     await refreshBatches();refreshTimer=setInterval(refreshBatches,5000);
-  }catch(error){accessToken='';el('loginMessage').textContent=error.message;}
+  }catch(error){el('loginMessage').textContent=error.message;}
 }
 function updateResourceHint(){const profile=(window.resourceProfiles||[]).find(row=>row.id===el('profile').value);if(profile)el('resourceHint').textContent=`CPU 请求 ${profile.cpu_request}，上限 ${profile.cpu_limit}，内存请求 ${profile.memory_request}，上限 ${profile.memory_limit}。GPU ${profile.gpu_resource||'未分配'}。`;}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -97,8 +97,8 @@ async function refreshBatches(){
   try{const result=await api('/api/v1/batches');const rows=result.items||[];el('batches').innerHTML=rows.map(batch=>{const done=batch.scripts.filter(item=>['SUCCEEDED','FAILED','CANCELLED','UNKNOWN'].includes(item.state)).length;const names=batch.scripts.map(item=>`<details><summary>${escapeHtml(item.name)} · ${displayStatus(item.state)}</summary><pre>${escapeHtml(item.execution?.output_preview||item.execution?.error_name||'暂无输出')}</pre></details>`).join('');return `<tr><td>${escapeHtml(batch.display_name)}<div class="small">${escapeHtml(batch.id)}</div></td><td><span class="pill">${displayStatus(batch.state)}</span></td><td>${done}/${batch.scripts.length}</td><td>${names}</td><td><a href="/tasks/lab/tree/tasks/${encodeURIComponent(batch.task.notebook_id)}/task.ipynb" target="_blank" rel="noopener">查看完整 Notebook</a></td></tr>`}).join('');el('listMessage').textContent=rows.length?'':'暂无批次';}
   catch(error){el('listMessage').textContent=error.message;}
 }
-el('loginButton').addEventListener('click',login);el('token').addEventListener('keydown',event=>{if(event.key==='Enter')login();});
-el('logout').addEventListener('click',()=>{accessToken='';if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;el('workspace').hidden=true;el('login').hidden=false;el('logout').hidden=true;el('who').textContent='';el('token').value='';});
+el('loginButton').addEventListener('click',login);el('username').addEventListener('keydown',event=>{if(event.key==='Enter')login();});el('password').addEventListener('keydown',event=>{if(event.key==='Enter')login();});
+el('logout').addEventListener('click',async()=>{try{await api('/api/v1/session/logout',{method:'POST',body:'{}'});}catch{}if(refreshTimer)clearInterval(refreshTimer);refreshTimer=null;el('workspace').hidden=true;el('login').hidden=false;el('logout').hidden=true;el('who').textContent='';el('password').value='';});
 el('files').addEventListener('change',renderFiles);el('profile').addEventListener('change',updateResourceHint);el('submit').addEventListener('click',submitBatch);el('refresh').addEventListener('click',refreshBatches);
 </script>
 </body>

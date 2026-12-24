@@ -52,7 +52,11 @@ class LocalSettings:
             'projects':{'project-b':['tasks:read','tasks:create','tasks:execute']}},
             {'subject':'batch-ui-a','source_system':'TEST',
             'token_sha256':hashlib.sha256(self.batch_token.encode()).hexdigest(),
-            'projects':{'project-a':['tasks:read','tasks:create','tasks:execute']}}]}
+            'projects':{'project-a':['tasks:read','tasks:create','tasks:execute']}}],
+            'session_key':'11'*32,'password_users':{'research-a':{
+                'subject':'batch-ui-a','enabled':True,'salt':'22'*16,
+                'password_hash':hashlib.scrypt(b'research-password',salt=bytes.fromhex('22'*16),
+                    n=16384,r=8,p=1).hex()}}}
         (root/'auth.json').write_text(json.dumps(grants),encoding='utf-8')
         self._engine=create_engine('sqlite://',connect_args={'check_same_thread':False},poolclass=StaticPool)
         Base.metadata.create_all(self.engine)
@@ -77,7 +81,7 @@ class LocalSettings:
         assert state.environment_id==self.config['environment']['id']
 
 
-def test_batch_upload_order_auth_limits_and_portal(tmp_path):
+def test_batch_upload_order_auth_limits_and_portal(tmp_path,monkeypatch):
     settings=LocalSettings(tmp_path)
     try:
         with TestClient(create_app(settings)) as client:
@@ -119,5 +123,20 @@ def test_batch_upload_order_auth_limits_and_portal(tmp_path):
             denied=client.post('/api/v1/tasks/'+task_id+'/events',json={
                 'event':'COMPLETE','expected_version':1,'reason':'scope check'})
             assert denied.status_code==403
+            client.headers.pop('Authorization',None)
+            denied=client.post('/api/v1/session/login',json={'username':'research-a','password':'wrong-password'})
+            assert denied.status_code==401
+            monkeypatch.setenv('COMPUTE_SESSION_COOKIE_SECURE','true')
+            session=client.post('/api/v1/session/login',json={'username':'research-a','password':'research-password'})
+            assert session.status_code==200 and session.json()['subject']=='batch-ui-a'
+            assert session.headers['set-cookie'].startswith('cblip_session=')
+            assert session.headers['set-cookie'].endswith('; Secure')
+            monkeypatch.setenv('COMPUTE_SESSION_COOKIE_SECURE','false')
+            session=client.post('/api/v1/session/login',json={'username':'research-a','password':'research-password'})
+            assert session.status_code==200
+            assert client.get('/api/v1/me').json()['identity_mode']=='password-session'
+            assert client.get('/api/v1/resource-policies').status_code==200
+            assert client.post('/api/v1/session/logout',json={}).status_code==200
+            assert client.get('/api/v1/resource-policies').status_code==401
     finally:
         settings.engine.dispose()

@@ -49,11 +49,26 @@ def main():
     principals=[]
     principals_spec=(('service-a','project-a',actions),('service-b','project-b',actions),
         ('reader-a','project-a',['tasks:read']),
-        ('batch-ui-a','project-a',['tasks:read','tasks:create','tasks:execute']))
+        ('batch-ui-a','project-a',['tasks:read','tasks:create','tasks:execute']),
+        ('batch-ui-b','project-b',['tasks:read','tasks:create','tasks:execute']))
     for name,project,grants in principals_spec:
         token=secret('secrets/'+name+'.token')
         principals.append({'subject':name,'source_system':'AUTOMATION','token_sha256':hashlib.sha256(token.encode()).hexdigest(),'projects':{project:grants}})
-    (root/'secrets/auth/grants.json').write_text(json.dumps({'principals':principals},indent=2)+'\n')
+    research_path=Path('.deploy/research/secrets/users.json')
+    password_users={}
+    if research_path.is_file():
+        research_accounts=json.loads(research_path.read_text())
+        for username,project in (('research-a','project-a'),('research-b','project-b')):
+            account=research_accounts.get(username)
+            if account and account.get('enabled'):
+                password_users[username]={'subject':'batch-ui-'+project[-1],
+                    'enabled':True,'salt':account['salt'],'password_hash':account['password_hash']}
+    session_path=root/'secrets/session-key'
+    if not session_path.exists():session_path.write_text(secrets.token_hex(32)+'\n');session_path.chmod(0o600)
+    session_key=session_path.read_text().strip()
+    if not re.fullmatch(r'[a-f0-9]{64}',session_key):raise ValueError('Invalid session signing key')
+    (root/'secrets/auth/grants.json').write_text(json.dumps(
+        {'principals':principals,'password_users':password_users,'session_key':session_key},indent=2)+'\n')
     (root/'secrets/auth/grants.json').chmod(0o600)
     projects=[]
     for suffix in ('a','b'):
@@ -145,6 +160,7 @@ def main():
     viewer['readinessProbe']={'httpGet':{'path':'/tasks/login','port':8888},'initialDelaySeconds':5,'periodSeconds':3}
     service('viewer-a',8888,8888,30091)
     common_env={'COMPUTE_DB_HOST':os.environ['TASK_MYSQL_IP'],'COMPUTE_WORKER_THREADS':1,
+                'COMPUTE_SESSION_COOKIE_SECURE':'false',
                 'COMPUTE_DB_POOL_SIZE':8,'COMPUTE_DB_POOL_OVERFLOW':0}
     common_volumes=[{'name':'config','configMap':{'name':'compute-config'}},{'name':'auth','secret':{'secretName':'compute-auth'}},
                     {'name':'db','secret':{'secretName':'compute-db'}},{'name':'backend','secret':{'secretName':'compute-backends'}}]

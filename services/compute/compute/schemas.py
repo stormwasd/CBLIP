@@ -34,6 +34,11 @@ class ScriptUpload(StrictModel):
         return value
 
 
+class SessionLogin(StrictModel):
+    username: str = Field(min_length=1,max_length=100)
+    password: str = Field(min_length=1,max_length=256)
+
+
 class ScriptBatchCreate(StrictModel):
     project_id: str = Field(min_length=1,max_length=64)
     display_name: str = Field(min_length=1,max_length=200)
