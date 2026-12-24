@@ -141,7 +141,8 @@ def main():
              env={'TASK_VIEWER':'true','JUPYTER_CONFIG_DIR':'/state/config','JUPYTER_DATA_DIR':'/state/data','JUPYTER_RUNTIME_DIR':'/state/runtime'})
     viewer['readinessProbe']={'httpGet':{'path':'/tasks/login','port':8888},'initialDelaySeconds':5,'periodSeconds':3}
     service('viewer-a',8888,8888,30091)
-    common_env={'COMPUTE_DB_HOST':os.environ['TASK_MYSQL_IP'],'COMPUTE_WORKER_THREADS':2}
+    common_env={'COMPUTE_DB_HOST':os.environ['TASK_MYSQL_IP'],'COMPUTE_WORKER_THREADS':1,
+                'COMPUTE_DB_POOL_SIZE':8,'COMPUTE_DB_POOL_OVERFLOW':0}
     common_volumes=[{'name':'config','configMap':{'name':'compute-config'}},{'name':'auth','secret':{'secretName':'compute-auth'}},
                     {'name':'db','secret':{'secretName':'compute-db'}},{'name':'backend','secret':{'secretName':'compute-backends'}}]
     common_mounts=[{'name':n,'mountPath':p,'readOnly':True} for n,p in
