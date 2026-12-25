@@ -1,7 +1,6 @@
 """Install the CBLIP-owned MinIO object store on the data disk and in K3s."""
 import base64
 import json
-import os
 import secrets
 import shutil
 import subprocess
@@ -43,39 +42,21 @@ def kubectl(*args, body=None):
     return run_checked(*command, body=body, timeout=120)
 
 
-def object_store_image():
-    info = json.loads(run_checked('docker', 'image', 'inspect', 'minio/minio:latest'))[0]
+def import_image(source, name):
+    info = json.loads(run_checked('docker', 'image', 'inspect', source))[0]
     image_id = info['Id']
-    reference = 'cblip-minio:' + image_id.removeprefix('sha256:')[:16]
-    run_checked('docker', 'tag', image_id, reference)
-    producer = subprocess.Popen(['docker', 'save', reference], stdout=subprocess.PIPE)
-    try:
-        receiver = subprocess.run(['docker', 'exec', '-i', 'cblip-runtime-k3s', 'ctr', 'images', 'import', '-'],
-                                  stdin=producer.stdout, capture_output=True, timeout=240)
-        if receiver.returncode:
-            raise RuntimeError('Could not import the CBLIP MinIO image into K3s')
-    finally:
-        producer.stdout.close()
-        if producer.wait() != 0:
-            raise RuntimeError('Could not export the CBLIP MinIO image')
-    return reference, image_id
-
-
-def client_image():
-    info = json.loads(run_checked('docker', 'image', 'inspect', 'minio/mc:latest'))[0]
-    image_id = info['Id']
-    reference = 'cblip-minio-client:' + image_id.removeprefix('sha256:')[:16]
+    reference = name + ':' + image_id.removeprefix('sha256:')[:16]
     run_checked('docker', 'tag', image_id, reference)
     producer = subprocess.Popen(['docker', 'save', reference], stdout=subprocess.PIPE)
     try:
         receiver = subprocess.run(['docker', 'exec', '-i', 'cblip-runtime-k3s', 'ctr', 'images', 'import', '-'],
                                   stdin=producer.stdout, capture_output=True, timeout=180)
         if receiver.returncode:
-            raise RuntimeError('Could not import the CBLIP MinIO client image into K3s')
+            raise RuntimeError('Could not import ' + reference + ' into K3s')
     finally:
         producer.stdout.close()
         if producer.wait() != 0:
-            raise RuntimeError('Could not export the CBLIP MinIO client image')
+            raise RuntimeError('Could not export ' + reference)
     return reference, image_id
 
 
@@ -93,7 +74,8 @@ mc mb "cblip/$bucket"
 trap 'mc rm "cblip/$bucket/check.txt" >/dev/null 2>&1; mc rb "cblip/$bucket"' EXIT
 mc quota set "cblip/$bucket" --size 16MiB
 mc quota info "cblip/$bucket"
-printf CBLIP_MINIO_OK | mc pipe "cblip/$bucket/check.txt"
+printf CBLIP_MINIO_OK > /tmp/check.txt
+mc cp /tmp/check.txt "cblip/$bucket/check.txt"
 test "$(mc cat "cblip/$bucket/check.txt")" = CBLIP_MINIO_OK
 printf 'PASS: authenticated S3 write and read\n'
 """
@@ -109,9 +91,10 @@ printf 'PASS: authenticated S3 write and read\n'
                          'name': 'object-store-smoke-'+suffix, 'key': 'root-user'}}},
                       {'name': 'MINIO_ROOT_PASSWORD', 'valueFrom': {'secretKeyRef': {
                          'name': 'object-store-smoke-'+suffix, 'key': 'root-password'}}},
-                      {'name': 'HOME', 'value': '/tmp'}],
+                      {'name': 'HOME', 'value': '/tmp'},
+                      {'name': 'GOMEMLIMIT', 'value': '192MiB'}],
               'resources': {'requests': {'cpu': '25m', 'memory': '32Mi'},
-                            'limits': {'cpu': '250m', 'memory': '128Mi'}},
+                            'limits': {'cpu': '250m', 'memory': '320Mi'}},
               'securityContext': {'allowPrivilegeEscalation': False,
                                   'capabilities': {'drop': ['ALL']},
                                   'seccompProfile': {'type': 'RuntimeDefault'}}}]}}}}
@@ -227,8 +210,8 @@ def main():
         marker.chmod(0o600)
     if (HOST_DATA.stat().st_uid, HOST_DATA.stat().st_gid) != (1000, 1000):
         run_checked('sudo', 'chown', '1000:1000', str(HOST_DATA))
-    image, image_id = object_store_image()
-    mc_image, mc_image_id = client_image()
+    image, image_id = import_image('minio/minio:latest', 'cblip-minio')
+    mc_image, mc_image_id = import_image('minio/mc:latest', 'cblip-minio-client')
     namespace = 'cblip-object-store'
     ns_object = {'apiVersion': 'v1', 'kind': 'Namespace',
                  'metadata': {'name': namespace,
