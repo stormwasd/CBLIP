@@ -4,6 +4,7 @@ import json
 import secrets
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 from reconcile_local import ROOT, run
@@ -61,14 +62,7 @@ def import_image(source, name):
 
 
 def smoke_job(client_image, suffix):
-    script = f"""set -eu
-attempt=0
-until mc alias set cblip http://minio-s3.cblip-object-store.svc:9000 \
-    "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null; do
-  attempt=$((attempt + 1))
-  test "$attempt" -lt 10
-  sleep 2
-done
+    script = minio_alias('cblip', 'MINIO_ROOT_USER', 'MINIO_ROOT_PASSWORD') + f"""
 bucket=cblip-install-check-{suffix}
 mc mb "cblip/$bucket"
 trap 'mc rm "cblip/$bucket/check.txt" >/dev/null 2>&1; mc rb "cblip/$bucket"' EXIT
@@ -79,18 +73,33 @@ mc cp /tmp/check.txt "cblip/$bucket/check.txt"
 test "$(mc cat "cblip/$bucket/check.txt")" = CBLIP_MINIO_OK
 printf 'PASS: authenticated S3 write and read\n'
 """
+    return client_job(client_image, script, 'object-store-smoke-' + suffix,
+                      {'MINIO_ROOT_USER': 'root-user', 'MINIO_ROOT_PASSWORD': 'root-password'})
+
+
+def minio_alias(alias, username, password):
+    return f"""set -eu
+attempt=0
+until mc alias set {alias} http://minio-s3.cblip-object-store.svc:9000 \
+    "${username}" "${password}" >/dev/null 2>/tmp/mc-connect-error; do
+  attempt=$((attempt + 1))
+  if [ "$attempt" -ge 10 ]; then cat /tmp/mc-connect-error >&2; exit 1; fi
+  sleep 2
+done
+"""
+
+
+def client_job(client_image, script, secret_name, credentials, name='minio-storage-check-'):
     return {'apiVersion': 'batch/v1', 'kind': 'Job',
-      'metadata': {'generateName': 'minio-storage-check-', 'namespace': 'cblip-tasks',
+      'metadata': {'generateName': name, 'namespace': 'cblip-tasks',
                    'labels': {'app': 'cblip-tasks', 'cblip.io/owner': 'CBLIP'}},
       'spec': {'backoffLimit': 0, 'activeDeadlineSeconds': 90, 'ttlSecondsAfterFinished': 3600,
         'template': {'metadata': {'labels': {'app': 'cblip-tasks', 'component': 'worker'}},
           'spec': {'restartPolicy': 'Never', 'automountServiceAccountToken': False,
             'containers': [{'name': 'storage-check', 'image': client_image, 'imagePullPolicy': 'Never',
               'command': ['/bin/sh', '-c', script],
-              'env': [{'name': 'MINIO_ROOT_USER', 'valueFrom': {'secretKeyRef': {
-                         'name': 'object-store-smoke-'+suffix, 'key': 'root-user'}}},
-                      {'name': 'MINIO_ROOT_PASSWORD', 'valueFrom': {'secretKeyRef': {
-                         'name': 'object-store-smoke-'+suffix, 'key': 'root-password'}}},
+              'env': [{'name': name, 'valueFrom': {'secretKeyRef': {'name': secret_name, 'key': key}}}
+                      for name, key in credentials.items()] + [
                       {'name': 'HOME', 'value': '/tmp'},
                       {'name': 'GOMEMLIMIT', 'value': '192MiB'}],
               'resources': {'requests': {'cpu': '25m', 'memory': '32Mi'},
@@ -98,6 +107,31 @@ printf 'PASS: authenticated S3 write and read\n'
               'securityContext': {'allowPrivilegeEscalation': False,
                                   'capabilities': {'drop': ['ALL']},
                                   'seccompProfile': {'type': 'RuntimeDefault'}}}]}}}}
+
+
+def run_client_job(job, secret_name, values):
+    namespace = job['metadata']['namespace']
+    secret = {'apiVersion': 'v1', 'kind': 'Secret',
+              'metadata': {'name': secret_name, 'namespace': namespace,
+                           'labels': {'app': 'cblip-tasks', 'cblip.io/owner': 'CBLIP'}},
+              'type': 'Opaque',
+              'data': {key: base64.b64encode(value.encode()).decode() for key, value in values.items()}}
+    kubectl('create', '-f', '-', body=json.dumps(secret))
+    try:
+        resource = kubectl('create', '-f', '-', '-o', 'name', body=json.dumps(job))
+        for _ in range(45):
+            status = json.loads(kubectl('-n', namespace, 'get', resource, '-o', 'json')).get('status', {})
+            for condition in status.get('conditions', []):
+                if condition['status'] != 'True':
+                    continue
+                if condition['type'] == 'Complete':
+                    return
+                if condition['type'] in {'Failed', 'FailureTarget'}:
+                    raise RuntimeError('MinIO client job failed. Inspect ' + namespace + '/' + resource)
+            time.sleep(2)
+        raise RuntimeError('MinIO client job did not complete. Inspect ' + namespace + '/' + resource)
+    finally:
+        kubectl('-n', namespace, 'delete', 'secret', secret_name, '--ignore-not-found=true')
 
 
 def preflight():
@@ -229,18 +263,8 @@ def main():
     kubectl('-n', namespace, 'rollout', 'status', 'deployment/minio', '--timeout=120s')
     suffix = secrets.token_hex(8)
     smoke_secret_name = 'object-store-smoke-'+suffix
-    smoke_secret = {'apiVersion': 'v1', 'kind': 'Secret',
-                    'metadata': {'name': smoke_secret_name, 'namespace': 'cblip-tasks',
-                                 'labels': {'app': 'cblip-tasks', 'cblip.io/owner': 'CBLIP'}},
-                    'type': 'Opaque',
-                    'data': {'root-user': base64.b64encode(root_user.encode()).decode(),
-                             'root-password': base64.b64encode(root_password.encode()).decode()}}
-    kubectl('create', '-f', '-', body=json.dumps(smoke_secret))
-    try:
-        job = kubectl('create', '-f', '-', '-o', 'name', body=json.dumps(smoke_job(mc_image, suffix)))
-        kubectl('-n', 'cblip-tasks', 'wait', job, '--for=condition=complete', '--timeout=100s')
-    finally:
-        kubectl('-n', 'cblip-tasks', 'delete', 'secret', smoke_secret_name, '--ignore-not-found=true')
+    run_client_job(smoke_job(mc_image, suffix), smoke_secret_name,
+                   {'root-user': root_user, 'root-password': root_password})
     marker_record = {'owner': 'CBLIP', 'release': release,
                      'image': image, 'image_id': image_id,
                      'declared_persistent_volume': '64Gi',
