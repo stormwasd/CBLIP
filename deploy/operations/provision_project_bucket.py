@@ -73,11 +73,11 @@ mc cp /tmp/check.txt "project/$bucket/$key" >/dev/null
 test "$(mc cat "project/$bucket/$key")" = CBLIP_PROJECT_STORAGE_OK
 expect_denied() {{
   if result=$("$@" 2>&1); then echo 'Cross-project access unexpectedly allowed' >&2; exit 1; fi
-  case "$result" in *'Access Denied'*|*'Access denied'*|*'access denied'*|*'AccessDenied'*) ;;
+  case "$result" in *'Access Denied'*|*'Access denied'*|*'access denied'*|*'AccessDenied'*|*'not authorized'*|*'permission denied'*|*'Insufficient permissions'*) ;;
     *) echo 'Could not confirm cross-project access denial' >&2; exit 1 ;; esac
 }}
-expect_denied mc cat "project/$peer/$key"
-expect_denied mc cp /tmp/check.txt "project/$peer/$key"
+expect_denied mc --json cat "project/$peer/$key"
+expect_denied mc --json cp /tmp/check.txt "project/$peer/$key"
 mc rm "project/$bucket/$key" >/dev/null
 printf 'PASS: project bucket quota, authenticated read/write and cross-bucket denial\n'
 """
