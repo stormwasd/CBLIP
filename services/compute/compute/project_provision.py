@@ -20,6 +20,14 @@ def require_runtime(settings, project):
         raise DomainError(409, 'PROJECT_NOT_READY', 'Project runtime is not configured')
 
 
+def object_storage_view(project):
+    if not project.owner_username:
+        return None
+    if project.object_storage_quota_gib is None:
+        return {'provider': 'minio', 'state': 'PENDING'}
+    return {'provider': 'minio', 'state': 'READY', 'quota_gib': project.object_storage_quota_gib}
+
+
 def register(app, settings, identity, write, cached, remember):
     @app.post('/api/v1/projects', status_code=201, tags=['projects'])
     def create_project(body: ProjectCreate, request: Request, actor=Depends(identity),

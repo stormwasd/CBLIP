@@ -28,6 +28,11 @@ def migrate_personal_projects(connection):
         connection.execute(text('ALTER TABLE projects ADD CONSTRAINT uq_project_owner_name UNIQUE (owner_username, name_key)'))
 
 
+def migrate_project_storage(connection):
+    if not any(column['name']=='object_storage_quota_gib' for column in inspect(connection).get_columns('projects')):
+        connection.execute(text('ALTER TABLE projects ADD COLUMN object_storage_quota_gib INT NULL'))
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--upgrade-environment',action='store_true',help='Explicitly replace the registered runtime only with no active bindings or executions')
@@ -49,6 +54,8 @@ def main():
                     model.__table__.create(connection,checkfirst=True)
                 if '0006' not in versions:
                     migrate_personal_projects(connection)
+                if '0007' not in versions:
+                    migrate_project_storage(connection)
             connection.commit()
             with settings.session() as session,session.begin():
                 versions=set(session.scalars(select(Migration.version)))

@@ -185,7 +185,7 @@ def main():
     pod['restartPolicy']='Never';pod['containers']=[dict(pod['containers'][0],name='migrate',command=['python','-m','compute.migrate','--upgrade-environment'],volumeMounts=common_mounts)]
     pod['volumes']=common_volumes
     pod['automountServiceAccountToken']=False;pod.pop('serviceAccountName',None)
-    resources.append({'apiVersion':'batch/v1','kind':'Job','metadata':{'name':'schema-0006','namespace':namespace},
+    resources.append({'apiVersion':'batch/v1','kind':'Job','metadata':{'name':'schema-0007','namespace':namespace},
                      'spec':{'backoffLimit':1,'activeDeadlineSeconds':120,'template':{'spec':pod}}})
     for suffix in ('a','b'):
         resources.append({'apiVersion':'networking.k8s.io/v1','kind':'NetworkPolicy',

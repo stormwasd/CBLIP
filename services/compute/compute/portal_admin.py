@@ -8,6 +8,7 @@ from sqlalchemy import select
 from .domain import DomainError, audit
 from .models import PortalAccount, Project
 from .portal_accounts import PASSWORD_ACTIONS, USERNAME_PATTERN, password_fields, revoke_sessions
+from .project_provision import object_storage_view
 from .schemas import StrictModel
 
 
@@ -59,7 +60,7 @@ def register(app,settings,identity,write):
             return {'items':[account_view(row) for row in rows[:limit]],
                     'next_cursor':rows[limit-1].username if len(rows)>limit else None,
                     'projects':[{'id':p.id,'display_name':p.display_name,'owner_username':p.owner_username,
-                                 'state':p.provision_state} for p in projects]}
+                                 'state':p.provision_state,'object_storage':object_storage_view(p)} for p in projects]}
 
     @app.post('/api/v1/admin/accounts',status_code=201)
     def create_account(body:AccountCreate,request:Request,actor=Depends(administrator)):

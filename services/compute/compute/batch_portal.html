@@ -51,7 +51,7 @@
       </div>
       <div id="workspace" hidden>
         <div class="page-heading" id="workspaceHeading"><div class="eyebrow">PROJECT SCRIPTS</div><h1>脚本与计算</h1><p>把脚本保存到项目，再提交运行并查看执行情况。</p></div>
-        <section class="panel content-section" id="workspaceSection" aria-labelledby="scriptHeading"><div class="section-title"><div><h2 id="scriptHeading">项目脚本</h2><p>先选择项目，再上传或运行脚本。</p></div><span id="runtimeTag" class="project-tag"></span></div><div id="runtimeNotice" class="runtime-notice" role="status" hidden><span class="notice-icon" aria-hidden="true">i</span><span><strong>项目运行环境待配置</strong>脚本可以上传并保存在项目中。独立运行环境配置完成后，才能提交计算任务。</span></div><div class="grid"><div class="row"><label for="project">当前项目</label><select id="project"></select></div><div class="row" id="uploadPanel"><label for="files">批量上传 Python 脚本</label><div class="file-input-wrap"><input id="files" type="file" accept=".py,text/x-python" multiple><p class="hint">支持多个 .py 文件。上传同名脚本会更新版本。</p><ol id="fileList" class="file-list"></ol><button id="upload" type="button" class="secondary" style="margin-top:10px">保存到项目</button></div></div></div><fieldset><legend id="scriptLegend" class="field-label">已保存脚本</legend><p id="fileHint" class="hint"></p><div id="savedScripts" class="script-list"></div><ol id="runOrder" class="run-order"></ol></fieldset><div id="runControls" class="run-controls" hidden><div class="grid"><div class="row"><label for="batchName">本次运行名称</label><input id="batchName" type="text" maxlength="200" placeholder="例如：每日数据处理"></div><div class="row"><label for="seconds">单个脚本最长运行时间（秒）</label><input id="seconds" type="number" min="1" step="1" value="60"><div id="timeHint" class="hint"></div></div><div class="row"><label for="profile">计算资源规格</label><select id="profile"></select><div id="resourceHint" class="hint"></div></div></div><label class="check-line"><input id="stopOnFailure" type="checkbox" checked>任一脚本失败后停止后续脚本</label><button id="submit" disabled>提交运行</button></div><p id="submitMessage" class="message" role="status"></p></section>
+        <section class="panel content-section" id="workspaceSection" aria-labelledby="scriptHeading"><div class="section-title"><div><h2 id="scriptHeading">项目脚本</h2><p>先选择项目，再上传或运行脚本。</p></div><span id="runtimeTag" class="project-tag"></span></div><div id="runtimeNotice" class="runtime-notice" role="status" hidden><span class="notice-icon" aria-hidden="true">i</span><span><strong>项目运行环境待配置</strong><span id="runtimeDetail">独立 Kernel 开通后可提交任务。</span></span></div><div class="grid"><div class="row"><label for="project">当前项目</label><select id="project"></select></div><div class="row" id="uploadPanel"><label for="files">批量上传 Python 脚本</label><div class="file-input-wrap"><input id="files" type="file" accept=".py,text/x-python" multiple><p class="hint">支持多个 .py 文件。上传同名脚本会更新版本。</p><ol id="fileList" class="file-list"></ol><button id="upload" type="button" class="secondary" style="margin-top:10px">保存到项目</button></div></div></div><fieldset><legend id="scriptLegend" class="field-label">已保存脚本</legend><p id="fileHint" class="hint"></p><div id="savedScripts" class="script-list"></div><ol id="runOrder" class="run-order"></ol></fieldset><div id="runControls" class="run-controls" hidden><div class="grid"><div class="row"><label for="batchName">本次运行名称</label><input id="batchName" type="text" maxlength="200" placeholder="例如：每日数据处理"></div><div class="row"><label for="seconds">单个脚本最长运行时间（秒）</label><input id="seconds" type="number" min="1" step="1" value="60"><div id="timeHint" class="hint"></div></div><div class="row"><label for="profile">计算资源规格</label><select id="profile"></select><div id="resourceHint" class="hint"></div></div></div><label class="check-line"><input id="stopOnFailure" type="checkbox" checked>任一脚本失败后停止后续脚本</label><button id="submit" disabled>提交运行</button></div><p id="submitMessage" class="message" role="status"></p></section>
         <section class="panel content-section" id="runs" aria-labelledby="runsHeading"><div class="table-actions"><div class="section-title" style="margin:0"><div><h2 id="runsHeading">运行记录</h2><p>查看脚本状态、输出摘要和任务文件。</p></div></div><button id="refresh" class="secondary" type="button">刷新</button></div><div class="table-wrap"><table><thead><tr><th>运行名称</th><th>状态</th><th>脚本进度</th><th>脚本结果</th><th>任务</th></tr></thead><tbody id="batches"></tbody></table></div><div id="listMessage" class="message"></div></section>
       </div>
     </div>
@@ -203,6 +203,10 @@ async function loadScripts(){
     el('runtimeTag').textContent=runtimeReady?'计算环境已就绪':'运行环境待配置';
     el('runtimeTag').className='project-tag'+(runtimeReady?' ready':'');
     const canRun=runtimeReady&&permissions.includes('tasks:execute');
+    const storage=data.object_storage;
+    el('runtimeDetail').textContent=storage?.state==='READY'
+      ? `MinIO 对象存储已分配，配额 ${storage.quota_gib} GiB。独立 Kernel 开通后可提交任务。`
+      : '可上传并保存脚本。MinIO 存储和独立 Kernel 由平台运维开通后，可提交任务。';
     el('runtimeNotice').hidden=runtimeReady;
     el('runControls').hidden=!canRun;
     el('fileHint').hidden=!canRun;
@@ -300,6 +304,9 @@ function fillAccount(account){
   el('grants').querySelectorAll('label').forEach(label=>label.remove());
   for(const project of adminProjects){
     const label=document.createElement('label');label.textContent=project.display_name+(project.owner_username?' · '+project.owner_username:'')+(project.state==='PROVISIONING'?' · 运行环境待配置':'');
+    if(project.object_storage?.state==='READY'){
+      label.title='MinIO 配额 '+project.object_storage.quota_gib+' GiB';
+    }
     const select=document.createElement('select');select.dataset.project=project.id;
     for(const [value,name] of [['','无权限'],['read','仅查看'],['edit','查看和上传'],['run','查看和运行'],['edit-run','查看、上传和运行']])select.add(new Option(name,value));
     select.value=account?.projects[project.id]||'';

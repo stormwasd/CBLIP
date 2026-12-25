@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from .domain import TERMINAL_TASKS, DomainError, audit, digest, task_view
 from .models import Execution, Notebook, PortalAccount, Project, ProjectScript, ScriptBatch, Task, uid, now
 from .portal_accounts import actor_for
-from .project_provision import require_runtime, runtime_ready
+from .project_provision import object_storage_view, require_runtime, runtime_ready
 from .schemas import ScriptBatchCreate, ScriptUpload, StrictModel
 
 
@@ -89,7 +89,8 @@ def register(app,settings,identity,allowed,write,cached,remember,project_lock):
             rows=session.execute(select(ProjectScript.name_key,ProjectScript.name,ProjectScript.revision)
                                  .where(ProjectScript.project_id==project_id).order_by(ProjectScript.name)).all()
             return {'items':[{'id':row.name_key,'name':row.name,'revision':row.revision} for row in rows],
-                    'runtime_ready':runtime_ready(settings,project)}
+                    'runtime_ready':runtime_ready(settings,project),
+                    'object_storage':object_storage_view(project)}
 
     @app.post('/api/v1/projects/{project_id}/scripts')
     def upload_scripts(project_id:str,body:SaveScripts,request:Request,actor=Depends(identity),

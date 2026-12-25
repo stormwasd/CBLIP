@@ -46,6 +46,33 @@ def verify_project(project_id):
         raise RuntimeError('The personal project does not exist in this installation')
 
 
+def record_storage_in_workbench(project_id, quota):
+    script = '''
+import sys
+from compute.domain import audit
+from compute.models import Project
+from compute.settings import Settings
+
+settings = Settings()
+project_id, quota = sys.argv[1], int(sys.argv[2])
+with settings.session() as session, session.begin():
+    project = session.get(Project, project_id, with_for_update=True)
+    if not project or not project.owner_username:
+        raise RuntimeError('Expected a personal project')
+    if project.object_storage_quota_gib not in {None, quota}:
+        raise RuntimeError('Project storage quota changed concurrently')
+    if project.object_storage_quota_gib is None:
+        project.object_storage_quota_gib = quota
+        audit(session, 'operator', 'PROJECT_OBJECT_STORAGE_READY', 'storage-' + project_id,
+              project_id=project_id, quota_gib=quota)
+print('PROJECT_STORAGE_RECORDED')
+'''
+    result = kubectl('-n', 'cblip-tasks', 'exec', 'deployment/worker', '--',
+                     'python', '-c', script, project_id, str(quota))
+    if result != 'PROJECT_STORAGE_RECORDED':
+        raise RuntimeError('Could not confirm the verified storage allocation in MySQL')
+
+
 def provision_script(bucket, quota, suffix):
     policy = json.dumps(bucket_policy(bucket), separators=(',', ':'))
     return minio_alias('admin', 'MINIO_ROOT_USER', 'MINIO_ROOT_PASSWORD') + f"""
@@ -125,6 +152,7 @@ def provision(project_id, quota):
             save_record(record, {**data, 'state': 'CHECK_FAILED'})
             raise
         save_record(record, {**data, 'state': 'READY'})
+        record_storage_in_workbench(project_id, quota)
     print(json.dumps({'project_id': project_id, 'bucket': bucket, 'quota_gib': quota, 'storage': 'READY'}))
 
 

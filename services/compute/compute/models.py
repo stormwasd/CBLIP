@@ -7,7 +7,7 @@ from sqlalchemy.dialects.mysql import DATETIME, LONGTEXT
 from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
-SCHEMA_VERSIONS=frozenset({'0001','0002','0003','0004','0005','0006'})
+SCHEMA_VERSIONS=frozenset({'0001','0002','0003','0004','0005','0006','0007'})
 
 
 def now():
@@ -36,6 +36,7 @@ class Project(Base):
     owner_username=Column(String(63))
     name_key=Column(String(64))
     provision_state=Column(String(24), nullable=False, server_default='READY')
+    object_storage_quota_gib=Column(Integer)
     __table_args__=(UniqueConstraint('owner_username','name_key',name='uq_project_owner_name'),)
 
 

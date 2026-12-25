@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 
 from compute.api import create_app
-from compute.migrate import migrate_personal_projects
+from compute.migrate import migrate_personal_projects, migrate_project_storage
 from compute.models import (Base, Execution, Migration, Project, SCHEMA_VERSIONS, ScriptBatch, SystemState, Task, now)
 from compute.models import Binding, Operation
 from compute.settings import Settings
@@ -45,6 +45,7 @@ def settings():
     Base.metadata.create_all(instance.engine)
     with instance.engine.begin() as connection:
         migrate_personal_projects(connection)
+        migrate_project_storage(connection)
     with instance.session() as s,s.begin():
         for version in SCHEMA_VERSIONS:
             if not s.get(Migration,version):s.add(Migration(version=version))

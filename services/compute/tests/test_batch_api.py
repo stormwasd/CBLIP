@@ -267,12 +267,19 @@ def test_personal_project_is_private_and_can_store_scripts_before_runtime_is_rea
         uploaded=owner.post(path+'/scripts',json=scripts,headers=upload_key)
         assert uploaded.status_code==200,uploaded.text
         library=owner.get(path+'/scripts').json()
-        assert library=={**uploaded.json(),'runtime_ready':False}
+        assert library=={**uploaded.json(),'runtime_ready':False,
+                         'object_storage':{'provider':'minio','state':'PENDING'}}
         script=library['items'][0]
         denied=owner.post(path+'/runs',json={'display_name':'test','resource_policy_id':'default-v1',
             'max_execution_seconds':60,'scripts':[{'id':script['id'],'revision':script['revision']}]},
             headers={'Idempotency-Key':'run-waiting-project'})
         assert denied.status_code==409 and denied.json()['code']=='PROJECT_NOT_READY'
+        with settings.session() as session, session.begin():
+            session.get(Project,project['id']).object_storage_quota_gib=1
+        library=owner.get(path+'/scripts').json()
+        assert library['object_storage']=={'provider':'minio','state':'READY','quota_gib':1}
+        assert library['runtime_ready'] is False
+        assert other.get(path+'/scripts').status_code==404
         assert owner.get('/api/v1/batches').json()['items']==[]
         account_path='/api/v1/admin/accounts/another-user'
         assert admin.patch(account_path,json={'projects':{project['id']:'read'}}).status_code==200
