@@ -1,0 +1,251 @@
+"""Install the CBLIP-owned MinIO object store on the data disk and in K3s."""
+import base64
+import json
+import os
+import secrets
+import shutil
+import subprocess
+from pathlib import Path
+
+from reconcile_local import ROOT, k, run
+
+
+HOST_DATA = Path('/data/cubelet/cblip-runtime/data/object-store')
+MARKER = '.cblip-object-store'
+MINIMUM_FREE_BYTES = 72 * 1024**3
+
+
+def run_checked(*args, body=None, timeout=90):
+    result = subprocess.run(args, input=body, text=True, capture_output=True, timeout=timeout)
+    if result.returncode:
+        raise RuntimeError('CBLIP object-store operation failed: ' + ' '.join(args[:5]) +
+                           '; ' + result.stderr[-400:])
+    return result.stdout.strip()
+
+
+def private_value(path, minimum=32, generate=None):
+    if path.is_symlink():
+        raise RuntimeError('Object-store secret path must not be a symbolic link')
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if not path.exists():
+        value = generate() if generate else secrets.token_urlsafe(36)
+        path.write_text(value + '\n', encoding='utf-8')
+        path.chmod(0o600)
+    value = path.read_text(encoding='utf-8').strip()
+    if len(value) < minimum:
+        raise RuntimeError('Object-store credential is shorter than its required minimum')
+    return value
+
+
+def kubectl(*args, body=None):
+    command = ['docker', 'exec', *(['-i'] if body is not None else []),
+               'cblip-runtime-k3s', 'kubectl', *args]
+    return run_checked(*command, body=body, timeout=120)
+
+
+def object_store_image():
+    info = json.loads(run_checked('docker', 'image', 'inspect', 'minio/minio:latest'))[0]
+    image_id = info['Id']
+    reference = 'cblip-minio:' + image_id.removeprefix('sha256:')[:16]
+    run_checked('docker', 'tag', image_id, reference)
+    producer = subprocess.Popen(['docker', 'save', reference], stdout=subprocess.PIPE)
+    try:
+        receiver = subprocess.run(['docker', 'exec', '-i', 'cblip-runtime-k3s', 'ctr', 'images', 'import', '-'],
+                                  stdin=producer.stdout, capture_output=True, timeout=240)
+        if receiver.returncode:
+            raise RuntimeError('Could not import the CBLIP MinIO image into K3s')
+    finally:
+        producer.stdout.close()
+        if producer.wait() != 0:
+            raise RuntimeError('Could not export the CBLIP MinIO image')
+    return reference, image_id
+
+
+def client_image():
+    info = json.loads(run_checked('docker', 'image', 'inspect', 'minio/mc:latest'))[0]
+    image_id = info['Id']
+    reference = 'cblip-minio-client:' + image_id.removeprefix('sha256:')[:16]
+    run_checked('docker', 'tag', image_id, reference)
+    producer = subprocess.Popen(['docker', 'save', reference], stdout=subprocess.PIPE)
+    try:
+        receiver = subprocess.run(['docker', 'exec', '-i', 'cblip-runtime-k3s', 'ctr', 'images', 'import', '-'],
+                                  stdin=producer.stdout, capture_output=True, timeout=180)
+        if receiver.returncode:
+            raise RuntimeError('Could not import the CBLIP MinIO client image into K3s')
+    finally:
+        producer.stdout.close()
+        if producer.wait() != 0:
+            raise RuntimeError('Could not export the CBLIP MinIO client image')
+    return reference, image_id
+
+
+def smoke_job(client_image, suffix):
+    script = ('set -eu; mc alias set cblip http://minio-s3.cblip-object-store.svc:9000 '
+              '"$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"; '
+              'mc ready cblip; bucket=cblip-install-check-' + suffix + '; '
+              'printf CBLIP_MINIO_OK | mc pipe "cblip/$bucket/check.txt"; '
+              'test "$(mc cat "cblip/$bucket/check.txt")" = CBLIP_MINIO_OK; '
+              'mc rm "cblip/$bucket/check.txt"; mc rb "cblip/$bucket"')
+    return {'apiVersion': 'batch/v1', 'kind': 'Job',
+      'metadata': {'generateName': 'minio-storage-check-', 'namespace': 'cblip-object-store',
+                   'labels': {'app': 'cblip-object-store', 'cblip.io/owner': 'CBLIP'}},
+      'spec': {'backoffLimit': 0, 'activeDeadlineSeconds': 90, 'ttlSecondsAfterFinished': 3600,
+        'template': {'metadata': {'labels': {'app': 'cblip-object-store', 'component': 'storage-check'}},
+          'spec': {'restartPolicy': 'Never', 'automountServiceAccountToken': False,
+            'containers': [{'name': 'storage-check', 'image': client_image, 'imagePullPolicy': 'Never',
+              'command': ['/bin/sh', '-c', script],
+              'env': [{'name': 'MINIO_ROOT_USER', 'valueFrom': {'secretKeyRef': {
+                         'name': 'object-store-root', 'key': 'root-user'}}},
+                      {'name': 'MINIO_ROOT_PASSWORD', 'valueFrom': {'secretKeyRef': {
+                         'name': 'object-store-root', 'key': 'root-password'}}}],
+              'resources': {'requests': {'cpu': '25m', 'memory': '32Mi'},
+                            'limits': {'cpu': '250m', 'memory': '128Mi'}},
+              'securityContext': {'allowPrivilegeEscalation': False,
+                                  'capabilities': {'drop': ['ALL']},
+                                  'seccompProfile': {'type': 'RuntimeDefault'}}}]}}}}
+
+
+def preflight():
+    if run('git', 'branch', '--show-current') != 'dev':
+        raise RuntimeError('Install the CBLIP object store from dev')
+    if run('git', 'status', '--porcelain', '--untracked-files=no'):
+        raise RuntimeError('Commit tracked changes before installing the object store')
+    if not HOST_DATA.parent.is_dir() or HOST_DATA.parent.is_symlink():
+        raise RuntimeError('Expected CBLIP data directory is missing or unsafe')
+    HOST_DATA.parent.resolve(strict=True)
+    if HOST_DATA.exists():
+        if HOST_DATA.is_symlink() or not (HOST_DATA / MARKER).is_file():
+            raise RuntimeError('Refuse adopting an unmarked object-store directory')
+    else:
+        if shutil.disk_usage(HOST_DATA.parent).free < MINIMUM_FREE_BYTES:
+            raise RuntimeError('CBLIP data disk needs at least 72 GiB free for object storage')
+    if (HOST_DATA / MARKER).exists() and (HOST_DATA / MARKER).read_text().strip() != 'CBLIP':
+        raise RuntimeError('Object-store ownership marker is invalid')
+    run_checked('docker', 'image', 'inspect', 'minio/minio:latest')
+    run_checked('docker', 'image', 'inspect', 'minio/mc:latest')
+
+
+def manifest(image):
+    namespace = 'cblip-object-store'
+    pv_name = 'cblip-object-store-data'
+    pvc_name = 'object-data'
+    ns = {'apiVersion': 'v1', 'kind': 'Namespace',
+          'metadata': {'name': namespace, 'labels': {'app': 'cblip-object-store',
+                                                     'cblip.io/owner': 'CBLIP'}}}
+    pv = {'apiVersion': 'v1', 'kind': 'PersistentVolume',
+          'metadata': {'name': pv_name, 'labels': {'app': 'cblip-object-store',
+                                                   'cblip.io/owner': 'CBLIP'}},
+          'spec': {'capacity': {'storage': '64Gi'}, 'accessModes': ['ReadWriteOnce'],
+                   'storageClassName': '', 'persistentVolumeReclaimPolicy': 'Retain',
+                   'claimRef': {'namespace': namespace, 'name': pvc_name},
+                   'hostPath': {'path': '/cblip-storage/object-store', 'type': 'Directory'}}}
+    pvc = {'apiVersion': 'v1', 'kind': 'PersistentVolumeClaim',
+           'metadata': {'name': pvc_name, 'namespace': namespace,
+                        'labels': {'app': 'cblip-object-store', 'cblip.io/owner': 'CBLIP'}},
+           'spec': {'accessModes': ['ReadWriteOnce'], 'storageClassName': '',
+                    'volumeName': pv_name, 'resources': {'requests': {'storage': '64Gi'}}}}
+    deployment = {'apiVersion': 'apps/v1', 'kind': 'Deployment',
+      'metadata': {'name': 'minio', 'namespace': namespace,
+                   'labels': {'app': 'cblip-object-store', 'cblip.io/owner': 'CBLIP'}},
+      'spec': {'replicas': 1, 'strategy': {'type': 'Recreate'},
+        'selector': {'matchLabels': {'app': 'cblip-object-store', 'component': 'minio'}},
+        'template': {'metadata': {'labels': {'app': 'cblip-object-store', 'component': 'minio'}},
+          'spec': {'securityContext': {'runAsUser': 1000, 'runAsGroup': 1000, 'fsGroup': 1000,
+                                       'runAsNonRoot': True},
+            'containers': [{'name': 'minio', 'image': image, 'imagePullPolicy': 'Never',
+              'args': ['server', '/data', '--address', ':9000', '--console-address', ':9001'],
+              'env': [{'name': 'MINIO_ROOT_USER', 'valueFrom': {'secretKeyRef': {
+                            'name': 'object-store-root', 'key': 'root-user'}}},
+                      {'name': 'MINIO_ROOT_PASSWORD', 'valueFrom': {'secretKeyRef': {
+                            'name': 'object-store-root', 'key': 'root-password'}}},
+                      {'name': 'MINIO_UPDATE', 'value': 'off'}],
+              'ports': [{'name': 's3', 'containerPort': 9000}],
+              'resources': {'requests': {'cpu': '100m', 'memory': '256Mi'},
+                            'limits': {'cpu': '1', 'memory': '1Gi'}},
+              'readinessProbe': {'httpGet': {'path': '/minio/health/ready', 'port': 9000},
+                                 'periodSeconds': 5, 'failureThreshold': 12},
+              'livenessProbe': {'httpGet': {'path': '/minio/health/live', 'port': 9000},
+                                'periodSeconds': 10, 'failureThreshold': 6},
+              'securityContext': {'allowPrivilegeEscalation': False,
+                                  'capabilities': {'drop': ['ALL']},
+                                  'seccompProfile': {'type': 'RuntimeDefault'}},
+              'volumeMounts': [{'name': 'data', 'mountPath': '/data'}]}],
+            'volumes': [{'name': 'data', 'persistentVolumeClaim': {'claimName': pvc_name}}],
+            'terminationGracePeriodSeconds': 45}}}}
+    service = {'apiVersion': 'v1', 'kind': 'Service',
+      'metadata': {'name': 'minio-s3', 'namespace': namespace,
+                   'labels': {'app': 'cblip-object-store', 'cblip.io/owner': 'CBLIP'}},
+      'spec': {'type': 'ClusterIP',
+               'selector': {'app': 'cblip-object-store', 'component': 'minio'},
+               'ports': [{'name': 's3', 'port': 9000, 'targetPort': 9000}]}}
+    network = {'apiVersion': 'networking.k8s.io/v1', 'kind': 'NetworkPolicy',
+      'metadata': {'name': 'minio-s3-private', 'namespace': namespace,
+                   'labels': {'app': 'cblip-object-store', 'cblip.io/owner': 'CBLIP'}},
+      'spec': {'podSelector': {'matchLabels': {'component': 'minio'}},
+               'policyTypes': ['Ingress'],
+               'ingress': [{'from': [{'namespaceSelector': {
+                 'matchLabels': {'kubernetes.io/metadata.name': 'cblip-tasks'}},
+                 'podSelector': {'matchLabels': {'app': 'cblip-tasks',
+                   'component': 'api'}}},
+                 {'namespaceSelector': {'matchLabels': {
+                   'kubernetes.io/metadata.name': 'cblip-tasks'}},
+                  'podSelector': {'matchLabels': {'app': 'cblip-tasks',
+                    'component': 'worker'}}},
+                 {'namespaceSelector': {'matchLabels': {
+                   'kubernetes.io/metadata.name': 'cblip-tasks'}},
+                  'podSelector': {'matchLabels': {'app': 'cblip-tasks',
+                    'component': 'kernel'}}},
+                 {'podSelector': {'matchLabels': {'app': 'cblip-object-store',
+                   'component': 'storage-check'}}}],
+                 'ports': [{'protocol': 'TCP', 'port': 9000}]}]}}
+    return [ns, pv, pvc, deployment, service, network]
+
+
+def main():
+    preflight()
+    release = run('git', 'rev-parse', '--short=12', 'HEAD')
+    user_file = ROOT / '.deploy/compute/secrets/object-store/root-user'
+    password_file = ROOT / '.deploy/compute/secrets/object-store/root-password'
+    root_user = private_value(user_file, minimum=16, generate=lambda: secrets.token_hex(10))
+    root_password = private_value(password_file)
+    user_file.parent.chmod(0o700)
+    HOST_DATA.mkdir(mode=0o700, exist_ok=True)
+    marker = HOST_DATA / MARKER
+    if not marker.exists():
+        marker.write_text('CBLIP\n', encoding='ascii')
+        marker.chmod(0o600)
+    run_checked('sudo', 'chown', '1000:1000', str(HOST_DATA))
+    image, image_id = object_store_image()
+    mc_image, mc_image_id = client_image()
+    namespace = 'cblip-object-store'
+    ns_object = {'apiVersion': 'v1', 'kind': 'Namespace',
+                 'metadata': {'name': namespace,
+                              'labels': {'app': 'cblip-object-store', 'cblip.io/owner': 'CBLIP'}}}
+    kubectl('apply', '-f', '-', body=json.dumps(ns_object))
+    secret = {'apiVersion': 'v1', 'kind': 'Secret',
+              'metadata': {'name': 'object-store-root', 'namespace': namespace,
+                           'labels': {'app': 'cblip-object-store', 'cblip.io/owner': 'CBLIP'}},
+              'type': 'Opaque',
+              'data': {'root-user': base64.b64encode(root_user.encode()).decode(),
+                       'root-password': base64.b64encode(root_password.encode()).decode()}}
+    kubectl('apply', '-f', '-', body=json.dumps(secret))
+    resources = {'apiVersion': 'v1', 'kind': 'List', 'items': manifest(image)[1:]}
+    kubectl('apply', '-f', '-', body=json.dumps(resources))
+    kubectl('-n', namespace, 'rollout', 'status', 'deployment/minio', '--timeout=120s')
+    job = kubectl('create', '-f', '-', '-o', 'name', body=json.dumps(smoke_job(mc_image, release)))
+    kubectl('-n', namespace, 'wait', job, '--for=condition=complete', '--timeout=100s')
+    marker_record = {'owner': 'CBLIP', 'release': release,
+                     'image': image, 'image_id': image_id,
+                     'declared_persistent_volume': '64Gi',
+                     'client_image': mc_image, 'client_image_id': mc_image_id,
+                     'data_directory': str(HOST_DATA)}
+    release_file = ROOT / '.deploy/compute/object-store-release.json'
+    release_file.write_text(json.dumps(marker_record, indent=2) + '\n', encoding='utf-8')
+    release_file.chmod(0o600)
+    print(json.dumps({'status': 'READY', 'service': 'minio-s3.cblip-object-store.svc:9000',
+                      'declared_persistent_volume': '64Gi',
+                      'data_disk_free': str(shutil.disk_usage(HOST_DATA).free)}))
+
+
+if __name__ == '__main__':
+    main()
