@@ -57,8 +57,8 @@ mc mb --ignore-existing "admin/$bucket"
 mc quota set "admin/$bucket" --size {quota}GiB
 mc admin policy create admin "$bucket" /tmp/project-policy.json
 mc admin user add admin "$PROJECT_ACCESS_KEY" "$PROJECT_SECRET_KEY" >/dev/null
-if ! mc admin policy attach admin "$bucket" --user "$PROJECT_ACCESS_KEY" > /tmp/attach-log 2>&1; then
-  grep -qi 'no net effect' /tmp/attach-log || exit 1
+if ! result=$(mc admin policy attach admin "$bucket" --user "$PROJECT_ACCESS_KEY" 2>&1); then
+  case "$result" in *'no net effect'*) ;; *) echo 'Could not attach project policy' >&2; exit 1 ;; esac
 fi
 export MC_HOST_project="http://$PROJECT_ACCESS_KEY:$PROJECT_SECRET_KEY@{ENDPOINT.removeprefix('http://')}"
 mc mb "admin/$peer"
@@ -71,10 +71,13 @@ printf CBLIP_PROJECT_STORAGE_OK > /tmp/check.txt
 mc cp /tmp/check.txt "admin/$peer/$key" >/dev/null
 mc cp /tmp/check.txt "project/$bucket/$key" >/dev/null
 test "$(mc cat "project/$bucket/$key")" = CBLIP_PROJECT_STORAGE_OK
-if mc cat "project/$peer/$key" >/dev/null 2>/tmp/deny; then exit 1; fi
-grep -Eqi 'access denied|accessdenied' /tmp/deny
-if mc cp /tmp/check.txt "project/$peer/$key" >/dev/null 2>/tmp/deny; then exit 1; fi
-grep -Eqi 'access denied|accessdenied' /tmp/deny
+expect_denied() {{
+  if result=$("$@" 2>&1); then echo 'Cross-project access unexpectedly allowed' >&2; exit 1; fi
+  case "$result" in *'Access Denied'*|*'Access denied'*|*'access denied'*|*'AccessDenied'*) ;;
+    *) echo 'Could not confirm cross-project access denial' >&2; exit 1 ;; esac
+}}
+expect_denied mc cat "project/$peer/$key"
+expect_denied mc cp /tmp/check.txt "project/$peer/$key"
 mc rm "project/$bucket/$key" >/dev/null
 printf 'PASS: project bucket quota, authenticated read/write and cross-bucket denial\n'
 """
