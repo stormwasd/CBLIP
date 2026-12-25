@@ -54,7 +54,7 @@ with s.engine.connect() as c:
 print('QUIESCENT')
 '''
     def require_idle():
-        if 'QUIESCENT' not in k('-n', 'cblip-tasks', 'exec', 'deployment/worker', '--', 'python', '-', body=query):
+        if 'QUIESCENT' not in k('-n', 'cblip-tasks', 'exec', '-i', 'deployment/worker', '--', 'python', '-', body=query):
             raise RuntimeError('Cannot verify that the runtime is idle')
 
     require_idle()
