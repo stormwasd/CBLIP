@@ -7,7 +7,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from reconcile_local import ROOT, k, run
+from reconcile_local import ROOT, run
 
 
 HOST_DATA = Path('/data/cubelet/cblip-runtime/data/object-store')
@@ -80,12 +80,23 @@ def client_image():
 
 
 def smoke_job(client_image, suffix):
-    script = ('set -eu; mc alias set cblip http://minio-s3.cblip-object-store.svc:9000 '
-              '"$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"; '
-              'mc ready cblip; bucket=cblip-install-check-' + suffix + '; '
-              'printf CBLIP_MINIO_OK | mc pipe "cblip/$bucket/check.txt"; '
-              'test "$(mc cat "cblip/$bucket/check.txt")" = CBLIP_MINIO_OK; '
-              'mc rm "cblip/$bucket/check.txt"; mc rb "cblip/$bucket"')
+    script = f"""set -eu
+attempt=0
+until mc alias set cblip http://minio-s3.cblip-object-store.svc:9000 \
+    "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null; do
+  attempt=$((attempt + 1))
+  test "$attempt" -lt 10
+  sleep 2
+done
+bucket=cblip-install-check-{suffix}
+mc mb "cblip/$bucket"
+trap 'mc rm "cblip/$bucket/check.txt" >/dev/null 2>&1; mc rb "cblip/$bucket"' EXIT
+mc quota set "cblip/$bucket" --size 16MiB
+mc quota info "cblip/$bucket"
+printf CBLIP_MINIO_OK | mc pipe "cblip/$bucket/check.txt"
+test "$(mc cat "cblip/$bucket/check.txt")" = CBLIP_MINIO_OK
+printf 'PASS: authenticated S3 write and read\n'
+"""
     return {'apiVersion': 'batch/v1', 'kind': 'Job',
       'metadata': {'generateName': 'minio-storage-check-', 'namespace': 'cblip-tasks',
                    'labels': {'app': 'cblip-tasks', 'cblip.io/owner': 'CBLIP'}},
@@ -95,9 +106,9 @@ def smoke_job(client_image, suffix):
             'containers': [{'name': 'storage-check', 'image': client_image, 'imagePullPolicy': 'Never',
               'command': ['/bin/sh', '-c', script],
               'env': [{'name': 'MINIO_ROOT_USER', 'valueFrom': {'secretKeyRef': {
-                         'name': 'object-store-smoke', 'key': 'root-user'}}},
+                         'name': 'object-store-smoke-'+suffix, 'key': 'root-user'}}},
                       {'name': 'MINIO_ROOT_PASSWORD', 'valueFrom': {'secretKeyRef': {
-                         'name': 'object-store-smoke', 'key': 'root-password'}}},
+                         'name': 'object-store-smoke-'+suffix, 'key': 'root-password'}}},
                       {'name': 'HOME', 'value': '/tmp'}],
               'resources': {'requests': {'cpu': '25m', 'memory': '32Mi'},
                             'limits': {'cpu': '250m', 'memory': '128Mi'}},
@@ -214,7 +225,8 @@ def main():
     if not marker.exists():
         marker.write_text('CBLIP\n', encoding='ascii')
         marker.chmod(0o600)
-    run_checked('sudo', 'chown', '1000:1000', str(HOST_DATA))
+    if (HOST_DATA.stat().st_uid, HOST_DATA.stat().st_gid) != (1000, 1000):
+        run_checked('sudo', 'chown', '1000:1000', str(HOST_DATA))
     image, image_id = object_store_image()
     mc_image, mc_image_id = client_image()
     namespace = 'cblip-object-store'
@@ -232,18 +244,20 @@ def main():
     resources = {'apiVersion': 'v1', 'kind': 'List', 'items': manifest(image)[1:]}
     kubectl('apply', '-f', '-', body=json.dumps(resources))
     kubectl('-n', namespace, 'rollout', 'status', 'deployment/minio', '--timeout=120s')
+    suffix = secrets.token_hex(8)
+    smoke_secret_name = 'object-store-smoke-'+suffix
     smoke_secret = {'apiVersion': 'v1', 'kind': 'Secret',
-                    'metadata': {'name': 'object-store-smoke', 'namespace': 'cblip-tasks',
+                    'metadata': {'name': smoke_secret_name, 'namespace': 'cblip-tasks',
                                  'labels': {'app': 'cblip-tasks', 'cblip.io/owner': 'CBLIP'}},
                     'type': 'Opaque',
                     'data': {'root-user': base64.b64encode(root_user.encode()).decode(),
                              'root-password': base64.b64encode(root_password.encode()).decode()}}
-    kubectl('apply', '-f', '-', body=json.dumps(smoke_secret))
+    kubectl('create', '-f', '-', body=json.dumps(smoke_secret))
     try:
-        job = kubectl('create', '-f', '-', '-o', 'name', body=json.dumps(smoke_job(mc_image, release)))
+        job = kubectl('create', '-f', '-', '-o', 'name', body=json.dumps(smoke_job(mc_image, suffix)))
         kubectl('-n', 'cblip-tasks', 'wait', job, '--for=condition=complete', '--timeout=100s')
     finally:
-        kubectl('-n', 'cblip-tasks', 'delete', 'secret', 'object-store-smoke', '--ignore-not-found=true')
+        kubectl('-n', 'cblip-tasks', 'delete', 'secret', smoke_secret_name, '--ignore-not-found=true')
     marker_record = {'owner': 'CBLIP', 'release': release,
                      'image': image, 'image_id': image_id,
                      'declared_persistent_volume': '64Gi',
