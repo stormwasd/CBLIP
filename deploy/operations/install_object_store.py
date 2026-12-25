@@ -97,7 +97,8 @@ def smoke_job(client_image, suffix):
               'env': [{'name': 'MINIO_ROOT_USER', 'valueFrom': {'secretKeyRef': {
                          'name': 'object-store-root', 'key': 'root-user'}}},
                       {'name': 'MINIO_ROOT_PASSWORD', 'valueFrom': {'secretKeyRef': {
-                         'name': 'object-store-root', 'key': 'root-password'}}}],
+                         'name': 'object-store-root', 'key': 'root-password'}}},
+                      {'name': 'HOME', 'value': '/tmp'}],
               'resources': {'requests': {'cpu': '25m', 'memory': '32Mi'},
                             'limits': {'cpu': '250m', 'memory': '128Mi'}},
               'securityContext': {'allowPrivilegeEscalation': False,
