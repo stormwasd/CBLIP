@@ -3,12 +3,36 @@
 Uses the deployed immutable dependency image as the build base. Kernels,
 Jupyter, DB and researchers are not replaced. Refuses active/uncertain work.
 """
+import copy
 import json
 import os
 import subprocess
 from pathlib import Path
 
 from reconcile_local import ROOT, k, obj, run
+
+
+def migrate(api, image, version):
+    namespace = 'cblip-tasks'
+    pod = copy.deepcopy(api['spec']['template']['spec'])
+    inputs = {'config', 'db', 'auth'}
+    pod['volumes'] = [volume for volume in pod['volumes'] if volume['name'] in inputs]
+    pod.update(restartPolicy='Never', automountServiceAccountToken=False)
+    container = pod['containers'][0]
+    pod['containers'] = [container]
+    container.update(name='migrate', image=image, command=['python', '-m', 'compute.migrate'], args=[])
+    container['volumeMounts'] = [mount for mount in container['volumeMounts'] if mount['name'] in inputs]
+    for key in ('readinessProbe', 'livenessProbe', 'startupProbe', 'ports'):
+        container.pop(key, None)
+    manifest = {'apiVersion': 'batch/v1', 'kind': 'Job',
+                'metadata': {'generateName': 'cblip-schema-' + version + '-', 'namespace': namespace,
+                             'labels': {'app': 'cblip-tasks'}},
+                'spec': {'backoffLimit': 0, 'activeDeadlineSeconds': 80, 'ttlSecondsAfterFinished': 3600,
+                         'template': {'metadata': {'labels': {'app': 'cblip-tasks', 'component': 'migration'}},
+                                      'spec': pod}}}
+    job = k('create', '-f', '-', '-o', 'name', body=json.dumps(manifest))
+    print('Schema migration: ' + job, flush=True)
+    k('-n', namespace, 'wait', job, '--for=condition=complete', '--timeout=90s')
 
 
 def main():
@@ -29,9 +53,14 @@ with s.engine.connect() as c:
     assert c.scalar(text("SELECT COUNT(*) FROM operations WHERE state IN ('PENDING','RUNNING')"))==0,'Pending operations'
 print('QUIESCENT')
 '''
-    assert 'QUIESCENT' in k('-n', 'cblip-tasks', 'exec', '-i', 'deployment/api', '--', 'python', '-', body=query)
+    def require_idle():
+        if 'QUIESCENT' not in k('-n', 'cblip-tasks', 'exec', 'deployment/worker', '--', 'python', '-', body=query):
+            raise RuntimeError('Cannot verify that the runtime is idle')
+
+    require_idle()
     base = api['spec']['template']['spec']['containers'][0]['image']
-    image = 'cblip-compute:' + run('git', 'rev-parse', '--short=12', 'HEAD')
+    version = run('git', 'rev-parse', '--short=12', 'HEAD')
+    image = 'cblip-compute:' + version
     private = Path('.deploy/operations')
     private.mkdir(exist_ok=True)
     (private / 'previous-compute.json').write_text(json.dumps({'api': api, 'worker': worker}, indent=2) + '\n')
@@ -46,9 +75,23 @@ print('QUIESCENT')
     finally:
         producer.stdout.close()
         assert producer.wait() == 0
+    namespace = 'cblip-tasks'
+    replicas = str(api['spec']['replicas'])
+    if replicas == '0':
+        raise RuntimeError('API has no replicas. Verify deployment state before updating')
+    selector = ','.join(f"{key}={value}" for key,value in api['spec']['selector']['matchLabels'].items())
+    k('-n', namespace, 'scale', 'deployment/api', '--current-replicas=' + replicas, '--replicas=0')
+    try:
+        if k('-n', namespace, 'get', 'pods', '-l', selector, '-o', 'name'):
+            k('-n', namespace, 'wait', 'pods', '-l', selector, '--for=delete', '--timeout=60s')
+        require_idle()
+        migrate(api, image, version)
+        for name in ('api', 'worker'):
+            k('-n', namespace, 'set', 'image', 'deployment/' + name, name + '=' + image)
+    finally:
+        k('-n', namespace, 'scale', 'deployment/api', '--replicas=' + replicas)
     for name in ('api', 'worker'):
-        k('-n', 'cblip-tasks', 'set', 'image', 'deployment/' + name, name + '=' + image)
-        k('-n', 'cblip-tasks', 'rollout', 'status', 'deployment/' + name, '--timeout=90s')
+        k('-n', namespace, 'rollout', 'status', 'deployment/' + name, '--timeout=90s')
     print('PASS: API/Worker code updated without replacing database, Kernels or research services')
 
 

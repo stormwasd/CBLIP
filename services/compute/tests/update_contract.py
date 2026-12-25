@@ -36,14 +36,18 @@ def main():
         policy_list=route=='/api/v1/resource-policies'
         session=route in {'/api/v1/session/login','/api/v1/session/logout'}
         admin=route.startswith('/api/v1/admin/accounts')
+        projects=route=='/api/v1/projects'
         project_scripts=route.endswith(('/scripts','/runs'))
-        if not management and not batch and not policy_list and not session and not admin and not project_scripts and 'checkpoint' not in route and not route.endswith(('/releases','/restarts','/recoveries')):continue
+        if not management and not batch and not policy_list and not session and not admin and not projects and not project_scripts and 'checkpoint' not in route and not route.endswith(('/releases','/restarts','/recoveries')):continue
         definition=copy.deepcopy(definition)
+        if projects:
+            definition['get']=copy.deepcopy(spec['paths'][route]['get'])
         for method,operation in definition.items():
             if method not in {'get','post','patch'}:continue
+            if projects and method=='get':continue
             if session:
                 operation['security']=[]
-            elif admin:
+            elif admin or projects:
                 operation['security']=[{'WorkbenchSession':[]}]
             else:
                 operation['security']=[{'ServiceBearer':[]},{'WorkbenchSession':[]}]
@@ -58,7 +62,12 @@ def main():
                 operation['responses'][status]={'description':'Explicit failure; inspect code and current task state before retrying',
                     'content':{'application/json':{'schema':{'$ref':'#/components/schemas/Error'}}}}
             success=next(status for status in operation['responses'] if status.startswith('2'))
-            if admin or project_scripts or session:
+            if projects:
+                operation['description']='Creates a private project for the signed-in account. Script upload is available immediately. Runs require a separately configured isolated runtime.'
+                schema={'type':'object','required':['id','display_name','workspace_id','state','runtime_ready'],
+                    'properties':{'id':{'type':'string'},'display_name':{'type':'string'},'workspace_id':{'type':'string'},
+                        'state':{'const':'PROVISIONING'},'runtime_ready':{'const':False}}}
+            elif admin or project_scripts or session:
                 schema={'type':'object'}
                 if admin:operation['description']='Requires a workbench administrator session.'
                 if project_scripts:operation['description']='Requires permission on the selected project. Runs preserve the selected script revisions.'

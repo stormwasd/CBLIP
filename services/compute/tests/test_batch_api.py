@@ -71,6 +71,8 @@ class LocalSettings:
 
     @property
     def policy(self):return self.config['policy']
+    @cached_property
+    def runtime_projects(self):return {row['id']:row for row in self.config['projects']}
 
     @property
     def engine(self):return self._engine
@@ -216,3 +218,66 @@ def test_saved_scripts_run_in_order_and_preserve_submitted_versions(tmp_path):
             assert historical['max_execution_seconds']==90
     finally:
         settings.engine.dispose()
+
+
+def test_personal_project_is_private_and_can_store_scripts_before_runtime_is_ready(tmp_path,monkeypatch):
+    monkeypatch.setenv('COMPUTE_SESSION_COOKIE_SECURE','false')
+    settings=LocalSettings(tmp_path)
+    settings.policy['max_personal_projects_per_account']=1
+    app=create_app(settings)
+    with TestClient(app) as admin, TestClient(app) as owner, TestClient(app) as other:
+        def login(client,username,password):
+            assert client.post('/api/v1/session/login',json={'username':username,'password':password}).status_code==200
+
+        projects='/api/v1/projects'
+        payload={'display_name':'  Ｐython   数据分析  '}
+        headers={'Idempotency-Key':'personal-1'}
+        assert owner.post(projects,json=payload,headers=headers).status_code==401
+        assert owner.post(projects,json=payload,headers={**headers,'Authorization':'Bearer '+settings.token}).status_code==403
+        login(admin,'portal-admin','admin-password-test')
+        assert admin.post(projects,json=payload,headers=headers).status_code==403
+        login(owner,'research-a','research-password')
+        assert admin.post('/api/v1/admin/accounts',json={'username':'another-user',
+            'password':'another-password-test'}).status_code==201
+        login(other,'another-user','another-password-test')
+        assert other.get(projects).json()['items']==[]
+        assert owner.post(projects,json={**payload,'backend_url':'http://jupyter-a:8888'},headers=headers).status_code==422
+        assert owner.post(projects,json=payload).status_code==422
+        created=owner.post(projects,json=payload,headers=headers)
+        assert created.status_code==201,created.text
+        project=created.json()
+        assert project['display_name']=='Ｐython 数据分析'
+        assert project['state']=='PROVISIONING' and not project['runtime_ready']
+        assert project['id'] not in settings.runtime_projects
+        replay=owner.post(projects,json=payload,headers=headers)
+        assert replay.json()==project and replay.headers['Idempotency-Replayed']=='true'
+        assert owner.post(projects,json={'display_name':'Changed'},headers=headers).json()['code']=='IDEMPOTENCY_CONFLICT'
+        assert owner.post(projects,json={'display_name':'python 数据分析'},
+                          headers={'Idempotency-Key':'duplicate'}).json()['code']=='PROJECT_NAME_EXISTS'
+        assert owner.post(projects,json={'display_name':'Another'},
+                          headers={'Idempotency-Key':'too-many'}).json()['code']=='PROJECT_LIMIT'
+        assert {row['id'] for row in owner.get(projects).json()['items']}=={'project-a',project['id']}
+        assert other.get(projects).json()['items']==[]
+
+        path=f"{projects}/{project['id']}"
+        scripts={'scripts':[{'name':'test.py','code':'print(42)'}]}
+        upload_key={'Idempotency-Key':'personal-upload'}
+        assert other.get(path+'/scripts').status_code==404
+        assert other.post(path+'/scripts',json=scripts,headers=upload_key).status_code==404
+        uploaded=owner.post(path+'/scripts',json=scripts,headers=upload_key)
+        assert uploaded.status_code==200,uploaded.text
+        library=owner.get(path+'/scripts').json()
+        assert library=={**uploaded.json(),'runtime_ready':False}
+        script=library['items'][0]
+        denied=owner.post(path+'/runs',json={'display_name':'test','resource_policy_id':'default-v1',
+            'max_execution_seconds':60,'scripts':[{'id':script['id'],'revision':script['revision']}]},
+            headers={'Idempotency-Key':'run-waiting-project'})
+        assert denied.status_code==409 and denied.json()['code']=='PROJECT_NOT_READY'
+        assert owner.get('/api/v1/batches').json()['items']==[]
+        account_path='/api/v1/admin/accounts/another-user'
+        assert admin.patch(account_path,json={'projects':{project['id']:'read'}}).status_code==200
+        assert other.get(path+'/scripts').json()==library
+        assert other.post(path+'/scripts',json=scripts,headers=upload_key).status_code==403
+        assert admin.patch(account_path,json={'projects':{}}).status_code==200
+        assert other.get(path+'/scripts').status_code==404
+        assert other.get(projects).json()['items']==[]

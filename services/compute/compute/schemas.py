@@ -1,5 +1,6 @@
-from typing import Literal
 import keyword
+import unicodedata
+from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
@@ -55,6 +56,19 @@ class ScriptBatchCreate(StrictModel):
         if sum(len(item.code.encode()) for item in self.scripts)>5*1024*1024:
             raise ValueError('Combined script size exceeds 5 MiB')
         return self
+
+
+class ProjectCreate(StrictModel):
+    display_name: str = Field(min_length=1,max_length=200)
+
+    @field_validator('display_name')
+    @classmethod
+    def normalize_display_name(cls,value):
+        if any(unicodedata.category(char) in {'Cc','Cs'} for char in value):
+            raise ValueError('Project name contains an unsupported character')
+        value=' '.join(value.split())
+        if not value:raise ValueError('Project name cannot be empty')
+        return value
 
 
 class ExecutionSubmit(StrictModel):

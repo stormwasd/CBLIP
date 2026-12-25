@@ -41,8 +41,12 @@ class Settings:
     def config(self):
         return json.loads(Path(self.config_path).read_text())
 
+    @cached_property
+    def runtime_projects(self):
+        return {project['id']:project for project in self.config['projects']}
+
     def project(self, project_id):
-        return next(p for p in self.config['projects'] if p['id']==project_id)
+        return self.runtime_projects[project_id]
 
     @cached_property
     def engine(self):

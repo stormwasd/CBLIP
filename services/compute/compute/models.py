@@ -7,7 +7,7 @@ from sqlalchemy.dialects.mysql import DATETIME, LONGTEXT
 from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
-SCHEMA_VERSIONS=frozenset({'0001','0002','0003','0004','0005'})
+SCHEMA_VERSIONS=frozenset({'0001','0002','0003','0004','0005','0006'})
 
 
 def now():
@@ -33,6 +33,10 @@ class Project(Base):
     id=Column(String(64), primary_key=True)
     workspace_id=Column(String(64), nullable=False, unique=True)
     display_name=Column(String(200), nullable=False)
+    owner_username=Column(String(63))
+    name_key=Column(String(64))
+    provision_state=Column(String(24), nullable=False, server_default='READY')
+    __table_args__=(UniqueConstraint('owner_username','name_key',name='uq_project_owner_name'),)
 
 
 class PortalAccount(Base):

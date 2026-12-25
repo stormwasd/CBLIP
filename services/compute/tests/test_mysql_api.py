@@ -12,7 +12,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 
 from compute.api import create_app
-from compute.models import (Base, Execution, Migration, Project, ScriptBatch, SystemState, Task, now)
+from compute.migrate import migrate_personal_projects
+from compute.models import (Base, Execution, Migration, Project, SCHEMA_VERSIONS, ScriptBatch, SystemState, Task, now)
 from compute.models import Binding, Operation
 from compute.settings import Settings
 from compute.worker import LeaseLost, Ownership, candidate_ids, sync_notebook
@@ -42,8 +43,10 @@ def settings():
     instance=Settings(config_path=str(root/'runtime.json'),auth_path=str(root/'grants.json'),
                 db_host=os.getenv('LOCAL_MYSQL_HOST','127.0.0.1'),db_port=int(os.getenv('LOCAL_MYSQL_PORT','18869')),db_password_path=str(root/'password'))
     Base.metadata.create_all(instance.engine)
+    with instance.engine.begin() as connection:
+        migrate_personal_projects(connection)
     with instance.session() as s,s.begin():
-        for version in ('0001','0002','0003','0004','0005'):
+        for version in SCHEMA_VERSIONS:
             if not s.get(Migration,version):s.add(Migration(version=version))
         if not s.get(SystemState,1):s.add(SystemState(id=1,environment_id='runtime-stage2-v1',image_digest='local-test-image'))
         for p in config['projects']:
@@ -113,12 +116,12 @@ def test_script_batch_creation_scope_and_limits(api,settings):
              'max_execution_seconds':3000,'scripts':[{'name':'01_load.py','code':'value=42'},
                  {'name':'02_check.py','code':'assert value==42'}],'stop_on_failure':True,
              'side_effect_policy':'MANUAL_REVIEW'}
-    response=api.post('/api/v1/batches',json=payload,headers={'Idempotency-Key':'batch-test-001'})
+    response=post(api,'/batches',payload)
     assert response.status_code==202,response.text
     batch_id=response.json()['id'];task_id=response.json()['task_id'];api.owned_tasks.append(task_id)
     detail=api.get('/api/v1/batches/'+batch_id).json()
     assert [item['name'] for item in detail['scripts']]==['01_load.py','02_check.py']
-    assert [item['execution']['sequence'] for item in detail['scripts']]==[1,2]
+    assert [item['sequence'] for item in detail['scripts']]==[1,2]
     assert api.get('/api/v1/batches/'+batch_id,headers={'Authorization':'Bearer local-project-b'}).status_code==404
     too_long={**payload,'max_execution_seconds':3601}
     assert api.post('/api/v1/batches',json=too_long,headers={'Idempotency-Key':'batch-test-002'}).status_code==422
@@ -129,7 +132,7 @@ def test_script_batch_creation_scope_and_limits(api,settings):
 
 def test_script_batch_portal_serves_uncached_html(api):
     response=api.get('/tasks/submit')
-    assert response.status_code==200 and '脚本批次' in response.text
+    assert response.status_code==200 and '算力中心工作台' in response.text
     assert response.headers['Cache-Control']=='no-store'
 
 

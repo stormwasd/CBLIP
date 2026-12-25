@@ -34,6 +34,7 @@ from .batch_api import register as register_batches
 from .models import PortalAccount, PortalSession
 from .portal_accounts import actor_for, password_matches, password_slots, session_hash
 from .portal_admin import register as register_portal_admin
+from .project_provision import register as register_project_provision, require_runtime, runtime_ready
 
 
 def create_app(settings=None):
@@ -252,13 +253,18 @@ def create_app(settings=None):
 
     @app.get('/api/v1/projects',tags=['identity'])
     def projects(actor=Depends(identity)):
-        return {'items':[{'id':p['id'],'display_name':p['display_name'],'workspace_id':p['workspace_id']}
-                         for p in settings.config['projects'] if 'tasks:read' in actor.get('projects',{}).get(p['id'],[])], 'next_cursor':None}
+        visible={project_id for project_id, grants in actor['projects'].items() if 'tasks:read' in grants}
+        with settings.session() as session:
+            rows=session.scalars(select(Project).where(Project.id.in_(visible)).order_by(Project.display_name,Project.id))
+            items=[{'id':row.id,'display_name':row.display_name,'workspace_id':row.workspace_id,
+                    'state':row.provision_state,'runtime_ready':runtime_ready(settings,row)} for row in rows]
+        return {'items':items,'next_cursor':None}
 
     @app.get('/api/v1/resource-policies',tags=['policy'])
     def resource_policies(actor=Depends(identity)):
         visible=any('tasks:read' in grants for grants in actor.get('projects',{}).values())
-        if not visible:raise DomainError(403,'ACTION_FORBIDDEN','No project read grant is available')
+        if not visible:
+            return {'items':[]}
         return {'items':[{**settings.policy,'environment':settings.config['environment'],
                 'resource_profiles':settings.config.get('resource_profiles',[]),
                 'checkpoint_limits':settings.config.get('checkpoint_limits',{}),
@@ -282,6 +288,7 @@ def create_app(settings=None):
             if not project:
                 raise DomainError(404,'RESOURCE_NOT_FOUND','Workspace is not visible')
             allowed(actor,project.id,'tasks:create')
+            require_runtime(settings,project)
             old=cached(session,actor,'notebook:create',idempotency_key,payload)
             if old is not None:return old
             notebook_id=uid('nb')
@@ -309,7 +316,9 @@ def create_app(settings=None):
         def mutate(session):
             notebook=session.get(Notebook,body.notebook_id)
             if not notebook:raise DomainError(404,'RESOURCE_NOT_FOUND','Notebook is not visible')
-            project_lock(session,notebook.project_id);allowed(actor,notebook.project_id,'tasks:create')
+            project=project_lock(session,notebook.project_id)
+            allowed(actor,notebook.project_id,'tasks:create')
+            require_runtime(settings,project)
             old=cached(session,actor,'task:create',idempotency_key,payload)
             if old is not None:return old
             if body.environment_id!=settings.config['environment']['id'] or body.resource_policy_id!=settings.policy['id']:
@@ -516,6 +525,7 @@ def create_app(settings=None):
     register_management(app,settings,identity,allowed,task_for,project_lock,write,cached,remember)
     register_batches(app,settings,identity,allowed,write,cached,remember,project_lock)
     register_portal_admin(app,settings,identity,write)
+    register_project_provision(app,settings,identity,write,cached,remember)
     return app
 
 

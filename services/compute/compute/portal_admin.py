@@ -6,7 +6,7 @@ from pydantic import Field, SecretStr
 from sqlalchemy import select
 
 from .domain import DomainError, audit
-from .models import PortalAccount
+from .models import PortalAccount, Project
 from .portal_accounts import PASSWORD_ACTIONS, USERNAME_PATTERN, password_fields, revoke_sessions
 from .schemas import StrictModel
 
@@ -39,8 +39,8 @@ def register(app,settings,identity,write):
             raise DomainError(403,'ADMIN_REQUIRED','Administrator access is required')
         return actor
 
-    def project_grants(values):
-        known={project['id'] for project in settings.config['projects']}
+    def project_grants(session,values):
+        known=set(session.scalars(select(Project.id).where(Project.id.in_(values))))
         if set(values)-known:
             raise DomainError(422,'PROJECT_UNAVAILABLE','Choose a provisioned project')
         return {project:PASSWORD_ACTIONS[level] for project,level in values.items()}
@@ -55,20 +55,21 @@ def register(app,settings,identity,write):
         with settings.session() as session:
             rows=session.scalars(select(PortalAccount).where(PortalAccount.username>after)
                                  .order_by(PortalAccount.username).limit(limit+1)).all()
+            projects=session.scalars(select(Project).order_by(Project.display_name,Project.id))
             return {'items':[account_view(row) for row in rows[:limit]],
                     'next_cursor':rows[limit-1].username if len(rows)>limit else None,
-                    'projects':[{'id':p['id'],'display_name':p['display_name']} for p in settings.config['projects']]}
+                    'projects':[{'id':p.id,'display_name':p.display_name,'owner_username':p.owner_username,
+                                 'state':p.provision_state} for p in projects]}
 
     @app.post('/api/v1/admin/accounts',status_code=201)
     def create_account(body:AccountCreate,request:Request,actor=Depends(administrator)):
-        projects=project_grants(body.projects)
         credentials=password_fields(body.password.get_secret_value())
         def mutate(session):
             lock_administrator(session,actor)
             if session.get(PortalAccount,body.username):
                 raise DomainError(409,'ACCOUNT_EXISTS','This account already exists')
             account=PortalAccount(username=body.username,subject='user:'+body.username,enabled=True,
-                                  administrator=False,projects=projects,**credentials)
+                                  administrator=False,projects=project_grants(session,body.projects),**credentials)
             session.add(account)
             audit(session,actor['subject'],'PORTAL_ACCOUNT_CREATED',request.state.request_id,username=body.username,
                   projects=body.projects)
@@ -79,7 +80,6 @@ def register(app,settings,identity,write):
     def update_account(username:str,body:AccountUpdate,request:Request,actor=Depends(administrator)):
         if body.enabled is None and body.password is None and body.projects is None:
             raise DomainError(422,'NO_ACCOUNT_CHANGE','Choose an account change')
-        projects=project_grants(body.projects) if body.projects is not None else None
         credentials=password_fields(body.password.get_secret_value()) if body.password is not None else None
         def mutate(session):
             lock_administrator(session,actor)
@@ -90,8 +90,8 @@ def register(app,settings,identity,write):
                 raise DomainError(403,'PROTECTED_ACCOUNT','Administrator accounts are managed by the operator')
             if body.enabled is not None:
                 account.enabled=body.enabled
-            if projects is not None:
-                account.projects=projects
+            if body.projects is not None:
+                account.projects=project_grants(session,body.projects)
             if credentials:
                 account.salt=credentials['salt']
                 account.password_hash=credentials['password_hash']

@@ -12,6 +12,7 @@ def apply_overrides(config,overrides):
     """Only operational limits can be overridden, never identity/storage/image."""
     ranges={
       'policy':{'max_tasks_per_project':(1,10000),'max_active_kernels':(1,1000),
+        'max_personal_projects_per_account':(1,100),
         'max_pending_per_task':(1,10000),'max_pending_per_project':(1,100000),'max_executions_per_task':(1,100000),
         'max_execution_seconds':(1,86400),'max_batch_execution_seconds':(1,604800),
         'max_code_bytes':(1,65536),'max_output_bytes':(1024,16777216),
@@ -184,7 +185,7 @@ def main():
     pod['restartPolicy']='Never';pod['containers']=[dict(pod['containers'][0],name='migrate',command=['python','-m','compute.migrate','--upgrade-environment'],volumeMounts=common_mounts)]
     pod['volumes']=common_volumes
     pod['automountServiceAccountToken']=False;pod.pop('serviceAccountName',None)
-    resources.append({'apiVersion':'batch/v1','kind':'Job','metadata':{'name':'schema-0005','namespace':namespace},
+    resources.append({'apiVersion':'batch/v1','kind':'Job','metadata':{'name':'schema-0006','namespace':namespace},
                      'spec':{'backoffLimit':1,'activeDeadlineSeconds':120,'template':{'spec':pod}}})
     for suffix in ('a','b'):
         resources.append({'apiVersion':'networking.k8s.io/v1','kind':'NetworkPolicy',

@@ -29,7 +29,14 @@
   </section>
   <div id="home" hidden>
     <nav id="links" aria-label="工作台入口"></nav>
-    <section class="card"><h2>我的项目</h2><ul id="myProjects"></ul><p id="noProjects" hidden>当前账号还没有项目权限。</p></section>
+    <section class="card">
+      <h2>我的项目</h2><ul id="myProjects"></ul><p id="noProjects" hidden>当前账号还没有项目。</p>
+      <form id="projectForm" hidden>
+        <div class="row"><label for="projectName">新项目名称</label><input id="projectName" type="text" maxlength="200" required></div>
+        <button id="createProject" type="submit">新建项目</button>
+        <p id="projectMessage" class="message" role="status"></p>
+      </form>
+    </section>
     <section class="card" id="admin" hidden>
       <h2>账号与项目授权</h2>
       <form id="accountForm">
@@ -48,16 +55,22 @@
   <div id="workspace" hidden>
     <section class="card" id="submitPanel">
       <h2>项目脚本</h2>
+      <p id="runtimeNotice" class="row" role="status" hidden>运行环境待配置。可以上传和保存脚本，配置完成后可提交运行。</p>
       <div class="grid">
         <div class="row"><label for="project">项目</label><select id="project"></select></div>
-        <div class="row"><label for="batchName">本次运行名称</label><input id="batchName" type="text" maxlength="200" placeholder="例如：每日数据处理"></div>
         <div class="row" id="uploadPanel"><label for="files">上传 Python 脚本</label><input id="files" type="file" accept=".py,text/x-python" multiple><p class="hint">同名脚本保存为新版本。</p><ol id="fileList" class="files"></ol><button id="upload" type="button" class="secondary">保存到项目</button></div>
-        <div class="row"><label for="seconds">单个脚本最长运行时间（秒）</label><input id="seconds" type="number" min="1" step="1" value="60"><div id="timeHint" class="hint"></div></div>
-        <div class="row"><label for="profile">计算资源规格</label><select id="profile"></select><div id="resourceHint" class="hint"></div></div>
       </div>
-      <fieldset><legend>选择本次运行的脚本</legend><p id="fileHint" class="hint"></p><div id="savedScripts"></div><ol id="runOrder" class="files"></ol></fieldset>
-      <div class="row"><label><input id="stopOnFailure" type="checkbox" checked> 任一脚本失败后停止后续脚本</label></div>
-      <div class="actions"><button id="submit">提交运行</button><span id="submitMessage" class="message"></span></div>
+      <fieldset><legend id="scriptLegend">已保存脚本</legend><p id="fileHint" class="hint"></p><div id="savedScripts"></div><ol id="runOrder" class="files"></ol></fieldset>
+      <div id="runControls" hidden>
+        <div class="grid">
+          <div class="row"><label for="batchName">本次运行名称</label><input id="batchName" type="text" maxlength="200" placeholder="例如：每日数据处理"></div>
+          <div class="row"><label for="seconds">单个脚本最长运行时间（秒）</label><input id="seconds" type="number" min="1" step="1" value="60"><div id="timeHint" class="hint"></div></div>
+          <div class="row"><label for="profile">计算资源规格</label><select id="profile"></select><div id="resourceHint" class="hint"></div></div>
+        </div>
+        <div class="row"><label><input id="stopOnFailure" type="checkbox" checked> 任一脚本失败后停止后续脚本</label></div>
+        <button id="submit" disabled>提交运行</button>
+      </div>
+      <p id="submitMessage" class="message" role="status"></p>
     </section>
     <section class="card"><div class="top"><h2>运行记录</h2><button id="refresh" class="secondary">刷新</button></div><div class="table-wrap"><table><thead><tr><th>运行名称</th><th>状态</th><th>脚本进度</th><th>脚本结果</th><th>任务</th></tr></thead><tbody id="batches"></tbody></table></div><div id="listMessage" class="message"></div></section>
   </div>
@@ -69,11 +82,12 @@ let grants={};
 let selectedScripts=[];
 let scriptRequest=0;
 let runningRequest=false;
+let runtimeReady=false;
 const el=id=>document.getElementById(id);
 async function api(path,options={}){
   const response=await fetch(path,{...options,credentials:'same-origin',headers:{'Content-Type':'application/json',...(options.headers||{})}});
   const body=await response.json().catch(()=>({}));
-  if(!response.ok)throw Object.assign(new Error(body.message||('HTTP '+response.status)),{status:response.status});
+  if(!response.ok)throw Object.assign(new Error(body.message||('HTTP '+response.status)),{status:response.status,code:body.code});
   return body;
 }
 function displayStatus(value){return ({QUEUED:'排队中',RUNNING:'运行中',SUCCEEDED:'已完成',FAILED:'失败',CANCELLED:'已取消',NEEDS_REVIEW:'待核对',PREPARING:'准备中',DISPATCHING:'提交中'})[value]||value||'—'}
@@ -88,12 +102,12 @@ async function login(){
   }catch(error){el('loginMessage').textContent=error.status===401?'用户名或密码错误':error.message;}
   finally{el('password').value='';el('loginButton').disabled=false;}
 }
-async function openWorkbench(){
+async function openWorkbench(preferredProject){
     const [me,projects]=await Promise.all([api('/api/v1/me'),api('/api/v1/projects')]);
     const projectRows=projects.items||[];
     grants=me.projects;
     el('myProjects').replaceChildren(...projectRows.map(project=>{
-      const item=document.createElement('li');item.textContent=project.display_name;return item;
+      const item=document.createElement('li');item.textContent=project.display_name+(project.runtime_ready?'':' · 运行环境待配置');return item;
     }));
     el('noProjects').hidden=projectRows.length>0;
     el('links').replaceChildren();
@@ -102,29 +116,51 @@ async function openWorkbench(){
     }
     el('who').textContent=me.username||me.subject;
     el('admin').hidden=!me.administrator;
+    el('projectForm').hidden=me.administrator;
     el('login').hidden=true;el('home').hidden=false;el('logout').hidden=false;
     if(me.administrator)await loadAccounts();
+    el('workspace').hidden=!projectRows.length;
     if(!projectRows.length)return;
-    el('workspace').hidden=false;
     const policy=(await api('/api/v1/resource-policies')).items[0];
     maxSeconds=policy.max_batch_execution_seconds||policy.max_execution_seconds||60;
     maxBatchScripts=Math.min(policy.max_pending_per_task||1,policy.max_executions_per_task||1,policy.max_pending_per_project||1);
     el('fileHint').textContent=`脚本按选择顺序依次运行，单个上限 64 KiB，一次最多运行 ${maxBatchScripts} 个。`;
     el('project').replaceChildren(...projectRows.map(p=>new Option(p.display_name,p.id)));
+    if(projectRows.some(row=>row.id===preferredProject))el('project').value=preferredProject;
+    el('files').value='';renderFiles();el('submitMessage').textContent='';
     el('seconds').max=String(maxSeconds);el('seconds').value=String(Math.min(3600,maxSeconds));
     el('timeHint').textContent='管理员设置的上限为 '+maxSeconds+' 秒。';
     const profiles=policy.resource_profiles||[];window.resourceProfiles=profiles;
-    if(!profiles.length)throw new Error('当前项目没有可用的计算资源规格');
     el('profile').innerHTML=profiles.map(profile=>`<option value="${escapeHtml(profile.id)}">${escapeHtml(profile.display_name)}</option>`).join('');
     updateResourceHint();
     await loadScripts();
     await refreshBatches();
 }
+let pendingProject=null;
+el('projectForm').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=el('createProject');if(button.disabled)return;
+  const message=el('projectMessage');message.textContent='';message.className='message';
+  const name=el('projectName').value.trim();
+  if(!name){message.textContent='请输入项目名称。';return;}
+  const body=JSON.stringify({display_name:name});
+  if(pendingProject?.body!==body)pendingProject={body,key:newRequestKey()};
+  button.disabled=true;
+  try{
+    const project=await api('/api/v1/projects',{method:'POST',headers:{'Idempotency-Key':pendingProject.key},body});
+    pendingProject=null;el('projectName').value='';
+    message.className='message ok';message.textContent='项目已创建。';
+    await openWorkbench(project.id);
+  }catch(error){
+    message.className='message';
+    message.textContent=({PROJECT_NAME_EXISTS:'你的项目中已有同名项目。',PROJECT_LIMIT:'已达到个人项目数量上限。'})[error.code]||error.message;
+  }finally{button.disabled=false;}
+});
 function updateResourceHint(){const profile=(window.resourceProfiles||[]).find(row=>row.id===el('profile').value);if(profile)el('resourceHint').textContent=`CPU 请求 ${profile.cpu_request}，上限 ${profile.cpu_limit}，内存请求 ${profile.memory_request}，上限 ${profile.memory_limit}。GPU ${profile.gpu_resource||'未分配'}。`;}
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderFiles(){const files=[...el('files').files];el('fileList').innerHTML=files.map(file=>`<li>${escapeHtml(file.name)}（${file.size} 字节）</li>`).join('');}
 function renderOrder(){
-  el('submit').disabled=runningRequest||!selectedScripts.length||!(grants[el('project').value]||[]).includes('tasks:execute');
+  el('submit').disabled=runningRequest||!runtimeReady||!el('profile').value||!selectedScripts.length||!(grants[el('project').value]||[]).includes('tasks:execute');
   el('runOrder').replaceChildren(...selectedScripts.map((script,index)=>{
     const item=document.createElement('li');item.textContent=script.name+' ';
     if(index){
@@ -140,14 +176,26 @@ async function loadScripts(){
   const project=el('project').value;
   const permissions=grants[project]||[];
   el('uploadPanel').hidden=!permissions.includes('scripts:write');
+  runtimeReady=false;
+  el('runControls').hidden=true;
+  el('runtimeNotice').hidden=true;
+  el('fileHint').hidden=true;
+  el('scriptLegend').textContent='已保存脚本';
   selectedScripts=[]; renderOrder(); el('savedScripts').replaceChildren();
   try{
     const data=await api('/api/v1/projects/'+encodeURIComponent(project)+'/scripts');
     if(request!==scriptRequest)return;
-    if(!data.items.length){el('savedScripts').textContent='上传脚本后即可选择运行。';return;}
+    runtimeReady=data.runtime_ready;
+    const canRun=runtimeReady&&permissions.includes('tasks:execute');
+    el('runtimeNotice').hidden=runtimeReady;
+    el('runControls').hidden=!canRun;
+    el('fileHint').hidden=!canRun;
+    el('scriptLegend').textContent=canRun?'选择本次运行的脚本':'已保存脚本';
+    if(!data.items.length){el('savedScripts').textContent='暂无已保存脚本。';return;}
     el('savedScripts').replaceChildren(...data.items.map(script=>{
       const label=document.createElement('label');const box=document.createElement('input');box.type='checkbox';
-      box.disabled=!permissions.includes('tasks:execute');
+      box.hidden=!canRun;
+      box.disabled=!canRun;
       box.onchange=()=>{
         if(box.checked)selectedScripts.push(script);
         else selectedScripts=selectedScripts.filter(row=>row.id!==script.id);
@@ -229,7 +277,7 @@ function fillAccount(account){
   el('saveAccount').textContent=account?'保存修改':'创建账号';
   el('grants').querySelectorAll('label').forEach(label=>label.remove());
   for(const project of adminProjects){
-    const label=document.createElement('label');label.textContent=project.display_name;
+    const label=document.createElement('label');label.textContent=project.display_name+(project.owner_username?' · '+project.owner_username:'')+(project.state==='PROVISIONING'?' · 运行环境待配置':'');
     const select=document.createElement('select');select.dataset.project=project.id;
     for(const [value,name] of [['','无权限'],['read','仅查看'],['edit','查看和上传'],['run','查看和运行'],['edit-run','查看、上传和运行']])select.add(new Option(name,value));
     select.value=account?.projects[project.id]||'';

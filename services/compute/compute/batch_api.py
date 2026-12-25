@@ -5,7 +5,9 @@ from pydantic import Field, ValidationError
 from sqlalchemy import func, select
 
 from .domain import TERMINAL_TASKS, DomainError, audit, digest, task_view
-from .models import Execution, Notebook, ProjectScript, ScriptBatch, Task, uid, now
+from .models import Execution, Notebook, PortalAccount, Project, ProjectScript, ScriptBatch, Task, uid, now
+from .portal_accounts import actor_for
+from .project_provision import require_runtime, runtime_ready
 from .schemas import ScriptBatchCreate, ScriptUpload, StrictModel
 
 
@@ -66,19 +68,28 @@ def script_batch_view(settings, session, batch, task=None):
 
 
 def register(app,settings,identity,allowed,write,cached,remember,project_lock):
-    def authorize_project(session,actor,project_id,action,lock=False):
-        allowed(actor,project_id,action)
-        project=project_lock(session,project_id) if lock else next(
-            (item for item in settings.config['projects'] if item['id']==project_id),None)
+    def authorize_write(session,actor,project_id,*actions):
+        if actor.get('auth_method')=='password-session':
+            account=session.get(PortalAccount,actor['username'],with_for_update=True)
+            if not account or not account.enabled:
+                raise DomainError(401,'AUTH_REQUIRED','An enabled account is required')
+            actor=actor_for(account)
+        for action in actions:
+            allowed(actor,project_id,action)
+        project=project_lock(session,project_id)
         if not project:raise DomainError(404,'RESOURCE_NOT_FOUND','Project is not visible')
+        return project
 
     @app.get('/api/v1/projects/{project_id}/scripts')
     def list_scripts(project_id:str,actor=Depends(identity)):
         with settings.session() as session:
-            authorize_project(session,actor,project_id,'tasks:read')
+            allowed(actor,project_id,'tasks:read')
+            project=session.get(Project,project_id)
+            if not project:raise DomainError(404,'RESOURCE_NOT_FOUND','Project is not visible')
             rows=session.execute(select(ProjectScript.name_key,ProjectScript.name,ProjectScript.revision)
                                  .where(ProjectScript.project_id==project_id).order_by(ProjectScript.name)).all()
-            return {'items':[{'id':row.name_key,'name':row.name,'revision':row.revision} for row in rows]}
+            return {'items':[{'id':row.name_key,'name':row.name,'revision':row.revision} for row in rows],
+                    'runtime_ready':runtime_ready(settings,project)}
 
     @app.post('/api/v1/projects/{project_id}/scripts')
     def upload_scripts(project_id:str,body:SaveScripts,request:Request,actor=Depends(identity),
@@ -94,7 +105,7 @@ def register(app,settings,identity,allowed,write,cached,remember,project_lock):
         payload=body.model_dump()
         def mutate(session):
             action='scripts:write' if actor.get('auth_method')=='password-session' else 'tasks:create'
-            authorize_project(session,actor,project_id,action,lock=True)
+            authorize_write(session,actor,project_id,action)
             previous=cached(session,actor,operation,idempotency_key,payload)
             if previous is not None:return previous
             existing={row.name_key:row for row in session.scalars(select(ProjectScript).where(
@@ -127,8 +138,8 @@ def register(app,settings,identity,allowed,write,cached,remember,project_lock):
         payload=body.model_dump()
         operation='run:create:'+project_id
         def mutate(session):
-            authorize_project(session,actor,project_id,'tasks:execute',lock=True)
-            allowed(actor,project_id,'tasks:create')
+            project=authorize_write(session,actor,project_id,'tasks:execute','tasks:create')
+            require_runtime(settings,project)
             previous=cached(session,actor,operation,idempotency_key,payload)
             if previous is not None:return previous
             rows={row.name_key:row for row in session.scalars(select(ProjectScript).where(
@@ -152,15 +163,12 @@ def register(app,settings,identity,allowed,write,cached,remember,project_lock):
             raise DomainError(403,'SERVICE_REQUIRED','Use the project script workflow in the workbench')
         payload=body.model_dump()
         def mutate(session):
-            project=next((p for p in settings.config['projects'] if p['id']==body.project_id),None)
-            if not project:raise DomainError(404,'RESOURCE_NOT_FOUND','Project is not visible')
-            project_lock(session,project['id'])
-            allowed(actor,project['id'],'tasks:create')
-            allowed(actor,project['id'],'tasks:execute')
-            previous=cached(session,actor,'batch:create:'+project['id'],idempotency_key,payload)
+            project=authorize_write(session,actor,body.project_id,'tasks:create','tasks:execute')
+            require_runtime(settings,project)
+            previous=cached(session,actor,'batch:create:'+project.id,idempotency_key,payload)
             if previous is not None:return previous
             result=enqueue(session,body,request,actor)
-            return remember(session,actor,'batch:create:'+project['id'],idempotency_key,payload,202,result)
+            return remember(session,actor,'batch:create:'+project.id,idempotency_key,payload,202,result)
         return write(mutate)
 
     def enqueue(session,body,request,actor,revisions=None):

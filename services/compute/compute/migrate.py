@@ -11,6 +11,23 @@ from .portal_accounts import import_accounts
 VERSIONS=SCHEMA_VERSIONS
 
 
+def migrate_personal_projects(connection):
+    inspector=inspect(connection)
+    columns={column['name'] for column in inspector.get_columns('projects')}
+    # MySQL DDL auto-commits. Check each addition so an interrupted migration can resume.
+    additions={
+        'owner_username':'VARCHAR(63) NULL',
+        'name_key':'VARCHAR(64) NULL',
+        'provision_state':"VARCHAR(24) NOT NULL DEFAULT 'READY'",
+    }
+    for name,definition in additions.items():
+        if name not in columns:
+            connection.execute(text(f'ALTER TABLE projects ADD COLUMN {name} {definition}'))
+    constraints=inspector.get_unique_constraints('projects')
+    if not any(item['name']=='uq_project_owner_name' for item in constraints):
+        connection.execute(text('ALTER TABLE projects ADD CONSTRAINT uq_project_owner_name UNIQUE (owner_username, name_key)'))
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('--upgrade-environment',action='store_true',help='Explicitly replace the registered runtime only with no active bindings or executions')
@@ -24,9 +41,14 @@ def main():
             if not inspect(connection).has_table('schema_migrations'):
                 Base.metadata.create_all(connection)
             else:
+                versions=set(connection.scalars(select(Migration.version)))
+                if versions != set(sorted(VERSIONS)[:len(versions)]):
+                    raise RuntimeError('Unsupported schema version')
                 for model in (CheckpointControl,Checkpoint,RecoveryAction,ExecutionReconciliation,RuntimeContext,
                               RecycleRule,RecycleRecord,ScriptBatch,PortalAccount,PortalSession,ProjectScript):
                     model.__table__.create(connection,checkfirst=True)
+                if '0006' not in versions:
+                    migrate_personal_projects(connection)
             connection.commit()
             with settings.session() as session,session.begin():
                 versions=set(session.scalars(select(Migration.version)))
