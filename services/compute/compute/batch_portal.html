@@ -23,10 +23,10 @@
     <div class="brand"><span class="brand-icon" aria-hidden="true">C</span><span><strong>云端实验室</strong><small>COMPUTE WORKSPACE</small></span></div>
     <div class="nav-caption">工作区</div>
     <nav class="side-nav">
-      <a class="active" href="#overview"><span class="nav-mark" aria-hidden="true">▦</span>项目空间</a>
-      <a href="#workspace"><span class="nav-mark" aria-hidden="true">⌘</span>脚本与计算</a>
-      <a href="#runs"><span class="nav-mark" aria-hidden="true">◷</span>运行记录</a>
-      <a id="adminNav" href="#admin" hidden><span class="nav-mark" aria-hidden="true">♙</span>账号与授权</a>
+      <a class="active" href="#overview" data-view="overview"><span class="nav-mark" aria-hidden="true">▦</span>项目空间</a>
+      <a href="#workspace" data-view="workspace"><span class="nav-mark" aria-hidden="true">⌘</span>脚本与计算</a>
+      <a href="#runs" data-view="runs"><span class="nav-mark" aria-hidden="true">◷</span>运行记录</a>
+      <a id="adminNav" href="#admin" data-view="admin" hidden><span class="nav-mark" aria-hidden="true">♙</span>账号与授权</a>
     </nav>
     <div class="side-spacer"></div>
     <div class="nav-caption" id="serviceCaption" hidden>服务入口</div>
@@ -36,7 +36,7 @@
     </div>
   </aside>
   <main class="main">
-    <header class="page-header"><span class="crumb">CBLIP <span aria-hidden="true">/</span> <b>计算工作台</b></span><div class="link-list" aria-label="当前环境"></div></header>
+    <header class="page-header"><span class="crumb">CBLIP <span aria-hidden="true">/</span> <b id="currentSection">项目空间</b></span><div class="link-list" aria-label="当前环境"></div></header>
     <div class="content">
       <section id="login" class="login-wrap">
         <div class="login-card">
@@ -46,7 +46,7 @@
       </section>
       <div id="home" hidden>
         <div class="page-heading" id="overview"><div class="eyebrow">WORKSPACE OVERVIEW</div><h1>项目空间</h1><p>查看你可访问的项目，管理脚本和计算任务。</p></div>
-        <section class="panel content-section" aria-labelledby="projectsHeading"><div class="section-title"><div><h2 id="projectsHeading">我的项目</h2><p>项目内容依据账号授权显示。</p></div><span class="project-tag" id="projectCount">0 个项目</span></div><ul id="myProjects" class="project-list"></ul><p id="noProjects" class="empty-state" hidden>还没有项目。创建一个项目后，可以在其中保存 Python 脚本。</p><form id="projectForm" class="project-create" hidden><div class="row"><label for="projectName">新项目名称</label><input id="projectName" type="text" maxlength="200" placeholder="例如：材料分析任务" required></div><div><button id="createProject" type="submit">新建项目</button><p id="projectMessage" class="message" role="status"></p></div></form></section>
+        <section class="panel content-section" id="projectsPanel" aria-labelledby="projectsHeading"><div class="section-title"><div><h2 id="projectsHeading">我的项目</h2><p>项目内容依据账号授权显示。</p></div><span class="project-tag" id="projectCount">0 个项目</span></div><ul id="myProjects" class="project-list"></ul><p id="noProjects" class="empty-state" hidden>还没有项目。创建一个项目后，可以在其中保存 Python 脚本。</p><form id="projectForm" class="project-create" hidden><div class="row"><label for="projectName">新项目名称</label><input id="projectName" type="text" maxlength="200" placeholder="例如：材料分析任务" required></div><div><button id="createProject" type="submit">新建项目</button><p id="projectMessage" class="message" role="status"></p></div></form></section>
         <section class="panel content-section" id="admin" aria-labelledby="adminHeading" hidden><div class="section-title"><div><h2 id="adminHeading">账号与项目授权</h2><p>创建工作台账号，并设置可查看、上传或运行的项目。</p></div></div><div class="admin-grid"><form class="admin-form" id="accountForm"><div class="row"><label for="accountName">账号</label><input id="accountName" type="text" required pattern="[a-z][a-z0-9-]{1,30}" placeholder="小写字母、数字和连字符"></div><div class="row"><label for="accountPassword">密码或新密码</label><input id="accountPassword" type="password" minlength="12" maxlength="256" autocomplete="new-password" placeholder="至少 12 个字符"></div><fieldset id="grants"><legend>项目权限</legend></fieldset><label id="enabledLabel" hidden><input id="accountEnabled" type="checkbox" checked>启用账号</label><div class="actions"><button id="saveAccount">创建账号</button><button type="button" class="secondary" id="newAccount">清空</button></div><p class="message" id="adminMessage" role="status"></p></form><div><div class="section-title"><div><h2>账号列表</h2><p>点击编辑可修改项目权限或重置密码。</p></div></div><div id="accounts" class="account-list"></div><div class="actions" style="margin-top:10px"><button type="button" class="secondary" id="moreAccounts" hidden>加载更多</button></div></div></div></section>
       </div>
       <div id="workspace" hidden>
@@ -123,6 +123,31 @@ async function openWorkbench(preferredProject){
     updateResourceHint();
     await loadScripts();
     await refreshBatches();
+    setView('overview');
+}
+function setView(view){
+  const isAdmin=view==='admin';
+  const isOverview=view==='overview';
+  const isWorkspace=view==='workspace';
+  const isRuns=view==='runs';
+  const titles={overview:'项目空间',workspace:'脚本与计算',runs:'运行记录',admin:'账号与授权'};
+  el('home').hidden=!(isOverview||isAdmin);
+  el('overview').hidden=!isOverview;
+  el('projectsPanel').hidden=!isOverview;
+  el('admin').hidden=!(isAdmin&& !el('adminNav').hidden);
+  el('workspace').hidden=!(isWorkspace||isRuns);
+  el('workspaceHeading').hidden=!isWorkspace;
+  el('workspaceSection').hidden=!isWorkspace;
+  el('runs').hidden=!isRuns;
+  el('currentSection').textContent=titles[view]||titles.overview;
+  document.querySelectorAll('.side-nav a[data-view]').forEach(link=>{
+    const active=link.dataset.view===view;
+    link.classList.toggle('active',active);
+    if(active)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  });
+  history.replaceState(null,'','#'+view);
+  window.scrollTo({top:0,behavior:'smooth'});
 }
 let pendingProject=null;
 el('projectForm').addEventListener('submit',async event=>{
@@ -139,6 +164,7 @@ el('projectForm').addEventListener('submit',async event=>{
     pendingProject=null;el('projectName').value='';
     message.className='message ok';message.textContent='项目已创建。';
     await openWorkbench(project.id);
+    setView('workspace');
   }catch(error){
     message.className='message';
     message.textContent=({PROJECT_NAME_EXISTS:'你的项目中已有同名项目。',PROJECT_LIMIT:'已达到个人项目数量上限。'})[error.code]||error.message;
@@ -319,8 +345,9 @@ el('project').addEventListener('change',()=>{
   el('files').value='';renderFiles();el('submitMessage').textContent='';
   loadScripts();refreshBatches();
 });
-document.querySelectorAll('.side-nav a[href^="#"]').forEach(link=>link.addEventListener('click',()=>{
-  document.querySelectorAll('.side-nav a').forEach(item=>item.classList.toggle('active',item===link));
+document.querySelectorAll('.side-nav a[data-view]').forEach(link=>link.addEventListener('click',event=>{
+  event.preventDefault();
+  setView(link.dataset.view);
 }));
 el('upload').addEventListener('click',uploadScripts);
 openWorkbench().catch(error=>{if(error.status!==401)el('loginMessage').textContent=error.message;});
