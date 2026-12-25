@@ -87,17 +87,17 @@ def smoke_job(client_image, suffix):
               'test "$(mc cat "cblip/$bucket/check.txt")" = CBLIP_MINIO_OK; '
               'mc rm "cblip/$bucket/check.txt"; mc rb "cblip/$bucket"')
     return {'apiVersion': 'batch/v1', 'kind': 'Job',
-      'metadata': {'generateName': 'minio-storage-check-', 'namespace': 'cblip-object-store',
-                   'labels': {'app': 'cblip-object-store', 'cblip.io/owner': 'CBLIP'}},
+      'metadata': {'generateName': 'minio-storage-check-', 'namespace': 'cblip-tasks',
+                   'labels': {'app': 'cblip-tasks', 'cblip.io/owner': 'CBLIP'}},
       'spec': {'backoffLimit': 0, 'activeDeadlineSeconds': 90, 'ttlSecondsAfterFinished': 3600,
-        'template': {'metadata': {'labels': {'app': 'cblip-object-store', 'component': 'storage-check'}},
+        'template': {'metadata': {'labels': {'app': 'cblip-tasks', 'component': 'worker'}},
           'spec': {'restartPolicy': 'Never', 'automountServiceAccountToken': False,
             'containers': [{'name': 'storage-check', 'image': client_image, 'imagePullPolicy': 'Never',
               'command': ['/bin/sh', '-c', script],
               'env': [{'name': 'MINIO_ROOT_USER', 'valueFrom': {'secretKeyRef': {
-                         'name': 'object-store-root', 'key': 'root-user'}}},
+                         'name': 'object-store-smoke', 'key': 'root-user'}}},
                       {'name': 'MINIO_ROOT_PASSWORD', 'valueFrom': {'secretKeyRef': {
-                         'name': 'object-store-root', 'key': 'root-password'}}},
+                         'name': 'object-store-smoke', 'key': 'root-password'}}},
                       {'name': 'HOME', 'value': '/tmp'}],
               'resources': {'requests': {'cpu': '25m', 'memory': '32Mi'},
                             'limits': {'cpu': '250m', 'memory': '128Mi'}},
@@ -196,8 +196,7 @@ def manifest(image):
                    'kubernetes.io/metadata.name': 'cblip-tasks'}},
                   'podSelector': {'matchLabels': {'app': 'cblip-tasks',
                     'component': 'kernel'}}},
-                 {'podSelector': {'matchLabels': {'app': 'cblip-object-store',
-                   'component': 'storage-check'}}}],
+                 ],
                  'ports': [{'protocol': 'TCP', 'port': 9000}]}]}}
     return [ns, pv, pvc, deployment, service, network]
 
@@ -233,8 +232,18 @@ def main():
     resources = {'apiVersion': 'v1', 'kind': 'List', 'items': manifest(image)[1:]}
     kubectl('apply', '-f', '-', body=json.dumps(resources))
     kubectl('-n', namespace, 'rollout', 'status', 'deployment/minio', '--timeout=120s')
-    job = kubectl('create', '-f', '-', '-o', 'name', body=json.dumps(smoke_job(mc_image, release)))
-    kubectl('-n', namespace, 'wait', job, '--for=condition=complete', '--timeout=100s')
+    smoke_secret = {'apiVersion': 'v1', 'kind': 'Secret',
+                    'metadata': {'name': 'object-store-smoke', 'namespace': 'cblip-tasks',
+                                 'labels': {'app': 'cblip-tasks', 'cblip.io/owner': 'CBLIP'}},
+                    'type': 'Opaque',
+                    'data': {'root-user': base64.b64encode(root_user.encode()).decode(),
+                             'root-password': base64.b64encode(root_password.encode()).decode()}}
+    kubectl('apply', '-f', '-', body=json.dumps(smoke_secret))
+    try:
+        job = kubectl('create', '-f', '-', '-o', 'name', body=json.dumps(smoke_job(mc_image, release)))
+        kubectl('-n', 'cblip-tasks', 'wait', job, '--for=condition=complete', '--timeout=100s')
+    finally:
+        kubectl('-n', 'cblip-tasks', 'delete', 'secret', 'object-store-smoke', '--ignore-not-found=true')
     marker_record = {'owner': 'CBLIP', 'release': release,
                      'image': image, 'image_id': image_id,
                      'declared_persistent_volume': '64Gi',
