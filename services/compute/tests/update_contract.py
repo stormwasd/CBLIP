@@ -35,31 +35,38 @@ def main():
         batch=route=='/api/v1/batches' or route=='/api/v1/batches/{batch_id}'
         policy_list=route=='/api/v1/resource-policies'
         session=route in {'/api/v1/session/login','/api/v1/session/logout'}
-        if not management and not batch and not policy_list and not session and 'checkpoint' not in route and not route.endswith(('/releases','/restarts','/recoveries')):continue
+        admin=route.startswith('/api/v1/admin/accounts')
+        project_scripts=route.endswith(('/scripts','/runs'))
+        if not management and not batch and not policy_list and not session and not admin and not project_scripts and 'checkpoint' not in route and not route.endswith(('/releases','/restarts','/recoveries')):continue
         definition=copy.deepcopy(definition)
         for method,operation in definition.items():
-            if method not in {'get','post'}:continue
-            if session and route.endswith('/session/login'):
-                operation.pop('security',None)
-                operation['description']='Validates an enabled local development username and password and starts a twelve-hour HttpOnly SameSite=Strict session. Production use requires HTTPS.'
+            if method not in {'get','post','patch'}:continue
+            if session:
+                operation['security']=[]
+            elif admin:
+                operation['security']=[{'WorkbenchSession':[]}]
             else:
-                operation['security']=[{'ServiceBearer':[]}]
+                operation['security']=[{'ServiceBearer':[]},{'WorkbenchSession':[]}]
             operation['description']=('Validates an enabled local development username and password and starts a twelve-hour HttpOnly SameSite=Strict session. Production use requires HTTPS.') if session and route.endswith('/session/login') else ('Ends the current browser session.') if session else ('Returns configured compute resource profiles and execution ceilings visible to the project token.') if policy_list else ('Project/action scoped batch upload. Scripts are queued in the submitted order. Each script has its own execution record and configured deadline. '
                  'A failed or uncertain script stops later scripts when stop_on_failure is enabled; a dispatched script is never replayed automatically.') if batch else ('Project/action scoped management. Kernel state is a timestamped Worker observation, not a fresh API-side cluster query. '
                  'Rule/context writes require tasks:manage, Idempotency-Key and expected_version. Default ACTIVE and protected waiting/debug cannot be recycled. '
                  'New execution withdraws only unstarted automatic recycling; already started controls return 409. Idle RELEASE saves first and confirms the old Pod gone; maximum age only records attention when safety conditions fail.') if management else 'Project/action scoped. POST records a durable intent only; query the operation for completion. A failed/unknown result never authorizes automatic code replay.'
             for parameter in operation.get('parameters',[]):
                 if parameter['name'].lower()=='idempotency-key':parameter['required']=True
-            operation['parameters']=[p for p in operation.get('parameters',[]) if p['name'].lower()!='authorization']
+            operation['parameters']=[p for p in operation.get('parameters',[]) if p['name'].lower() not in {'authorization','cblip_session'}]
             for status in ('400','401','403','404','409','412','413','422','429','503'):
                 operation['responses'][status]={'description':'Explicit failure; inspect code and current task state before retrying',
                     'content':{'application/json':{'schema':{'$ref':'#/components/schemas/Error'}}}}
-            success='202' if '202' in operation['responses'] else '200'
-            if management:
+            success=next(status for status in operation['responses'] if status.startswith('2'))
+            if admin or project_scripts or session:
+                schema={'type':'object'}
+                if admin:operation['description']='Requires a workbench administrator session.'
+                if project_scripts:operation['description']='Requires permission on the selected project. Runs preserve the selected script revisions.'
+            elif management:
                 required=['items','next_cursor'] if route in {'/api/v1/kernels','/api/v1/recycle-records'} else ['version','business_state'] if route.endswith('/runtime-context') else ['version','enabled'] if route.endswith('/recycle-rule') else ['task_id','generation','runtime_context','observation_stale']
                 schema={'type':'object','required':required}
             elif batch and success=='202':schema={'type':'object','required':['id','task_id','state','script_count']}
-            elif batch:schema={'type':'object','required':['items']}
+            elif batch:schema={'type':'object','required':['id','scripts'] if route.endswith('}') else ['items']}
             elif policy_list:schema={'type':'object','required':['items'],'properties':{'items':{'type':'array','items':{'type':'object'}}}}
             elif success=='202':schema={'$ref':'#/components/schemas/RecoveryOperation'}
             elif route=='/api/v1/checkpoints/{checkpoint_id}':schema={'$ref':'#/components/schemas/CheckpointView'}
@@ -73,6 +80,7 @@ def main():
     # The pre-existing name is preserved if the earlier reviewed spec used it.
     schemes=spec['components'].setdefault('securitySchemes',{})
     schemes['ServiceBearer']={'type':'http','scheme':'bearer','description':'Configured development service identity and project/action grants'}
+    schemes['WorkbenchSession']={'type':'apiKey','in':'cookie','name':'cblip_session'}
     path.write_text(json.dumps(spec,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 
 

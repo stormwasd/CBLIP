@@ -11,7 +11,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from compute.api import create_app
-from compute.models import Base, Execution, Migration, Project, ScriptBatch, SystemState, Task
+from compute.models import Base, Execution, Migration, PortalAccount, Project, SCHEMA_VERSIONS, ScriptBatch, SystemState, Task
+from compute.portal_accounts import import_accounts, password_fields
 
 
 @compiles(LONGTEXT,'sqlite')
@@ -61,7 +62,10 @@ class LocalSettings:
         self._engine=create_engine('sqlite://',connect_args={'check_same_thread':False},poolclass=StaticPool)
         Base.metadata.create_all(self.engine)
         with self.session() as session,session.begin():
-            for version in ('0001','0002','0003','0004'):session.add(Migration(version=version))
+            for version in SCHEMA_VERSIONS:session.add(Migration(version=version))
+            import_accounts(session,self.auth_path)
+            session.add(PortalAccount(username='portal-admin',subject='admin:portal-admin',
+                        administrator=True,enabled=True,projects={},**password_fields('admin-password-test')))
             session.add(SystemState(id=1,environment_id='runtime-test',image_digest='test-image'))
             session.add_all([Project(id=p['id'],workspace_id=p['workspace_id'],display_name=p['display_name']) for p in self.config['projects']])
 
@@ -76,7 +80,7 @@ class LocalSettings:
     def project(self,project_id):return next(row for row in self.config['projects'] if row['id']==project_id)
 
     def assert_registration(self,session):
-        assert set(session.scalars(select(Migration.version)))=={'0001','0002','0003','0004'}
+        assert set(session.scalars(select(Migration.version)))==SCHEMA_VERSIONS
         state=session.get(SystemState,1)
         assert state.environment_id==self.config['environment']['id']
 
@@ -106,7 +110,7 @@ def test_batch_upload_order_auth_limits_and_portal(tmp_path,monkeypatch):
                 assert session.scalar(select(Task).where(Task.id==task_id)).next_sequence==3
                 assert len(session.scalars(select(Execution).where(Execution.task_id==task_id)).all())==2
             assert client.get('/tasks/submit').headers['Cache-Control']=='no-store'
-            assert '脚本批次' in client.get('/tasks/submit').text
+            assert '算力中心工作台' in client.get('/tasks/submit').text
             larger={'project_id':'project-a','display_name':'larger than standard API body','resource_policy_id':'default-v1',
                 'max_execution_seconds':3600,'scripts':[{'name':f'{index:02d}.py','code':'value=1\n'+'# data\n'*7000}
                     for index in range(3)],'stop_on_failure':True,'side_effect_policy':'MANUAL_REVIEW'}
@@ -119,10 +123,7 @@ def test_batch_upload_order_auth_limits_and_portal(tmp_path,monkeypatch):
             client.headers['Authorization']='Bearer project-b-token'
             assert client.get('/api/v1/batches/'+batch_id).status_code==404
             client.headers['Authorization']='Bearer '+settings.batch_token
-            assert client.get('/api/v1/resource-policies').status_code==200
-            denied=client.post('/api/v1/tasks/'+task_id+'/events',json={
-                'event':'COMPLETE','expected_version':1,'reason':'scope check'})
-            assert denied.status_code==403
+            assert client.get('/api/v1/resource-policies').status_code==401
             client.headers.pop('Authorization',None)
             denied=client.post('/api/v1/session/login',json={'username':'research-a','password':'wrong-password'})
             assert denied.status_code==401
@@ -138,5 +139,80 @@ def test_batch_upload_order_auth_limits_and_portal(tmp_path,monkeypatch):
             assert client.get('/api/v1/resource-policies').status_code==200
             assert client.post('/api/v1/session/logout',json={}).status_code==200
             assert client.get('/api/v1/resource-policies').status_code==401
+    finally:
+        settings.engine.dispose()
+
+
+def test_admin_grants_revocation_and_logout(tmp_path,monkeypatch):
+    monkeypatch.setenv('COMPUTE_SESSION_COOKIE_SECURE','false')
+    settings=LocalSettings(tmp_path)
+    app=create_app(settings)
+    try:
+        with TestClient(app) as admin, TestClient(app) as user:
+            assert user.get('/api/v1/admin/accounts').status_code==401
+            assert admin.post('/api/v1/session/login',json={
+                'username':'portal-admin','password':'admin-password-test'}).status_code==200
+            created=admin.post('/api/v1/admin/accounts',json={
+                'username':'new-user','password':'first-password-test','projects':{'project-a':'read'}})
+            assert created.status_code==201,created.text
+            assert user.post('/api/v1/session/login',json={
+                'username':'new-user','password':'first-password-test'}).status_code==200
+            assert user.get('/api/v1/admin/accounts').status_code==403
+            assert [item['id'] for item in user.get('/api/v1/projects').json()['items']]==['project-a']
+            denied=user.post('/api/v1/batches',json={
+                'project_id':'project-a','display_name':'read only','resource_policy_id':'default-v1',
+                'max_execution_seconds':60,'scripts':[{'name':'sample.py','code':'print(1)'}]},
+                headers={'Idempotency-Key':'read-only'})
+            assert denied.status_code==403
+            account='/api/v1/admin/accounts/new-user'
+            assert admin.patch(account,json={'projects':{'project-b':'run'}}).status_code==200
+            assert [item['id'] for item in user.get('/api/v1/projects').json()['items']]==['project-b']
+            assert admin.patch(account,json={'password':'second-password-test'}).status_code==200
+            assert user.get('/api/v1/me').status_code==401
+            assert user.post('/api/v1/session/login',json={
+                'username':'new-user','password':'second-password-test'}).status_code==200
+            assert user.post('/api/v1/session/logout',headers={
+                'Origin':'http://other.test'},json={}).status_code==403
+            assert user.get('/api/v1/me').status_code==200
+            token=user.cookies.get('cblip_session')
+            assert user.post('/api/v1/session/logout',json={}).status_code==200
+            user.cookies.set('cblip_session',token)
+            assert user.get('/api/v1/me').status_code==401
+            assert user.post('/api/v1/session/login',json={
+                'username':'new-user','password':'second-password-test'}).status_code==200
+            assert admin.patch(account,json={'enabled':False}).status_code==200
+            assert user.get('/api/v1/me').status_code==401
+    finally:
+        settings.engine.dispose()
+
+
+def test_saved_scripts_run_in_order_and_preserve_submitted_versions(tmp_path):
+    settings=LocalSettings(tmp_path)
+    try:
+        with TestClient(create_app(settings)) as user:
+            user.headers['Authorization']='Bearer '+settings.token
+            scripts='/api/v1/projects/project-a/scripts'
+            runs='/api/v1/projects/project-a/runs'
+            uploaded=user.post(scripts,json={'scripts':[{'name':'a.py','code':'value=1'},
+                {'name':'b.py','code':'print(value)'}]},headers={'Idempotency-Key':'upload-1'})
+            assert uploaded.status_code==200,uploaded.text
+            a,b=uploaded.json()['items']
+            assert user.get('/api/v1/projects/project-b/scripts').status_code==404
+            assert user.get('/api/v1/batches').json()['items']==[]
+            payload={'display_name':'First run','resource_policy_id':'default-v1','max_execution_seconds':90,
+                     'scripts':[{k:row[k] for k in ('id','revision')} for row in (a,b)]}
+            accepted=user.post(runs,json=payload,headers={'Idempotency-Key':'run-1'})
+            assert accepted.status_code==202,accepted.text
+            result=accepted.json()
+            changed=user.post(scripts,json={'scripts':[{'name':'a.py','code':'value=2'}]},
+                              headers={'Idempotency-Key':'upload-2'})
+            assert changed.json()['items'][0]['revision']==2
+            assert user.post(runs,json=payload,headers={'Idempotency-Key':'run-2'}).status_code==409
+            assert user.post(runs,json=payload,headers={'Idempotency-Key':'run-1'}).json()==result
+            notebook=user.get('/api/v1/tasks/'+result['task_id']+'/notebook').json()
+            assert [cell['source'] for cell in notebook['cells'][1:]]==['value=1','print(value)']
+            historical=user.get('/api/v1/batches/'+result['id']).json()
+            assert [row['revision'] for row in historical['scripts']]==[1,1]
+            assert historical['max_execution_seconds']==90
     finally:
         settings.engine.dispose()

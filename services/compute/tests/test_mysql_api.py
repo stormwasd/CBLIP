@@ -43,7 +43,7 @@ def settings():
                 db_host=os.getenv('LOCAL_MYSQL_HOST','127.0.0.1'),db_port=int(os.getenv('LOCAL_MYSQL_PORT','18869')),db_password_path=str(root/'password'))
     Base.metadata.create_all(instance.engine)
     with instance.session() as s,s.begin():
-        for version in ('0001','0002','0003','0004'):
+        for version in ('0001','0002','0003','0004','0005'):
             if not s.get(Migration,version):s.add(Migration(version=version))
         if not s.get(SystemState,1):s.add(SystemState(id=1,environment_id='runtime-stage2-v1',image_digest='local-test-image'))
         for p in config['projects']:

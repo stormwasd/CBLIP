@@ -77,7 +77,8 @@ def main():
                          'storage_scope':'projects/'+suffix,'backend_url':'http://jupyter-'+suffix+':8888',
                          'kernel_name':'project_'+suffix,'kernel_project':suffix,'gateway_id':'tasks-gateway-'+suffix,
                          'viewer_url':'http://192.168.0.24:18768/tasks/lab/tree/' if suffix=='a' else None})
-    config={'projects':projects,'environment':{'id':'runtime-stage8-v1','image_digest':os.environ['TASK_RUNTIME_ID'],
+    config={'projects':projects,'research_url':'http://192.168.0.24:18769',
+            'environment':{'id':'runtime-stage8-v1','image_digest':os.environ['TASK_RUNTIME_ID'],
              'kernel_image':'cblip-tasks-runtime:stage8-v1'},
             'resource_profiles':[{'id':'default-v1','display_name':'标准 CPU Kernel','cpu_request':'100m',
                 'cpu_limit':'1','memory_request':'128Mi','memory_limit':'512Mi','gpu_resource':None}],
@@ -183,7 +184,7 @@ def main():
     pod['restartPolicy']='Never';pod['containers']=[dict(pod['containers'][0],name='migrate',command=['python','-m','compute.migrate','--upgrade-environment'],volumeMounts=common_mounts)]
     pod['volumes']=common_volumes
     pod['automountServiceAccountToken']=False;pod.pop('serviceAccountName',None)
-    resources.append({'apiVersion':'batch/v1','kind':'Job','metadata':{'name':'schema-0004','namespace':namespace},
+    resources.append({'apiVersion':'batch/v1','kind':'Job','metadata':{'name':'schema-0005','namespace':namespace},
                      'spec':{'backoffLimit':1,'activeDeadlineSeconds':120,'template':{'spec':pod}}})
     for suffix in ('a','b'):
         resources.append({'apiVersion':'networking.k8s.io/v1','kind':'NetworkPolicy',

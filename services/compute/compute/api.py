@@ -5,17 +5,18 @@ import json
 import mimetypes
 import os
 import re
+import secrets
 import stat
-import time
 import uuid
 from contextlib import asynccontextmanager
+from datetime import timedelta
 from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import Cookie, Depends, FastAPI, Header, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, Response
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError, OperationalError, SQLAlchemyError
 
 from .domain import (ACTIVE_EXECUTIONS, TERMINAL_TASKS, DomainError, audit, digest,
@@ -30,6 +31,9 @@ from .lifecycle import activity,context_for
 from .management_api import register as register_management
 from .recycling import cancel_pending
 from .batch_api import register as register_batches
+from .models import PortalAccount, PortalSession
+from .portal_accounts import actor_for, password_matches, password_slots, session_hash
+from .portal_admin import register as register_portal_admin
 
 
 def create_app(settings=None):
@@ -60,8 +64,15 @@ def create_app(settings=None):
         provided=request.headers.get('x-request-id','')
         request.state.request_id=provided if re.fullmatch(r'[A-Za-z0-9_.-]{1,64}',provided) else uuid.uuid4().hex
         # Also checked after reading so a forged Content-Length cannot bypass it.
-        if request.method in {'POST','PUT','PATCH'}:
-            limit=6*1024*1024 if request.url.path=='/api/v1/batches' else 131072
+        if request.method in {'POST','PUT','PATCH','DELETE'}:
+            browser_auth=request.cookies.get('cblip_session') or request.url.path=='/api/v1/session/login'
+            origin=request.headers.get('origin')
+            if browser_auth and (request.headers.get('sec-fetch-site')=='cross-site' or
+                    (origin and origin!=str(request.base_url).rstrip('/'))):
+                return failure(request,403,'ORIGIN_FORBIDDEN','Use the compute workbench origin')
+            upload=(request.url.path=='/api/v1/batches' or
+                    re.fullmatch(r'/api/v1/projects/[^/]+/scripts',request.url.path))
+            limit=6*1024*1024 if upload else 131072
             if request.headers.get('content-length','').isdigit() and int(request.headers['content-length'])>limit:
                 response=failure(request,413,'REQUEST_TOO_LARGE','Request exceeds the endpoint body limit')
             else:
@@ -84,6 +95,8 @@ def create_app(settings=None):
             response=await call_next(request)
         response.headers['X-Request-ID']=request.state.request_id
         response.headers['X-Content-Type-Options']='nosniff'
+        if request.url.path.startswith('/api/v1/'):
+            response.headers['Cache-Control']='no-store'
         return response
 
     @app.exception_handler(DomainError)
@@ -100,50 +113,63 @@ def create_app(settings=None):
         return failure(request,422,'INVALID_REQUEST','Request does not match the implemented contract',details=details)
 
     def identity(authorization: str = Header(default=''),cblip_session: str = Cookie(default='')):
-        grants=json.loads(Path(settings.auth_path).read_text())
-        principals=grants['principals']
         if authorization.startswith('Bearer '):
+            principals=json.loads(Path(settings.auth_path).read_text(encoding='utf-8'))['principals']
             token=authorization[7:]
             if len(token)>200:raise DomainError(401,'AUTH_REQUIRED','Invalid service token')
             hashed=hashlib.sha256(token.encode()).hexdigest()
             for principal in principals:
+                if principal['subject'] in {'batch-ui-a','batch-ui-b'}:
+                    continue
                 if hmac.compare_digest(hashed,principal['token_sha256']):
                     return {**principal,'auth_method':'service-token'}
-        elif cblip_session:
-            try:
-                subject,expires,signature=cblip_session.split('.',2)
-                message=subject+'.'+expires
-                expected=hmac.new(bytes.fromhex(grants['session_key']),message.encode(),hashlib.sha256).hexdigest()
-                if int(expires)>=int(time.time()) and hmac.compare_digest(signature,expected):
-                    principal=next((row for row in principals if row['subject']==subject),None)
-                    if principal:return {**principal,'auth_method':'password-session'}
-            except (KeyError,ValueError):pass
+        elif not authorization and re.fullmatch(r'[A-Za-z0-9_-]{43}',cblip_session):
+            with settings.session() as session:
+                account=session.scalar(select(PortalAccount).join(
+                    PortalSession,PortalSession.username==PortalAccount.username).where(
+                    PortalSession.token_hash==session_hash(cblip_session),PortalSession.expires_at>now(),
+                    PortalAccount.enabled.is_(True)))
+                if account:return actor_for(account)
         raise DomainError(401,'AUTH_REQUIRED','Login is required or the session has expired')
 
     @app.post('/api/v1/session/login',tags=['identity'])
-    def login(body:SessionLogin,response:Response):
-        grants=json.loads(Path(settings.auth_path).read_text())
-        user=grants.get('password_users',{}).get(body.username)
-        if not user or not user.get('enabled',False):
-            raise DomainError(401,'AUTH_FAILED','Username or password is incorrect')
+    def login(body:SessionLogin,response:Response,cblip_session: str = Cookie(default='')):
+        username=body.username.strip().lower()
+        with settings.session() as session:
+            account=session.get(PortalAccount,username)
+        if not password_slots.acquire(blocking=False):
+            raise DomainError(429,'LOGIN_BUSY','Try signing in again shortly',True)
         try:
-            actual=hashlib.scrypt(body.password.encode(),salt=bytes.fromhex(user['salt']),n=16384,r=8,p=1).hex()
-        except (KeyError,ValueError):
-            raise DomainError(401,'AUTH_FAILED','Username or password is incorrect') from None
-        if not hmac.compare_digest(actual,user['password_hash']):
+            verified=password_matches(account,body.password)
+        finally:
+            password_slots.release()
+        if not verified or not account or not account.enabled:
             raise DomainError(401,'AUTH_FAILED','Username or password is incorrect')
-        principal=next((row for row in grants['principals'] if row['subject']==user['subject']),None)
-        if not principal:raise DomainError(401,'AUTH_FAILED','Username or password is incorrect')
-        expires=int(time.time())+12*60*60;message=principal['subject']+'.'+str(expires)
-        signature=hmac.new(bytes.fromhex(grants['session_key']),message.encode(),hashlib.sha256).hexdigest()
+        token=secrets.token_urlsafe(32)
+        expires=now()+timedelta(hours=12)
+        with settings.session() as session,session.begin():
+            current=session.get(PortalAccount,username,with_for_update=True)
+            if not current or not current.enabled or current.password_hash!=account.password_hash:
+                raise DomainError(401,'AUTH_FAILED','Username or password is incorrect')
+            if cblip_session:session.execute(delete(PortalSession).where(PortalSession.token_hash==session_hash(cblip_session)))
+            session.execute(delete(PortalSession).where(PortalSession.username==username,PortalSession.expires_at<=now()))
+            sessions=session.scalars(select(PortalSession).where(PortalSession.username==username)
+                                     .order_by(PortalSession.expires_at.desc(),PortalSession.token_hash)).all()
+            for old in sessions[9:]:
+                session.delete(old)
+            session.add(PortalSession(token_hash=session_hash(token),username=username,expires_at=expires))
+            principal=actor_for(current)
         cookie_secure=os.getenv('COMPUTE_SESSION_COOKIE_SECURE','false').lower()=='true'
-        response.set_cookie('cblip_session',message+'.'+signature,max_age=12*60*60,
+        response.headers['Cache-Control']='no-store'
+        response.set_cookie('cblip_session',token,max_age=12*60*60,
                             httponly=True,secure=cookie_secure,samesite='strict',path='/api/v1')
-        return {'subject':principal['subject'],'username':body.username,'expires_at':expires,
-                'projects':principal['projects']}
+        return {'subject':principal['subject'],'username':username,'projects':principal['projects']}
 
     @app.post('/api/v1/session/logout',tags=['identity'])
-    def logout(response:Response,actor=Depends(identity)):
+    def logout(response:Response,cblip_session: str = Cookie(default='')):
+        if cblip_session:
+            with settings.session() as session,session.begin():
+                session.execute(delete(PortalSession).where(PortalSession.token_hash==session_hash(cblip_session)))
         cookie_secure=os.getenv('COMPUTE_SESSION_COOKIE_SECURE','false').lower()=='true'
         response.delete_cookie('cblip_session',path='/api/v1',httponly=True,secure=cookie_secure,samesite='strict')
         return {'status':'logged_out'}
@@ -200,6 +226,7 @@ def create_app(settings=None):
     def health():
         return {'status':'ok','service':'cblip-compute','version':'0.5.0'}
 
+    @app.get('/workbench',response_class=HTMLResponse,include_in_schema=False)
     @app.get('/tasks/submit',response_class=HTMLResponse,include_in_schema=False)
     def batch_portal():
         page=Path(__file__).with_name('batch_portal.html')
@@ -214,8 +241,14 @@ def create_app(settings=None):
 
     @app.get('/api/v1/me',tags=['identity'])
     def me(actor=Depends(identity)):
+        links=[]
+        research_url=settings.config.get('research_url')
+        if research_url and actor.get('research_account'):
+            links=[{'name':'JupyterLab','url':research_url.rstrip('/')+'/'},
+                   {'name':'我的服务器','url':research_url.rstrip('/')+'/hub/home'}]
         return {'subject':actor['subject'],'source_system':actor['source_system'],
-                'projects':actor['projects'],'identity_mode':actor.get('auth_method','service-token')}
+                'projects':actor['projects'],'identity_mode':actor.get('auth_method','service-token'),
+                'username':actor.get('username'),'administrator':actor.get('administrator',False),'links':links}
 
     @app.get('/api/v1/projects',tags=['identity'])
     def projects(actor=Depends(identity)):
@@ -241,6 +274,8 @@ def create_app(settings=None):
 
     @app.post('/api/v1/notebooks',status_code=201,tags=['notebooks'])
     def create_notebook(body:NotebookCreate,request:Request,actor=Depends(identity),idempotency_key:str=Header(default='')):
+        if actor.get('auth_method')=='password-session':
+            raise DomainError(403,'SERVICE_REQUIRED','Use the project script workflow in the workbench')
         payload=body.model_dump()
         def mutate(session):
             project=session.scalar(select(Project).where(Project.workspace_id==body.workspace_id).with_for_update())
@@ -268,6 +303,8 @@ def create_app(settings=None):
 
     @app.post('/api/v1/tasks',status_code=201,tags=['tasks'])
     def create_task(body:TaskCreate,request:Request,actor=Depends(identity),idempotency_key:str=Header(default='')):
+        if actor.get('auth_method')=='password-session':
+            raise DomainError(403,'SERVICE_REQUIRED','Use the project script workflow in the workbench')
         payload=body.model_dump()
         def mutate(session):
             notebook=session.get(Notebook,body.notebook_id)
@@ -315,6 +352,8 @@ def create_app(settings=None):
 
     @app.post('/api/v1/tasks/{task_id}/executions',status_code=202,tags=['executions'])
     def submit(task_id:str,body:ExecutionSubmit,request:Request,actor=Depends(identity),idempotency_key:str=Header(default='')):
+        if actor.get('auth_method')=='password-session':
+            raise DomainError(403,'SERVICE_REQUIRED','Use the project script workflow in the workbench')
         payload=body.model_dump()
         def mutate(session):
             task=task_for(session,actor,task_id,'tasks:execute')
@@ -435,7 +474,9 @@ def create_app(settings=None):
     def task_notebook(task_id:str,actor=Depends(identity)):
         with settings.session() as session:
             task=task_for(session,actor,task_id)
-            return JSONResponse(document_for_task(session,task),headers={'X-Notebook-Sync-State':task.notebook_sync_state})
+            return JSONResponse(document_for_task(session,task),headers={
+                'X-Notebook-Sync-State':task.notebook_sync_state,
+                'Content-Disposition':'attachment; filename="task.ipynb"'})
 
     @app.get('/api/v1/tasks/{task_id}/files/{relative_path:path}',tags=['files'])
     def file(task_id:str,relative_path:str,actor=Depends(identity)):
@@ -474,6 +515,7 @@ def create_app(settings=None):
     register_recovery(app,settings,identity,task_for,project_lock,write,cached,remember)
     register_management(app,settings,identity,allowed,task_for,project_lock,write,cached,remember)
     register_batches(app,settings,identity,allowed,write,cached,remember,project_lock)
+    register_portal_admin(app,settings,identity,write)
     return app
 
 

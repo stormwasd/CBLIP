@@ -3932,16 +3932,6 @@
               "default": "",
               "title": "Idempotency-Key"
             }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
-            }
           }
         ],
         "requestBody": {
@@ -4163,6 +4153,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped. POST records a durable intent only; query the operation for completion. A failed/unknown result never authorizes automatic code replay."
@@ -4183,16 +4176,6 @@
             "schema": {
               "type": "string",
               "title": "Task Id"
-            }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
             }
           }
         ],
@@ -4405,6 +4388,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped. POST records a durable intent only; query the operation for completion. A failed/unknown result never authorizes automatic code replay."
@@ -4453,16 +4439,6 @@
               "minimum": 1,
               "default": 20,
               "title": "Limit"
-            }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
             }
           }
         ],
@@ -4687,6 +4663,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped. POST records a durable intent only; query the operation for completion. A failed/unknown result never authorizes automatic code replay."
@@ -4715,16 +4694,6 @@
               "type": "string",
               "default": "",
               "title": "Idempotency-Key"
-            }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
             }
           }
         ],
@@ -4941,6 +4910,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped. POST records a durable intent only; query the operation for completion. A failed/unknown result never authorizes automatic code replay."
@@ -4961,16 +4933,6 @@
             "schema": {
               "type": "string",
               "title": "Checkpoint Id"
-            }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
             }
           }
         ],
@@ -5177,6 +5139,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped. POST records a durable intent only; query the operation for completion. A failed/unknown result never authorizes automatic code replay."
@@ -5208,16 +5173,6 @@
               "default": "",
               "title": "Idempotency-Key"
             }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
-            }
           }
         ],
         "requestBody": {
@@ -5433,6 +5388,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped. POST records a durable intent only; query the operation for completion. A failed/unknown result never authorizes automatic code replay."
@@ -5464,16 +5422,6 @@
               "default": "",
               "title": "Idempotency-Key"
             }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
-            }
           }
         ],
         "requestBody": {
@@ -5689,6 +5637,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped. POST records a durable intent only; query the operation for completion. A failed/unknown result never authorizes automatic code replay."
@@ -5719,16 +5670,6 @@
               "type": "string",
               "default": "",
               "title": "Idempotency-Key"
-            }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
             }
           }
         ],
@@ -5945,6 +5886,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped. POST records a durable intent only; query the operation for completion. A failed/unknown result never authorizes automatic code replay."
@@ -6061,16 +6005,6 @@
               "type": "boolean",
               "default": false,
               "title": "Include Closed"
-            }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
             }
           }
         ],
@@ -6281,6 +6215,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped management. Kernel state is a timestamped Worker observation, not a fresh API-side cluster query. Rule/context writes require tasks:manage, Idempotency-Key and expected_version. Default ACTIVE and protected waiting/debug cannot be recycled. New execution withdraws only unstarted automatic recycling; already started controls return 409. Idle RELEASE saves first and confirms the old Pod gone; maximum age only records attention when safety conditions fail."
@@ -6301,16 +6238,6 @@
             "schema": {
               "type": "string",
               "title": "Task Id"
-            }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
             }
           }
         ],
@@ -6523,6 +6450,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped management. Kernel state is a timestamped Worker observation, not a fresh API-side cluster query. Rule/context writes require tasks:manage, Idempotency-Key and expected_version. Default ACTIVE and protected waiting/debug cannot be recycled. New execution withdraws only unstarted automatic recycling; already started controls return 409. Idle RELEASE saves first and confirms the old Pod gone; maximum age only records attention when safety conditions fail."
@@ -6543,16 +6473,6 @@
             "schema": {
               "type": "string",
               "title": "Task Id"
-            }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
             }
           }
         ],
@@ -6763,6 +6683,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped management. Kernel state is a timestamped Worker observation, not a fresh API-side cluster query. Rule/context writes require tasks:manage, Idempotency-Key and expected_version. Default ACTIVE and protected waiting/debug cannot be recycled. New execution withdraws only unstarted automatic recycling; already started controls return 409. Idle RELEASE saves first and confirms the old Pod gone; maximum age only records attention when safety conditions fail."
@@ -6791,16 +6714,6 @@
               "type": "string",
               "default": "",
               "title": "Idempotency-Key"
-            }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
             }
           }
         ],
@@ -7021,6 +6934,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped management. Kernel state is a timestamped Worker observation, not a fresh API-side cluster query. Rule/context writes require tasks:manage, Idempotency-Key and expected_version. Default ACTIVE and protected waiting/debug cannot be recycled. New execution withdraws only unstarted automatic recycling; already started controls return 409. Idle RELEASE saves first and confirms the old Pod gone; maximum age only records attention when safety conditions fail."
@@ -7041,16 +6957,6 @@
             "schema": {
               "type": "string",
               "title": "Project Id"
-            }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
             }
           }
         ],
@@ -7261,6 +7167,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped management. Kernel state is a timestamped Worker observation, not a fresh API-side cluster query. Rule/context writes require tasks:manage, Idempotency-Key and expected_version. Default ACTIVE and protected waiting/debug cannot be recycled. New execution withdraws only unstarted automatic recycling; already started controls return 409. Idle RELEASE saves first and confirms the old Pod gone; maximum age only records attention when safety conditions fail."
@@ -7289,16 +7198,6 @@
               "type": "string",
               "default": "",
               "title": "Idempotency-Key"
-            }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
             }
           }
         ],
@@ -7519,6 +7418,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped management. Kernel state is a timestamped Worker observation, not a fresh API-side cluster query. Rule/context writes require tasks:manage, Idempotency-Key and expected_version. Default ACTIVE and protected waiting/debug cannot be recycled. New execution withdraws only unstarted automatic recycling; already started controls return 409. Idle RELEASE saves first and confirms the old Pod gone; maximum age only records attention when safety conditions fail."
@@ -7607,16 +7509,6 @@
                 }
               ],
               "title": "State"
-            }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
             }
           }
         ],
@@ -7827,6 +7719,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped management. Kernel state is a timestamped Worker observation, not a fresh API-side cluster query. Rule/context writes require tasks:manage, Idempotency-Key and expected_version. Default ACTIVE and protected waiting/debug cannot be recycled. New execution withdraws only unstarted automatic recycling; already started controls return 409. Idle RELEASE saves first and confirms the old Pod gone; maximum age only records attention when safety conditions fail."
@@ -7848,16 +7743,6 @@
               "type": "string",
               "default": "",
               "title": "Idempotency-Key"
-            }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
             }
           }
         ],
@@ -8080,6 +7965,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped batch upload. Scripts are queued in the submitted order. Each script has its own execution record and configured deadline. A failed or uncertain script stops later scripts when stop_on_failure is enabled; a dispatched script is never replayed automatically."
@@ -8104,13 +7992,19 @@
             }
           },
           {
-            "name": "cblip_session",
-            "in": "cookie",
+            "name": "project_id",
+            "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Project Id"
             }
           }
         ],
@@ -8320,6 +8214,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped batch upload. Scripts are queued in the submitted order. Each script has its own execution record and configured deadline. A failed or uncertain script stops later scripts when stop_on_failure is enabled; a dispatched script is never replayed automatically."
@@ -8341,16 +8238,6 @@
               "type": "string",
               "title": "Batch Id"
             }
-          },
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
-            }
           }
         ],
         "responses": {
@@ -8361,7 +8248,8 @@
                 "schema": {
                   "type": "object",
                   "required": [
-                    "items"
+                    "id",
+                    "scripts"
                   ]
                 }
               }
@@ -8559,6 +8447,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Project/action scoped batch upload. Scripts are queued in the submitted order. Each script has its own execution record and configured deadline. A failed or uncertain script stops later scripts when stop_on_failure is enabled; a dispatched script is never replayed automatically."
@@ -8571,18 +8462,7 @@
         ],
         "summary": "Resource Policies",
         "operationId": "resource_policies_api_v1_resource_policies_get",
-        "parameters": [
-          {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "",
-              "title": "Cblip Session"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -8797,6 +8677,9 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
         "description": "Returns configured compute resource profiles and execution ceilings visible to the project token."
@@ -8809,15 +8692,16 @@
         ],
         "summary": "Login",
         "operationId": "login_api_v1_session_login_post",
+        "parameters": [],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SessionLogin"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -8825,13 +8709,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "policy",
-                    "checkpoint_required",
-                    "latest_checkpoint_id",
-                    "last_error_code"
-                  ]
+                  "type": "object"
                 }
               }
             },
@@ -9025,8 +8903,8 @@
             }
           }
         },
-        "description": "Validates an enabled local development username and password and starts a twelve-hour HttpOnly SameSite=Strict session. Production use requires HTTPS.",
-        "parameters": []
+        "security": [],
+        "description": "Validates an enabled local development username and password and starts a twelve-hour HttpOnly SameSite=Strict session. Production use requires HTTPS."
       }
     },
     "/api/v1/session/logout": {
@@ -9036,15 +8914,223 @@
         ],
         "summary": "Logout",
         "operationId": "logout_api_v1_session_logout_post",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "422": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "400": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "401": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "403": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "404": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "409": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "412": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "413": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "429": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "503": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          }
+        },
+        "security": [],
+        "description": "Ends the current browser session."
+      }
+    },
+    "/api/v1/projects/{project_id}/scripts": {
+      "get": {
+        "summary": "List Scripts",
+        "operationId": "list_scripts_api_v1_projects__project_id__scripts_get",
         "parameters": [
           {
-            "name": "cblip_session",
-            "in": "cookie",
-            "required": false,
+            "name": "project_id",
+            "in": "path",
+            "required": true,
             "schema": {
               "type": "string",
-              "default": "",
-              "title": "Cblip Session"
+              "title": "Project Id"
             }
           }
         ],
@@ -9054,13 +9140,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "required": [
-                    "policy",
-                    "checkpoint_required",
-                    "latest_checkpoint_id",
-                    "last_error_code"
-                  ]
+                  "type": "object"
                 }
               }
             },
@@ -9257,9 +9337,1192 @@
         "security": [
           {
             "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
           }
         ],
-        "description": "Ends the current browser session."
+        "description": "Requires permission on the selected project. Runs preserve the selected script revisions."
+      },
+      "post": {
+        "summary": "Upload Scripts",
+        "operationId": "upload_scripts_api_v1_projects__project_id__scripts_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveScripts"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "422": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "400": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "401": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "403": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "404": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "409": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "412": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "413": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "429": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "503": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
+          }
+        ],
+        "description": "Requires permission on the selected project. Runs preserve the selected script revisions."
+      }
+    },
+    "/api/v1/projects/{project_id}/runs": {
+      "post": {
+        "summary": "Run Scripts",
+        "operationId": "run_scripts_api_v1_projects__project_id__runs_post",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunScripts"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "422": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "400": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "401": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "403": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "404": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "409": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "412": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "413": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "429": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "503": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "ServiceBearer": []
+          },
+          {
+            "WorkbenchSession": []
+          }
+        ],
+        "description": "Requires permission on the selected project. Runs preserve the selected script revisions."
+      }
+    },
+    "/api/v1/admin/accounts": {
+      "get": {
+        "summary": "List Accounts",
+        "operationId": "list_accounts_api_v1_admin_accounts_get",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "After"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "422": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "400": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "401": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "403": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "404": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "409": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "412": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "413": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "429": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "503": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "WorkbenchSession": []
+          }
+        ],
+        "description": "Requires a workbench administrator session."
+      },
+      "post": {
+        "summary": "Create Account",
+        "operationId": "create_account_api_v1_admin_accounts_post",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "422": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "400": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "401": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "403": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "404": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "409": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "412": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "413": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "429": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "503": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "WorkbenchSession": []
+          }
+        ],
+        "description": "Requires a workbench administrator session."
+      }
+    },
+    "/api/v1/admin/accounts/{username}": {
+      "patch": {
+        "summary": "Update Account",
+        "operationId": "update_account_api_v1_admin_accounts__username__patch",
+        "parameters": [
+          {
+            "name": "username",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Username"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "422": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "400": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "401": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "403": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "404": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "409": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "412": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "413": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "429": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          },
+          "503": {
+            "description": "Explicit failure; inspect code and current task state before retrying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Request correlation"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "WorkbenchSession": []
+          }
+        ],
+        "description": "Requires a workbench administrator session."
       }
     }
   },
@@ -10039,6 +11302,183 @@
           "password"
         ],
         "title": "SessionLogin"
+      },
+      "AccountCreate": {
+        "properties": {
+          "username": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,30}$",
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 12,
+            "format": "password",
+            "title": "Password",
+            "writeOnly": true
+          },
+          "projects": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "read",
+                "edit",
+                "run",
+                "edit-run"
+              ]
+            },
+            "type": "object",
+            "maxProperties": 100,
+            "title": "Projects"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "AccountCreate"
+      },
+      "AccountUpdate": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 256,
+                "minLength": 12,
+                "format": "password",
+                "writeOnly": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          },
+          "projects": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string",
+                  "enum": [
+                    "read",
+                    "edit",
+                    "run",
+                    "edit-run"
+                  ]
+                },
+                "type": "object",
+                "maxProperties": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projects"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AccountUpdate"
+      },
+      "RunScripts": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "resource_policy_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Resource Policy Id"
+          },
+          "max_execution_seconds": {
+            "type": "integer",
+            "maximum": 604800.0,
+            "minimum": 1.0,
+            "title": "Max Execution Seconds"
+          },
+          "scripts": {
+            "items": {
+              "$ref": "#/components/schemas/ScriptSelection"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Scripts"
+          },
+          "stop_on_failure": {
+            "type": "boolean",
+            "title": "Stop On Failure",
+            "default": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "display_name",
+          "resource_policy_id",
+          "max_execution_seconds",
+          "scripts"
+        ],
+        "title": "RunScripts"
+      },
+      "SaveScripts": {
+        "properties": {
+          "scripts": {
+            "items": {
+              "$ref": "#/components/schemas/ScriptUpload"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Scripts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scripts"
+        ],
+        "title": "SaveScripts"
+      },
+      "ScriptSelection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Id"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Revision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "revision"
+        ],
+        "title": "ScriptSelection"
       }
     },
     "securitySchemes": {
@@ -10050,6 +11490,11 @@
         "type": "http",
         "scheme": "bearer",
         "description": "Configured development service identity and project/action grants"
+      },
+      "WorkbenchSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "cblip_session"
       }
     }
   },

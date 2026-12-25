@@ -7,7 +7,7 @@ from sqlalchemy.dialects.mysql import DATETIME, LONGTEXT
 from sqlalchemy.orm import declarative_base
 
 Base = declarative_base()
-SCHEMA_VERSIONS=frozenset({'0001','0002','0003','0004'})
+SCHEMA_VERSIONS=frozenset({'0001','0002','0003','0004','0005'})
 
 
 def now():
@@ -33,6 +33,33 @@ class Project(Base):
     id=Column(String(64), primary_key=True)
     workspace_id=Column(String(64), nullable=False, unique=True)
     display_name=Column(String(200), nullable=False)
+
+
+class PortalAccount(Base):
+    __tablename__='portal_accounts'
+    username=Column(String(63), primary_key=True)
+    subject=Column(String(100), nullable=False, unique=True)
+    salt=Column(String(32), nullable=False)
+    password_hash=Column(String(128), nullable=False)
+    enabled=Column(Boolean, nullable=False, default=True)
+    administrator=Column(Boolean, nullable=False, default=False)
+    projects=Column(JSON, nullable=False, default=dict)
+
+
+class PortalSession(Base):
+    __tablename__='portal_sessions'
+    token_hash=Column(String(64), primary_key=True)
+    username=Column(String(63), nullable=False, index=True)
+    expires_at=Column(DATETIME(fsp=6), nullable=False, index=True)
+
+
+class ProjectScript(Base):
+    __tablename__='project_scripts'
+    project_id=Column(String(64), primary_key=True)
+    name_key=Column(String(64), primary_key=True)
+    name=Column(String(128), nullable=False)
+    code=Column(LONGTEXT, nullable=False)
+    revision=Column(Integer, nullable=False)
 
 
 class SystemState(Base):

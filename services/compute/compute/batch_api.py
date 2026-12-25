@@ -1,11 +1,29 @@
 import hashlib
 
 from fastapi import Depends, Header, Query, Request
+from pydantic import Field, ValidationError
 from sqlalchemy import func, select
 
 from .domain import TERMINAL_TASKS, DomainError, audit, digest, task_view
-from .models import Execution, Notebook, ScriptBatch, Task, uid, now
-from .schemas import ScriptBatchCreate
+from .models import Execution, Notebook, ProjectScript, ScriptBatch, Task, uid, now
+from .schemas import ScriptBatchCreate, ScriptUpload, StrictModel
+
+
+class SaveScripts(StrictModel):
+    scripts: list[ScriptUpload] = Field(min_length=1,max_length=100)
+
+
+class ScriptSelection(StrictModel):
+    id: str = Field(pattern=r'^[a-f0-9]{64}$')
+    revision: int = Field(ge=1)
+
+
+class RunScripts(StrictModel):
+    display_name: str = Field(min_length=1,max_length=200)
+    resource_policy_id: str = Field(min_length=1,max_length=64)
+    max_execution_seconds: int = Field(ge=1,le=604800)
+    scripts: list[ScriptSelection] = Field(min_length=1,max_length=100)
+    stop_on_failure: bool = True
 
 
 def output_preview(outputs,limit=4096):
@@ -27,36 +45,126 @@ def script_batch_view(settings, session, batch, task=None):
     items=[]
     for sequence,script in enumerate(batch.scripts,1):
         execution=by_sequence.get(sequence)
-        items.append({'sequence':sequence,'name':script['name'],
+        items.append({'sequence':sequence,'name':script['name'],'revision':script.get('revision'),
                       'state':execution.state if execution else 'QUEUED',
                       'execution':({'id':execution.id,'error_code':execution.error_code,
                                     'error_name':execution.error_name,'output_preview':output_preview(execution.outputs),
                                     'execution_count':execution.execution_count} if execution else None)})
     states={item['state'] for item in items}
     if task.state=='NEEDS_REVIEW' or 'UNKNOWN' in states:state='NEEDS_REVIEW'
-    elif 'FAILED' in states:state='FAILED'
-    elif task.state=='CANCELLED':state='CANCELLED'
-    elif all(value=='SUCCEEDED' for value in states) and task.state=='COMPLETED':state='SUCCEEDED'
-    elif states & {'RUNNING','DISPATCHING','PREPARING'}:state='RUNNING'
+    elif task.state in TERMINAL_TASKS:
+        if 'FAILED' in states or task.state=='FAILED':state='FAILED'
+        elif task.state=='COMPLETED' and states=={'SUCCEEDED'}:state='SUCCEEDED'
+        else:state='CANCELLED'
+    elif states & {'RUNNING','DISPATCHING','PREPARING','SUCCEEDED','FAILED'}:state='RUNNING'
     else:state='QUEUED'
     return {'id':batch.id,'display_name':batch.display_name,'task_id':task.id,
             'project_id':task.project_id,'state':state,'stop_on_failure':batch.stop_on_failure,
+            'max_execution_seconds':batch.max_execution_seconds,
             'scripts':items,'created_at':task.created_at.isoformat()+'Z',
             'task':task_view(settings,session,task)}
 
 
 def register(app,settings,identity,allowed,write,cached,remember,project_lock):
+    def authorize_project(session,actor,project_id,action,lock=False):
+        allowed(actor,project_id,action)
+        project=project_lock(session,project_id) if lock else next(
+            (item for item in settings.config['projects'] if item['id']==project_id),None)
+        if not project:raise DomainError(404,'RESOURCE_NOT_FOUND','Project is not visible')
+
+    @app.get('/api/v1/projects/{project_id}/scripts')
+    def list_scripts(project_id:str,actor=Depends(identity)):
+        with settings.session() as session:
+            authorize_project(session,actor,project_id,'tasks:read')
+            rows=session.execute(select(ProjectScript.name_key,ProjectScript.name,ProjectScript.revision)
+                                 .where(ProjectScript.project_id==project_id).order_by(ProjectScript.name)).all()
+            return {'items':[{'id':row.name_key,'name':row.name,'revision':row.revision} for row in rows]}
+
+    @app.post('/api/v1/projects/{project_id}/scripts')
+    def upload_scripts(project_id:str,body:SaveScripts,request:Request,actor=Depends(identity),
+                       idempotency_key:str=Header(default='')):
+        names=[item.name.casefold() for item in body.scripts]
+        if len(set(names))!=len(names):
+            raise DomainError(422,'DUPLICATE_SCRIPT','Use a different name for each file')
+        sizes=[len(item.code.encode()) for item in body.scripts]
+        if sum(sizes)>5*1024*1024 or max(sizes)>settings.policy['max_code_bytes']:
+            raise DomainError(413,'CODE_TOO_LARGE','Script upload exceeds the allowed size')
+        keys=[hashlib.sha256(name.encode()).hexdigest() for name in names]
+        operation='scripts:save:'+project_id
+        payload=body.model_dump()
+        def mutate(session):
+            action='scripts:write' if actor.get('auth_method')=='password-session' else 'tasks:create'
+            authorize_project(session,actor,project_id,action,lock=True)
+            previous=cached(session,actor,operation,idempotency_key,payload)
+            if previous is not None:return previous
+            existing={row.name_key:row for row in session.scalars(select(ProjectScript).where(
+                ProjectScript.project_id==project_id,ProjectScript.name_key.in_(keys)))}
+            count=session.scalar(select(func.count()).select_from(ProjectScript).where(ProjectScript.project_id==project_id))
+            if count+len(keys)-len(existing)>1000:
+                raise DomainError(429,'SCRIPT_LIMIT','Project script limit reached')
+            items=[]
+            for key,item in zip(keys,body.scripts):
+                row=existing.get(key)
+                if row is None:
+                    row=ProjectScript(project_id=project_id,name_key=key,name=item.name,code=item.code,revision=1)
+                    session.add(row)
+                elif row.code!=item.code or row.name!=item.name:
+                    row.name=item.name
+                    row.code=item.code
+                    row.revision+=1
+                items.append({'id':key,'name':row.name,'revision':row.revision})
+            audit(session,actor['subject'],'PROJECT_SCRIPTS_UPLOADED',request.state.request_id,project_id=project_id,count=len(items))
+            return remember(session,actor,operation,idempotency_key,payload,200,{'items':items})
+        return write(mutate)
+
+    @app.post('/api/v1/projects/{project_id}/runs',status_code=202)
+    def run_scripts(project_id:str,body:RunScripts,request:Request,actor=Depends(identity),
+                    idempotency_key:str=Header(default='')):
+        selected=body.scripts
+        ids=[item.id for item in selected]
+        if len(set(ids))!=len(ids):
+            raise DomainError(422,'DUPLICATE_SCRIPT','Select each script once')
+        payload=body.model_dump()
+        operation='run:create:'+project_id
+        def mutate(session):
+            authorize_project(session,actor,project_id,'tasks:execute',lock=True)
+            allowed(actor,project_id,'tasks:create')
+            previous=cached(session,actor,operation,idempotency_key,payload)
+            if previous is not None:return previous
+            rows={row.name_key:row for row in session.scalars(select(ProjectScript).where(
+                ProjectScript.project_id==project_id,ProjectScript.name_key.in_(ids)))}
+            if len(rows)!=len(ids) or any(rows[item.id].revision!=item.revision for item in selected):
+                raise DomainError(409,'SCRIPT_VERSION_CHANGED','Refresh scripts before starting the run')
+            try:
+                batch=ScriptBatchCreate(project_id=project_id,**body.model_dump(exclude={'scripts'}),
+                    scripts=[ScriptUpload(name=rows[key].name,code=rows[key].code) for key in ids])
+            except ValidationError:
+                raise DomainError(422,'INVALID_SCRIPT_SELECTION','Select fewer scripts for this run') from None
+            result=enqueue(session,batch,request,actor,
+                           revisions=[item.revision for item in selected])
+            return remember(session,actor,operation,idempotency_key,payload,202,result)
+        return write(mutate)
+
     @app.post('/api/v1/batches',status_code=202,tags=['script batches'])
     def create_batch(body:ScriptBatchCreate,request:Request,actor=Depends(identity),
                      idempotency_key:str=Header(default='')):
+        if actor.get('auth_method')=='password-session':
+            raise DomainError(403,'SERVICE_REQUIRED','Use the project script workflow in the workbench')
         payload=body.model_dump()
         def mutate(session):
             project=next((p for p in settings.config['projects'] if p['id']==body.project_id),None)
             if not project:raise DomainError(404,'RESOURCE_NOT_FOUND','Project is not visible')
             project_lock(session,project['id'])
             allowed(actor,project['id'],'tasks:create')
+            allowed(actor,project['id'],'tasks:execute')
             previous=cached(session,actor,'batch:create:'+project['id'],idempotency_key,payload)
             if previous is not None:return previous
+            result=enqueue(session,body,request,actor)
+            return remember(session,actor,'batch:create:'+project['id'],idempotency_key,payload,202,result)
+        return write(mutate)
+
+    def enqueue(session,body,request,actor,revisions=None):
+            project=settings.project(body.project_id)
             policy=settings.policy
             profiles=settings.config.get('resource_profiles',[])
             profile=next((item for item in profiles if item.get('id')==body.resource_policy_id),None)
@@ -85,7 +193,8 @@ def register(app,settings,identity,allowed,write,cached,remember,project_lock):
                 business_task_key=batch_id,notebook_id=notebook_id,environment_id=settings.config['environment']['id'],
                 resource_policy_id=body.resource_policy_id,next_sequence=len(body.scripts)+1)
             batch=ScriptBatch(id=batch_id,task_id=task_id,display_name=body.display_name,
-                scripts=[{'name':script.name} for script in body.scripts],
+                scripts=[{'name':script.name,'revision':revisions[i] if revisions else None}
+                         for i,script in enumerate(body.scripts)],
                 max_execution_seconds=body.max_execution_seconds,stop_on_failure=body.stop_on_failure)
             session.add_all([notebook,task,batch]);session.flush()
             context_for_batch(session,task)
@@ -93,20 +202,22 @@ def register(app,settings,identity,allowed,write,cached,remember,project_lock):
                 notebook.revision=sequence
                 key=f'{batch_id}:{sequence:03d}'
                 session.add(Execution(id=uid('exec'),task_id=task.id,execution_key=key,
-                    node_key=f'{sequence:03d}-{script.name}',sequence=sequence,
+                    node_key=f'{sequence:03d}-{script.name[:124]}',sequence=sequence,
                     payload_hash=digest({'name':script.name,'code':script.code}),code=script.code,
                     code_hash=hashlib.sha256(script.code.encode()).hexdigest(),
                     notebook_revision=sequence,side_effect_policy=body.side_effect_policy))
             task.row_version+=1;task.updated_at=now();task.notebook_sync_state='PENDING'
             audit(session,actor['subject'],'SCRIPT_BATCH_CREATED',request.state.request_id,task.id,
                   batch_id=batch.id,script_count=len(body.scripts),max_execution_seconds=body.max_execution_seconds)
-            result={'id':batch.id,'task_id':task.id,'state':'QUEUED','script_count':len(body.scripts)}
-            return remember(session,actor,'batch:create:'+project['id'],idempotency_key,payload,202,result)
-        return write(mutate)
+            return {'id':batch.id,'task_id':task.id,'state':'QUEUED','script_count':len(body.scripts)}
 
     @app.get('/api/v1/batches',tags=['script batches'])
-    def list_batches(actor=Depends(identity),limit:int=Query(default=50,ge=1,le=100)):
+    def list_batches(actor=Depends(identity),limit:int=Query(default=50,ge=1,le=100),
+                     project_id:str|None=None):
         visible=[project for project,grants in actor.get('projects',{}).items() if 'tasks:read' in grants]
+        if project_id is not None:
+            allowed(actor,project_id,'tasks:read')
+            visible=[project_id]
         with settings.session() as session:
             rows=session.execute(select(ScriptBatch,Task).join(Task,Task.id==ScriptBatch.task_id)
                                  .where(Task.project_id.in_(visible)).order_by(ScriptBatch.created_at.desc()).limit(limit)).all()

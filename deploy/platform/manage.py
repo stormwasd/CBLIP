@@ -107,8 +107,9 @@ class Manager:
         spec['restartPolicy']='Never';spec['automountServiceAccountToken']=False
         c=spec['containers'][0];c['name']='migrate';c['command']=['python','-m','compute.migrate']
         for probe in ['readinessProbe','livenessProbe']:c.pop(probe,None)
-        spec['volumes']=[v for v in spec['volumes'] if v['name'] in {'config','db'}]
-        c['volumeMounts']=[v for v in c['volumeMounts'] if v['name'] in {'config','db'}]
+        migration_inputs={'config','db','auth'}
+        spec['volumes']=[v for v in spec['volumes'] if v['name'] in migration_inputs]
+        c['volumeMounts']=[v for v in c['volumeMounts'] if v['name'] in migration_inputs]
         name='cblip-migrate-'+hashlib.sha256(json.dumps(self.bundle,sort_keys=True).encode()).hexdigest()[:12]
         if self.get(self.ns,'job',name) or self.get(self.ns,'configmap',name):raise ValueError('Previous migration fixture exists; inspect it explicitly')
         spec['volumes'][0]['configMap']['name']=name

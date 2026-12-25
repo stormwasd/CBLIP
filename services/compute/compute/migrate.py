@@ -5,7 +5,8 @@ from .settings import Settings
 from .models import (Base, Binding, Checkpoint, CheckpointControl, Execution,
                      ExecutionReconciliation, Migration, Project, RecoveryAction, SystemState)
 from .models import SCHEMA_VERSIONS
-from .models import RuntimeContext,RecycleRule,RecycleRecord,ScriptBatch
+from .models import RuntimeContext,RecycleRule,RecycleRecord,ScriptBatch,PortalAccount,PortalSession,ProjectScript
+from .portal_accounts import import_accounts
 
 VERSIONS=SCHEMA_VERSIONS
 
@@ -19,17 +20,21 @@ def main():
         if connection.scalar(text("SELECT GET_LOCK('cblip:compute:migrate',30)")) != 1:
             raise RuntimeError('Migration lock unavailable')
         try:
-            # Additive 0002 tables only. Never change the already-applied 0001.
+            # New capabilities use additive tables.
             if not inspect(connection).has_table('schema_migrations'):
                 Base.metadata.create_all(connection)
             else:
-                for model in (CheckpointControl,Checkpoint,RecoveryAction,ExecutionReconciliation,RuntimeContext,RecycleRule,RecycleRecord,ScriptBatch):
+                for model in (CheckpointControl,Checkpoint,RecoveryAction,ExecutionReconciliation,RuntimeContext,
+                              RecycleRule,RecycleRecord,ScriptBatch,PortalAccount,PortalSession,ProjectScript):
                     model.__table__.create(connection,checkfirst=True)
             connection.commit()
             with settings.session() as session,session.begin():
                 versions=set(session.scalars(select(Migration.version)))
-                if versions and versions not in ({'0001'},{'0001','0002'},{'0001','0002','0003'},VERSIONS):
+                ordered=sorted(VERSIONS)
+                if versions != set(ordered[:len(versions)]):
                     raise RuntimeError('Unsupported schema version')
+                if '0005' not in versions:
+                    import_accounts(session,settings.auth_path)
                 for version in sorted(VERSIONS-versions):session.add(Migration(version=version))
                 env=settings.config['environment']
                 state=session.get(SystemState,1)
@@ -47,7 +52,7 @@ def main():
                         raise RuntimeError('Workspace mapping changed without migration')
                     if not existing:
                         session.add(Project(id=project['id'],workspace_id=project['workspace_id'],display_name=project['display_name']))
-            print('Schema 0001+0002+0003+0004 ready; immutable runtime and project mappings checked')
+            print('Schema '+ '+'.join(sorted(VERSIONS))+' ready; immutable runtime and project mappings checked')
         finally:
             connection.execute(text("SELECT RELEASE_LOCK('cblip:compute:migrate')"))
             connection.commit()
